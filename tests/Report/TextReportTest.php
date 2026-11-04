@@ -190,7 +190,7 @@ final class TextReportTest extends TestCase
 
     public function test_stale_baseline_entries_name_the_command_that_drops_them(): void
     {
-        $check = new CheckResult(1, new ParsingErrors(), new RuleResults(), 0, 3);
+        $check = new CheckResult(1, new RuleResults(), 0, 3);
 
         $report = (new TextReport())->render($check);
 
@@ -199,25 +199,23 @@ final class TextReportTest extends TestCase
 
     public function test_one_stale_entry_is_said_in_the_singular(): void
     {
-        $report = (new TextReport())->render(new CheckResult(1, new ParsingErrors(), new RuleResults(), 0, 1));
+        $report = (new TextReport())->render(new CheckResult(1, new RuleResults(), 0, 1));
 
         self::assertStringContainsString('! 1 violation in the baseline looks fixed — run `arkitect prune-baseline` to remove it', $report);
     }
 
     public function test_a_baseline_with_nothing_stale_says_nothing(): void
     {
-        $report = (new TextReport())->render(new CheckResult(1, new ParsingErrors(), new RuleResults(), 2, 0));
+        $report = (new TextReport())->render(new CheckResult(1, new RuleResults(), 2, 0));
 
         self::assertStringNotContainsString('prune-baseline', $report);
     }
 
-    public function test_files_that_could_not_be_parsed_are_reported(): void
+    public function test_files_that_could_not_be_parsed_say_no_rule_was_checked(): void
     {
-        $check = new CheckResult(0, new ParsingErrors(new ParsingError('src/Broken.php', 'syntax error')), new RuleResults());
+        $report = (new TextReport())->renderParsingErrors(new ParsingErrors(new ParsingError('src/Broken.php', 'syntax error')));
 
-        $report = (new TextReport())->render($check);
-
-        self::assertStringContainsString('! could not parse 1 file', $report);
+        self::assertStringContainsString('! could not parse 1 file, so no rule was checked', $report);
         self::assertStringContainsString('src/Broken.php', $report);
     }
 
@@ -228,7 +226,7 @@ final class TextReportTest extends TestCase
         $results = array_map(static fn (Rule $rule) => $rule->check($classes, $graph), $rules);
 
         return (new TextReport())->render(
-            new CheckResult(\count($classes), new ParsingErrors(), new RuleResults(...$results))
+            new CheckResult(\count($classes), new RuleResults(...$results))
         );
     }
 }

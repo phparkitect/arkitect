@@ -7,6 +7,7 @@ namespace Arkitect\Cli;
 use Arkitect\Command\Check;
 use Arkitect\Command\GenerateBaseline;
 use Arkitect\Command\PruneBaseline;
+use Arkitect\Command\UnparsableFiles;
 use Arkitect\Config;
 use Arkitect\FileSystem\FilesystemBaselineRepository;
 use Arkitect\FileSystem\FilesystemFileRepository;
@@ -71,6 +72,10 @@ final class Console
                 ),
                 default => $this->check($check, $config, $report, $out),
             };
+        } catch (UnparsableFiles $e) {
+            fwrite($out, $report->renderParsingErrors($e->errors)."\n");
+
+            return self::FAILED;
         } catch (\RuntimeException $e) {
             fwrite($err, $e->getMessage()."\n");
 

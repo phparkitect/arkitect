@@ -63,6 +63,19 @@ final class ConsoleTest extends TestCase
     }
 
     /** Checking is what it does when nothing else is asked. */
+    public function test_a_file_that_cannot_be_parsed_exits_one_without_a_verdict(): void
+    {
+        $this->write('src/Order.php', "<?php\nnamespace App;\nfinal class Order {}\n");
+        $this->write('src/Broken.php', '<?php class {{{ broken');
+        $this->write('arch.php', $this->config());
+
+        [$code, $out] = $this->arkitect('check');
+
+        self::assertSame(1, $code);
+        self::assertStringContainsString('could not parse 1 file, so no rule was checked', $out);
+        self::assertStringNotContainsString('no violations', $out);
+    }
+
     public function test_the_command_can_be_left_out(): void
     {
         $this->write('src/Order.php', "<?php\nnamespace App;\nclass Order {}\n");

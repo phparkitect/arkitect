@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Report;
 
 use Arkitect\Command\CheckResult;
+use Arkitect\Parser\ParsingErrors;
 
 /**
  * How results leave the system. The text one is written for a human reading
@@ -13,4 +14,7 @@ use Arkitect\Command\CheckResult;
 interface Report
 {
     public function render(CheckResult $check): string;
+
+    /** What leaves instead, when files could not be parsed and nothing was checked. */
+    public function renderParsingErrors(ParsingErrors $errors): string;
 }

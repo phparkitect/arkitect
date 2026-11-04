@@ -34,11 +34,31 @@ final class TextReport implements Report
             $this->unresolved($check->ruleResults),
             $this->uselessRules($check->ruleResults),
             $this->staleBaseline($check),
-            $this->parsingErrors($check->parsingErrors),
             $this->summary($check),
         ], static fn (string $section) => '' !== $section);
 
         return implode("\n\n", $sections);
+    }
+
+    public function renderParsingErrors(ParsingErrors $errors): string
+    {
+        $lines = [];
+        $files = [];
+        foreach ($errors as $error) {
+            $lines[] = [$error->filePath, $error->message];
+            $files[$error->filePath] = true;
+        }
+
+        if ([] === $lines) {
+            return '';
+        }
+
+        // one broken file can carry several errors, and the count is of files
+        return \sprintf(
+            "! could not parse %s, so no rule was checked\n%s",
+            $this->plural(\count($files), 'file', 'files'),
+            $this->aligned($lines)
+        );
     }
 
     private function violations(RuleResults $results): string
@@ -176,24 +196,6 @@ final class TextReport implements Report
         return 1 === $count
             ? \sprintf('! 1 violation in the baseline looks fixed — run `%s prune-baseline` to remove it', $this->invocation)
             : \sprintf('! %d violations in the baseline look fixed — run `%s prune-baseline` to remove them', $count, $this->invocation);
-    }
-
-    private function parsingErrors(ParsingErrors $errors): string
-    {
-        if (0 === \count($errors)) {
-            return '';
-        }
-
-        $lines = [];
-        foreach ($errors as $error) {
-            $lines[] = [$error->filePath, $error->message];
-        }
-
-        return \sprintf(
-            "! could not parse %s\n%s",
-            $this->plural(\count($errors), 'file', 'files'),
-            $this->aligned($lines)
-        );
     }
 
     private function summary(CheckResult $check): string

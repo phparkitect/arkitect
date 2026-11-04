@@ -7,6 +7,7 @@ namespace Arkitect\Tests;
 use Arkitect\Baseline;
 use Arkitect\Command\Check;
 use Arkitect\Command\CheckResult;
+use Arkitect\Command\UnparsableFiles;
 use Arkitect\Config;
 use Arkitect\Evaluate\Constraint;
 use Arkitect\Evaluate\Rule;
@@ -68,18 +69,20 @@ final class CheckTest extends TestCase
         self::assertSame(1, $result->classesChecked);
     }
 
-    public function test_a_file_that_cannot_be_parsed_fails_the_run(): void
+    public function test_a_file_that_cannot_be_parsed_stops_the_run_before_any_rule(): void
     {
-        $result = $this->check(
-            ['src/Broken.php' => '<?php class {{{ broken'],
-            Rule::allClasses()->should(new Constraint\IsFinal())->because('reasons')
-        );
-
-        self::assertFalse($result->isClean());
-        self::assertSame(
-            ['src/Broken.php'],
-            array_unique(array_map(static fn ($e) => $e->filePath, iterator_to_array($result->parsingErrors)))
-        );
+        try {
+            $this->check(
+                ['src/Broken.php' => '<?php class {{{ broken', 'src/Order.php' => "<?php\nnamespace App;\nclass Order {}\n"],
+                Rule::allClasses()->should(new Constraint\IsFinal())->because('reasons')
+            );
+            self::fail('the run went ahead over a file it could not parse');
+        } catch (UnparsableFiles $e) {
+            self::assertSame(
+                ['src/Broken.php'],
+                array_values(array_unique(array_map(static fn ($e) => $e->filePath, iterator_to_array($e->errors))))
+            );
+        }
     }
 
     /**

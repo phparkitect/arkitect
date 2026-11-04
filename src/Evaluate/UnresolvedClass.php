@@ -12,8 +12,8 @@ use Arkitect\Parser\ParsedClass;
  *
  * Deliberately not a `Violation`. A violation says the code breaks a rule;
  * this says the tool couldn't tell, which is a problem with the input — the
- * same family as `ParsingError`, and like it, collected rather than thrown
- * so one bad class doesn't cost the report on every other. Keeping them
+ * same family as `ParsingError`. Unlike it, collected rather than thrown, so
+ * one undecidable class doesn't cost the report on every other. Keeping them
  * apart also keeps the baseline honest: a baseline keys on violations, so
  * folding these in would let an incomplete parse scope be accepted once and
  * then never mentioned again.

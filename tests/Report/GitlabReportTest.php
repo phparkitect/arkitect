@@ -123,9 +123,7 @@ final class GitlabReportTest extends TestCase
      */
     public function test_a_parsing_error_is_an_entry(): void
     {
-        $check = new CheckResult(0, new ParsingErrors(new ParsingError('src/Broken.php', 'syntax error')), new RuleResults());
-
-        $entries = $this->decode((new GitlabReport())->render($check));
+        $entries = $this->decode((new GitlabReport())->renderParsingErrors(new ParsingErrors(new ParsingError('src/Broken.php', 'syntax error'))));
 
         self::assertCount(1, $entries);
         self::assertSame('src/Broken.php', $entries[0]['location']['path']);
@@ -148,7 +146,7 @@ final class GitlabReportTest extends TestCase
     public function test_the_output_is_one_json_array(): void
     {
         $rendered = (new GitlabReport())->render(
-            new CheckResult(0, new ParsingErrors(), new RuleResults())
+            new CheckResult(0, new RuleResults())
         );
 
         self::assertSame('[]', trim($rendered));
@@ -166,7 +164,7 @@ final class GitlabReportTest extends TestCase
         $results = array_map(static fn (Rule $rule) => $rule->check($classes, $graph), $rules);
 
         return $this->decode((new GitlabReport())->render(
-            new CheckResult(\count($classes), new ParsingErrors(), new RuleResults(...$results))
+            new CheckResult(\count($classes), new RuleResults(...$results))
         ));
     }
 

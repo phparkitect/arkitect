@@ -302,8 +302,11 @@ and each has its own channel:
   resolution failure could be accepted once and hidden forever, freezing a
   broken parse scope into the project's accepted state. `isConclusive()` is
   false whenever anything went unresolved, whatever the violation count.
-  Collected rather than thrown, for the reason `ParsingError` is: one
-  undecidable class must not cost the report on the other five hundred.
+  Collected rather than thrown: one undecidable class must not cost the
+  report on the other five hundred. A file that could not be parsed is the
+  opposite case and stops the run before any rule is checked — a rule over
+  a partial parse can pass for the wrong reason, and a baseline generated or
+  pruned from one records a project that is not this one.
 - **Not applicable** — the requirement is impossible for this class.
   `IsFinal` on an interface asks for an edit the compiler refuses, as it
   does on traits and enums, and on abstract classes.
@@ -1003,7 +1006,9 @@ explained where it belongs.
   graph. That makes this a question about what the graph holds rather than
   about comfort, and duplicate FQCNs are what it costs. Configuration is
   needed whatever a manifest turns out to say: a fixture that has to fail to
-  parse is an intention, and no project file states it.
+  parse is an intention, and no project file states it. Since a file that
+  cannot be parsed stops the run, a project holding one on purpose cannot be
+  checked at all until this is answered.
 - **Duplicate FQCNs**: `ParsedClassGraph` indexes by name and the last one
   parsed wins, which is an effect of an assignment in a loop rather than a
   decision anyone took. A second composer project under the root is enough

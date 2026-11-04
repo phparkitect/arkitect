@@ -30,6 +30,10 @@ final class Check
     {
         $parsed = $this->parser->parse($config->targetPhpVersion());
 
+        if ([] !== $parsed->errors) {
+            throw new UnparsableFiles(new ParsingErrors(...$parsed->errors));
+        }
+
         // one parse, two views of it: names resolve against everything read,
         // while rules may only judge what the project itself wrote
         $graph = new ParsedClassGraph(...$parsed->classes);
@@ -62,7 +66,6 @@ final class Check
 
         return new CheckResult(
             \count($ownClasses),
-            new ParsingErrors(...$parsed->errors),
             new RuleResults(...$results),
             $silenced,
             // every entry that matched nothing is still in here: each match

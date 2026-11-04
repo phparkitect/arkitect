@@ -7,6 +7,7 @@ namespace Arkitect\Tests\Command;
 use Arkitect\Command\Check;
 use Arkitect\Command\GenerateBaseline;
 use Arkitect\Command\PruneBaseline;
+use Arkitect\Command\UnparsableFiles;
 use Arkitect\Config;
 use Arkitect\Evaluate\Constraint;
 use Arkitect\Evaluate\Rule;
@@ -80,6 +81,28 @@ final class BaselineCommandsTest extends TestCase
 
         self::assertCount(1, $baselines->read('baseline.json'));
         self::assertFalse($this->check($this->files($files), $baselines)->run($config)->isClean());
+    }
+
+    /**
+     * A file that could not be parsed has no violations to match, so pruning
+     * over it would drop the entries for work nobody did.
+     */
+    public function test_pruning_over_a_file_that_cannot_be_parsed_writes_nothing(): void
+    {
+        $baselines = new InMemoryBaselineRepository();
+        $config = $this->config();
+        $files = ['src/A.php' => $this->aClass('A'), 'src/B.php' => $this->aClass('B')];
+
+        $this->generate($files, $baselines, $config);
+        $files['src/B.php'] = '<?php class {{{ broken';
+
+        try {
+            (new PruneBaseline($this->check($this->files($files), $baselines), $baselines))->run($config);
+            self::fail('pruning went ahead over a file it could not parse');
+        } catch (UnparsableFiles) {
+        }
+
+        self::assertCount(2, $baselines->read('baseline.json'));
     }
 
     /**

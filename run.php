@@ -22,6 +22,7 @@ use Arkitect\Evaluate\Constraint;
 use Arkitect\Evaluate\Rule;
 use Arkitect\Evaluate\Selector;
 use Arkitect\Command\Check;
+use Arkitect\Command\UnparsableFiles;
 use Arkitect\Config;
 use Arkitect\FileSystem\FilesystemBaselineRepository;
 use Arkitect\FileSystem\FilesystemFileRepository;
@@ -78,7 +79,12 @@ try {
     exit(2);
 }
 
-$result = (new Check(new RepositoryParser($files), new FilesystemBaselineRepository($config->root())))->run($config);
+try {
+    $result = (new Check(new RepositoryParser($files), new FilesystemBaselineRepository($config->root())))->run($config);
+} catch (UnparsableFiles $e) {
+    echo (new TextReport())->renderParsingErrors($e->errors), "\n";
+    exit(1);
+}
 
 echo (new TextReport())->render($result), "\n";
 

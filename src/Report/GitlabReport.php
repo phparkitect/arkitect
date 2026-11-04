@@ -8,6 +8,7 @@ use Arkitect\Command\CheckResult;
 use Arkitect\Evaluate\UnresolvedClass;
 use Arkitect\Evaluate\Violation;
 use Arkitect\Parser\ParsingError;
+use Arkitect\Parser\ParsingErrors;
 
 /**
  * GitLab's Code Quality report: one JSON array, the CodeClimate format
@@ -47,10 +48,23 @@ final class GitlabReport implements Report
             }
         }
 
-        foreach ($check->parsingErrors as $error) {
+        return $this->encode($entries);
+    }
+
+    public function renderParsingErrors(ParsingErrors $errors): string
+    {
+        $entries = [];
+
+        foreach ($errors as $error) {
             $entries[] = $this->fromParsingError($error);
         }
 
+        return $this->encode($entries);
+    }
+
+    /** @param list<array<string, mixed>> $entries */
+    private function encode(array $entries): string
+    {
         // slashes unescaped so a path reads as a path in the artifact
         return json_encode($entries, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR)."\n";
     }
