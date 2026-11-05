@@ -244,9 +244,9 @@ side's own ancestor chain is visible (`App\MyVisitor extends
 NodeVisitorAbstract`, which itself `implements NodeVisitor` — a real edge
 inside php-parser, not a fixture).
 
-Not designed for, deliberately: duplicate FQCNs (polyfills defining a class
-twice), inheritance cycles, trait conflicts, diamond interfaces. Handle
-each when a concrete case surfaces it.
+Not designed for, deliberately: inheritance cycles, trait conflicts,
+diamond interfaces. Handle each when a concrete case surfaces it. A name
+declared more than once never reaches the graph: it stops the run first.
 
 ### 3. Evaluate — two contracts, not one
 
@@ -306,7 +306,9 @@ and each has its own channel:
   report on the other five hundred. A file that could not be parsed is the
   opposite case and stops the run before any rule is checked — a rule over
   a partial parse can pass for the wrong reason, and a baseline generated or
-  pruned from one records a project that is not this one.
+  pruned from one records a project that is not this one. A class declared
+  more than once stops it too, every declaration listed: with two, every
+  answer about that name depends on which file was read last.
 - **Not applicable** — the requirement is impossible for this class.
   `IsFinal` on an interface asks for an edit the compiler refuses, as it
   does on traits and enums, and on abstract classes.
@@ -1009,15 +1011,24 @@ explained where it belongs.
   parse is an intention, and no project file states it. Since a file that
   cannot be parsed stops the run, a project holding one on purpose cannot be
   checked at all until this is answered.
-- **Duplicate FQCNs**: `ParsedClassGraph` indexes by name and the last one
-  parsed wins, which is an effect of an assignment in a loop rather than a
-  decision anyone took. A second composer project under the root is enough
-  to reach it: `tools/psalm/vendor` holds its own `nikic/php-parser` at a
-  different version from `vendor`'s, so two definitions of every `PhpParser`
-  name are parsed and one is dropped without a word, the survivor decided by
-  traversal order. Reporting it depends on neither entry around it — the set
-  handed to the graph already carries both — while deciding what a rule
-  should then answer does.
+- **Duplicates nobody wrote**: any name declared twice stops the run,
+  and most of the duplicates a real tree holds are not mistakes. This
+  repo's own `vendor/` has five, all polyfills: `symfony/polyfill-*`
+  declares `ValueError` or `RoundingMode` in `Resources/stubs/` and again
+  in a bootstrap, and php-parser's `TokenPolyfill` sits in both branches of
+  one `if`. Every project that depends on a polyfill cannot be checked
+  until this is answered, `make run` here included. The other 524 come
+  from `tools/psalm/vendor`, a second composer project under the root with
+  its own `nikic/php-parser`. Composer gives each name one file: its
+  classmap is built from declared `autoload` rules, it warns on a real
+  ambiguity, and it skips `stubs/` and `tests/` paths in that warning.
+  Deptrac parses only configured `paths` (default `src/`) minus
+  `exclude_files`, and lets the last declaration win. PHPStan parses its
+  configured paths and looks every other name up on demand, first in those
+  paths, then through `composer.json` and `installed.json` autoload rules
+  with polyfills skipped; the first answer wins, so ordering rather than
+  detection is what keeps a duplicate out. Which of those this tool does
+  depends on the project-structure port below.
 - **A port for project structure**: three questions a project's own files
   could answer are one port — where `vendor` is when `config.vendor-dir`
   moves it, which nested directories are separate projects with their own,

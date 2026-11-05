@@ -76,6 +76,19 @@ final class ConsoleTest extends TestCase
         self::assertStringNotContainsString('no violations', $out);
     }
 
+    public function test_a_class_declared_twice_exits_one_without_a_verdict(): void
+    {
+        $this->write('src/Order.php', "<?php\nnamespace App;\nfinal class Order {}\n");
+        $this->write('src/OrderCopy.php', "<?php\nnamespace App;\nfinal class Order {}\n");
+        $this->write('arch.php', $this->config());
+
+        [$code, $out] = $this->arkitect('check');
+
+        self::assertSame(1, $code);
+        self::assertStringContainsString('1 class declared more than once, so no rule was checked', $out);
+        self::assertStringNotContainsString('no violations', $out);
+    }
+
     public function test_the_command_can_be_left_out(): void
     {
         $this->write('src/Order.php', "<?php\nnamespace App;\nclass Order {}\n");

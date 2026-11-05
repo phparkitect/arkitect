@@ -22,6 +22,7 @@ use Arkitect\Evaluate\Constraint;
 use Arkitect\Evaluate\Rule;
 use Arkitect\Evaluate\Selector;
 use Arkitect\Command\Check;
+use Arkitect\Command\AmbiguousClasses;
 use Arkitect\Command\UnparsableFiles;
 use Arkitect\Config;
 use Arkitect\FileSystem\FilesystemBaselineRepository;
@@ -83,6 +84,9 @@ try {
     $result = (new Check(new RepositoryParser($files), new FilesystemBaselineRepository($config->root())))->run($config);
 } catch (UnparsableFiles $e) {
     echo (new TextReport())->renderParsingErrors($e->errors), "\n";
+    exit(1);
+} catch (AmbiguousClasses $e) {
+    echo (new TextReport())->renderDuplicateClasses($e->duplicates), "\n";
     exit(1);
 }
 

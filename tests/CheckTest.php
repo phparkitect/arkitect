@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Tests;
 
 use Arkitect\Baseline;
+use Arkitect\Command\AmbiguousClasses;
 use Arkitect\Command\Check;
 use Arkitect\Command\CheckResult;
 use Arkitect\Command\UnparsableFiles;
@@ -82,6 +83,22 @@ final class CheckTest extends TestCase
                 ['src/Broken.php'],
                 array_values(array_unique(array_map(static fn ($e) => $e->filePath, iterator_to_array($e->errors))))
             );
+        }
+    }
+
+    public function test_a_class_declared_twice_stops_the_run_before_any_rule(): void
+    {
+        try {
+            $this->check(
+                [
+                    'src/Order.php' => "<?php\nnamespace App;\nclass Order {}\n",
+                    'vendor/acme/Order.php' => "<?php\nnamespace App;\nfinal class Order {}\n",
+                ],
+                Rule::allClasses()->should(new Constraint\IsFinal())->because('reasons')
+            );
+            self::fail('the run went ahead with two declarations of one class');
+        } catch (AmbiguousClasses $e) {
+            self::assertSame(['App\Order'], array_map(static fn ($d) => $d->fqcn, iterator_to_array($e->duplicates)));
         }
     }
 

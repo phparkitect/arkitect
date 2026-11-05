@@ -7,6 +7,7 @@ namespace Arkitect\Report;
 use Arkitect\Command\CheckResult;
 use Arkitect\Evaluate\RuleResult;
 use Arkitect\Evaluate\RuleResults;
+use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsingErrors;
 
 /**
@@ -58,6 +59,33 @@ final class TextReport implements Report
             "! could not parse %s, so no rule was checked\n%s",
             $this->plural(\count($files), 'file', 'files'),
             $this->aligned($lines)
+        );
+    }
+
+    public function renderDuplicateClasses(DuplicateClasses $duplicates): string
+    {
+        $groups = [];
+        foreach ($duplicates as $duplicate) {
+            $lines = [];
+            foreach ($duplicate->declarations as $declaration) {
+                $lines[] = [\sprintf('%s:%d', $declaration->filePath, $declaration->line), $duplicate->fqcn];
+            }
+
+            // one group per class, so its copies sit next to each other
+            // rather than wherever their paths sort
+            $groups[$duplicate->fqcn] = $this->aligned($lines);
+        }
+
+        if ([] === $groups) {
+            return '';
+        }
+
+        ksort($groups);
+
+        return \sprintf(
+            "! %s declared more than once, so no rule was checked\n%s",
+            $this->plural(\count($duplicates), 'class', 'classes'),
+            implode("\n\n", $groups)
         );
     }
 

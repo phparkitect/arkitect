@@ -9,6 +9,7 @@ use Arkitect\Evaluate\Constraint;
 use Arkitect\Evaluate\Rule;
 use Arkitect\Evaluate\RuleResults;
 use Arkitect\Evaluate\Selector;
+use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsingError;
 use Arkitect\Parser\ParsingErrors;
 use Arkitect\Report\GitlabReport;
@@ -129,6 +130,19 @@ final class GitlabReportTest extends TestCase
         self::assertSame('src/Broken.php', $entries[0]['location']['path']);
         self::assertSame(ParsingError::class, $entries[0]['check_name']);
         self::assertSame('syntax error', $entries[0]['description']);
+    }
+
+    public function test_each_declaration_of_a_duplicate_class_is_its_own_entry(): void
+    {
+        $entries = $this->decode((new GitlabReport())->renderDuplicateClasses(DuplicateClasses::among(
+            ParsedClassFixture::create('App\Order', filePath: 'src/Order.php', line: 3),
+            ParsedClassFixture::create('App\Order', filePath: 'lib/Order.php', line: 5),
+        )));
+
+        self::assertCount(2, $entries);
+        self::assertSame(['src/Order.php', 'lib/Order.php'], array_map(static fn (array $e) => $e['location']['path'], $entries));
+        self::assertSame('App\Order is declared more than once', $entries[0]['description']);
+        self::assertNotSame($entries[0]['fingerprint'], $entries[1]['fingerprint']);
     }
 
     public function test_a_class_that_could_not_be_resolved_is_an_entry(): void

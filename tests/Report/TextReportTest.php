@@ -10,6 +10,7 @@ use Arkitect\Evaluate\Rule;
 use Arkitect\Evaluate\RuleResults;
 use Arkitect\Evaluate\Selector;
 use Arkitect\Parser\ClassKind;
+use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsingError;
 use Arkitect\Parser\ParsingErrors;
 use Arkitect\Report\TextReport;
@@ -217,6 +218,26 @@ final class TextReportTest extends TestCase
 
         self::assertStringContainsString('! could not parse 1 file, so no rule was checked', $report);
         self::assertStringContainsString('src/Broken.php', $report);
+    }
+
+    public function test_the_copies_of_each_class_are_listed_together(): void
+    {
+        $report = (new TextReport())->renderDuplicateClasses(DuplicateClasses::among(
+            ParsedClassFixture::create('App\\Order', filePath: 'src/Order.php', line: 3),
+            ParsedClassFixture::create('App\\Invoice', filePath: 'src/Invoice.php', line: 4),
+            ParsedClassFixture::create('App\\Order', filePath: 'lib/Order.php', line: 5),
+            ParsedClassFixture::create('App\\Invoice', filePath: 'lib/Invoice.php', line: 6),
+        ));
+
+        self::assertSame(
+            "! 2 classes declared more than once, so no rule was checked\n".
+            "    lib/Invoice.php:6  App\\Invoice\n".
+            "    src/Invoice.php:4  App\\Invoice\n".
+            "\n".
+            "    lib/Order.php:5  App\\Order\n".
+            '    src/Order.php:3  App\\Order',
+            $report
+        );
     }
 
     /** @param list<\Arkitect\Parser\ParsedClass> $classes */

@@ -7,6 +7,7 @@ namespace Arkitect\Report;
 use Arkitect\Command\CheckResult;
 use Arkitect\Evaluate\UnresolvedClass;
 use Arkitect\Evaluate\Violation;
+use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsingError;
 use Arkitect\Parser\ParsingErrors;
 
@@ -57,6 +58,25 @@ final class GitlabReport implements Report
 
         foreach ($errors as $error) {
             $entries[] = $this->fromParsingError($error);
+        }
+
+        return $this->encode($entries);
+    }
+
+    public function renderDuplicateClasses(DuplicateClasses $duplicates): string
+    {
+        $entries = [];
+
+        foreach ($duplicates as $duplicate) {
+            foreach ($duplicate->declarations as $declaration) {
+                $entries[] = $this->entry(
+                    $duplicate->fqcn.' is declared more than once',
+                    DuplicateClasses::class,
+                    $duplicate->fqcn."\0".$declaration->filePath."\0".$declaration->line,
+                    $declaration->filePath,
+                    $declaration->line,
+                );
+            }
         }
 
         return $this->encode($entries);

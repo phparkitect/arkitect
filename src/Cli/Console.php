@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect\Cli;
 
+use Arkitect\Command\AmbiguousClasses;
 use Arkitect\Command\Check;
 use Arkitect\Command\GenerateBaseline;
 use Arkitect\Command\PruneBaseline;
@@ -74,6 +75,10 @@ final class Console
             };
         } catch (UnparsableFiles $e) {
             fwrite($out, $report->renderParsingErrors($e->errors)."\n");
+
+            return self::FAILED;
+        } catch (AmbiguousClasses $e) {
+            fwrite($out, $report->renderDuplicateClasses($e->duplicates)."\n");
 
             return self::FAILED;
         } catch (\RuntimeException $e) {

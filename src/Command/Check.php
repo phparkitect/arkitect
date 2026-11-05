@@ -9,6 +9,7 @@ use Arkitect\BaselineRepository;
 use Arkitect\Config;
 use Arkitect\Evaluate\RuleResults;
 use Arkitect\Evaluate\Violations;
+use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsingErrors;
 use Arkitect\ProjectParser;
 use Arkitect\Resolve\ParsedClassGraph;
@@ -32,6 +33,12 @@ final class Check
 
         if ([] !== $parsed->errors) {
             throw new UnparsableFiles(new ParsingErrors(...$parsed->errors));
+        }
+
+        $duplicates = DuplicateClasses::among(...$parsed->classes);
+
+        if (0 !== \count($duplicates)) {
+            throw new AmbiguousClasses($duplicates);
         }
 
         // one parse, two views of it: names resolve against everything read,
