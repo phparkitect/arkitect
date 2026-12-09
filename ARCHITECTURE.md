@@ -976,7 +976,8 @@ explained where it belongs.
 
 - Parsing makes zero runtime calls, so its output is identical everywhere
   and can be cached. The internal-class check is the one scoped exception
-  and lives outside parsing.
+  and lives outside parsing. Internal means internal to the PHP running
+  arkitect, extensions included: that is the definition, not a defect.
 - Inheritance resolves over parsed data, never over reflection — except the
   narrow "is this internal", which parsed data cannot answer at all.
 - "Could not determine" is never a violation, and never silent.
