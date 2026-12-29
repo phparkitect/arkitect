@@ -7,7 +7,7 @@ namespace Arkitect\Evaluate;
 use Arkitect\Parser\Fqcn;
 
 /**
- * A class or namespace pattern. `*` stands for part of one segment and
+ * A class, function or namespace pattern. `*` stands for part of one segment and
  * never crosses a separator; `**`, written as a whole segment, stands for
  * any number of segments, none included. Nothing else is a wildcard, and a
  * regex is rejected at construction rather than halfway through a run.
@@ -35,14 +35,14 @@ final class NamespacePattern
         $this->value = $value;
 
         if (1 !== preg_match(self::ALLOWED, $value)) {
-            throw new \InvalidArgumentException(\sprintf("'%s' is not a valid class or namespace pattern: only * and ** are wildcards.", $value));
+            throw new \InvalidArgumentException(\sprintf("'%s' is not a valid class, function or namespace pattern: only * and ** are wildcards.", $value));
         }
 
         $segments = explode('\\', rtrim($value, '\\'));
 
         foreach ($segments as $segment) {
             if ('**' !== $segment && str_contains($segment, '**')) {
-                throw new \InvalidArgumentException(\sprintf("'%s' is not a valid class or namespace pattern: ** stands for whole segments, as in App\\**\\Domain.", $value));
+                throw new \InvalidArgumentException(\sprintf("'%s' is not a valid class, function or namespace pattern: ** stands for whole segments, as in App\\**\\Domain.", $value));
             }
         }
 

@@ -468,6 +468,10 @@ project should not have to reshape its code to fit the tool that checks it.
 It has no selector twin and no `DependOnlyOnTheseClasses`, since nothing
 has asked.
 
+`NotDependOnTheseFunctions` is the same for functions, and has a use no
+namespace rule can cover at all: `dd()` and `dump()` live in the global
+namespace, which has no name to forbid.
+
 #### The rule DSL
 
 ```php
