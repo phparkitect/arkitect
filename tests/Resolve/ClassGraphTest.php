@@ -309,7 +309,61 @@ final class ClassGraphTest extends TestCase
         yield 'left for PHP to refuse' => ['use A, B;'];
     }
 
-    private function classOf(string $fqcn, array $extends = [], array $implements = [], array $traits = []): ParsedClass
+    /** @dataProvider provideCycles */
+    public function test_a_cycle_is_followed_once_around(ParsedClass ...$classes): void
+    {
+        $classGraph = new ParsedClassGraph(...$classes);
+
+        self::assertSame(Membership::No, $classGraph->isA('App\A', 'App\Unrelated'));
+        self::assertSame(Membership::No, $classGraph->hasAncestor('App\A', 'App\Unrelated'));
+    }
+
+    public static function provideCycles(): iterable
+    {
+        yield 'a class extending itself' => [
+            self::classOf('App\A', extends: ['App\A']),
+        ];
+        yield 'two classes extending each other' => [
+            self::classOf('App\A', extends: ['App\B']),
+            self::classOf('App\B', extends: ['App\A']),
+        ];
+        yield 'interfaces extending each other' => [
+            self::classOf('App\A', extends: ['App\Plain', 'App\B']),
+            self::classOf('App\B', extends: ['App\C']),
+            self::classOf('App\C', extends: ['App\A']),
+            self::classOf('App\Plain'),
+        ];
+        yield 'a cycle further up' => [
+            self::classOf('App\A', extends: ['App\B']),
+            self::classOf('App\B', extends: ['App\C']),
+            self::classOf('App\C', extends: ['App\B']),
+        ];
+    }
+
+    public function test_a_cycle_does_not_hide_what_is_reached_beside_it(): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\A', extends: ['App\B']),
+            $this->classOf('App\B', extends: ['App\A', 'App\Top']),
+            $this->classOf('App\Top'),
+        );
+
+        self::assertSame(Membership::Yes, $classGraph->isA('App\A', 'App\Top'));
+        self::assertSame(Membership::Yes, $classGraph->hasAncestor('App\A', 'App\Top'));
+    }
+
+    public function test_an_unparsed_parent_beside_a_cycle_is_still_unknown(): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\A', extends: ['App\B']),
+            $this->classOf('App\B', extends: ['App\A', 'Vendor\Unparsed']),
+        );
+
+        self::assertSame(Membership::Unknown, $classGraph->isA('App\A', 'App\Unrelated'));
+        self::assertSame(Membership::Unknown, $classGraph->hasAncestor('App\A', 'App\Unrelated'));
+    }
+
+    private static function classOf(string $fqcn, array $extends = [], array $implements = [], array $traits = []): ParsedClass
     {
         return new ParsedClass(
             fqcn: $fqcn,

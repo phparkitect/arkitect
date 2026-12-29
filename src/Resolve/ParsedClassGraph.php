@@ -50,28 +50,8 @@ final class ParsedClassGraph implements ClassGraph
             return Membership::Yes;
         }
 
-        $parents = $this->parents[$fqcn] ?? null;
-
-        if (null === $parents) {
-            /** @psalm-suppress ArgumentTypeCoercion a target that no class answers to is a No, which is what is_a returns */
-            return $this->outsideTheParsedSet($fqcn, $target, static fn (string $f, string $t) => is_a($f, $t, true));
-        }
-
-        $anyUnknown = false;
-
-        foreach (array_keys($parents) as $parent) {
-            $result = $this->isA($parent, $target);
-
-            if (Membership::Yes === $result) {
-                return Membership::Yes;
-            }
-
-            if (Membership::Unknown === $result) {
-                $anyUnknown = true;
-            }
-        }
-
-        return $anyUnknown ? Membership::Unknown : Membership::No;
+        /** @psalm-suppress ArgumentTypeCoercion a target that no class answers to is a No, which is what is_a returns */
+        return $this->follow($this->parents, $fqcn, $target, static fn (string $f, string $t) => is_a($f, $t, true));
     }
 
     /**
@@ -82,27 +62,42 @@ final class ParsedClassGraph implements ClassGraph
      */
     public function hasAncestor(string $fqcn, string $target): Membership
     {
-        $extended = $this->extended[$fqcn] ?? null;
+        return $this->follow($this->extended, $fqcn, $target, self::extendsChainOf(...));
+    }
 
-        if (null === $extended) {
-            return $this->outsideTheParsedSet($fqcn, $target, self::extendsChainOf(...));
-        }
-
+    /**
+     * Visits each name once: PHP refuses an inheritance cycle, but only when
+     * it loads the class, so parsed source can contain one.
+     *
+     * @param array<string, array<string, true>> $parents
+     * @param callable(string, string): bool     $reaches
+     */
+    private function follow(array $parents, string $fqcn, string $target, callable $reaches): Membership
+    {
+        $seen = [$fqcn => true];
+        $toVisit = [$fqcn];
         $anyUnknown = false;
 
-        foreach (array_keys($extended) as $parent) {
-            if ($parent === $target) {
+        while (null !== $name = array_pop($toVisit)) {
+            if (!isset($parents[$name])) {
+                $result = $this->outsideTheParsedSet($name, $target, $reaches);
+
+                if (Membership::Yes === $result) {
+                    return Membership::Yes;
+                }
+
+                $anyUnknown = $anyUnknown || Membership::Unknown === $result;
+
+                continue;
+            }
+
+            if (isset($parents[$name][$target])) {
                 return Membership::Yes;
             }
 
-            $result = $this->hasAncestor($parent, $target);
-
-            if (Membership::Yes === $result) {
-                return Membership::Yes;
-            }
-
-            if (Membership::Unknown === $result) {
-                $anyUnknown = true;
+            foreach (array_diff_key($parents[$name], $seen) as $parent => $_) {
+                $seen[$parent] = true;
+                $toVisit[] = $parent;
             }
         }
 
