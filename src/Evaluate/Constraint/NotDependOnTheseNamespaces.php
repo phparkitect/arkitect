@@ -40,7 +40,7 @@ final class NotDependOnTheseNamespaces implements Constraint
                 $class,
                 $dependency,
                 self::class,
-                \sprintf('depends on %s', $dependency->name)
+                \sprintf('depends on %s', $dependency->toString())
             );
         }
 

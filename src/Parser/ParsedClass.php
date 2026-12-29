@@ -13,7 +13,7 @@ final class ParsedClass
 {
     /**
      * @param TypeReferences $extends      direct parents (interfaces may have more than one)
-     * @param TypeReferences $dependencies every type name referenced anywhere in the declaration
+     * @param Dependencies   $dependencies every type name referenced anywhere in the declaration
      *                                     (includes extends/implements/traits/attributes too) —
      *                                     unfiltered, no core-class exclusion
      * @param list<string>   $docBlocks    raw text, unparsed
@@ -31,7 +31,7 @@ final class ParsedClass
         public readonly TypeReferences $extends,
         public readonly TypeReferences $implements,
         public readonly TypeReferences $traits,
-        public readonly TypeReferences $dependencies,
+        public readonly Dependencies $dependencies,
         public readonly TypeReferences $attributes,
         public readonly array $docBlocks,
         public readonly bool $isFinal,

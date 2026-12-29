@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Tests\Resolve;
 
 use Arkitect\Parser\ClassKind;
+use Arkitect\Parser\Dependencies;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Parser\TypeReference;
 use Arkitect\Parser\TypeReferences;
@@ -193,7 +194,7 @@ final class ClassGraphTest extends TestCase
             extends: new TypeReferences(...array_map(static fn ($n) => new TypeReference($n, 1), $extends)),
             implements: new TypeReferences(...array_map(static fn ($n) => new TypeReference($n, 1), $implements)),
             traits: new TypeReferences(...array_map(static fn ($n) => new TypeReference($n, 1), $traits)),
-            dependencies: new TypeReferences(),
+            dependencies: new Dependencies(),
             attributes: new TypeReferences(),
             docBlocks: [],
             isFinal: false,

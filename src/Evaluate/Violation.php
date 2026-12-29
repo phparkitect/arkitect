@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Arkitect\Evaluate;
 
 use Arkitect\Evaluate\Constraint\Constraint;
+use Arkitect\Parser\Dependency;
 use Arkitect\Parser\Fqcn;
 use Arkitect\Parser\ParsedClass;
-use Arkitect\Parser\TypeReference;
 
 /**
  * Structured, not a rendered sentence. `detail` is prose for a human and
@@ -39,7 +39,7 @@ final class Violation
         public readonly ?string $key = null,
     ) {
         // the location comes from an already-valid ParsedClass or
-        // TypeReference; these two are what a caller still chooses
+        // Dependency; these two are what a caller still chooses
         /** @psalm-suppress PropertyTypeCoercion Fqcn normalises the name it was given; the constructor already types it */
         $this->constraint = (new Fqcn($constraint))->toString();
 
@@ -84,28 +84,28 @@ final class Violation
     }
 
     /**
-     * For a constraint that found its problem at one specific referenced
-     * type: the violation points at that reference's line rather than at
-     * the class, so a class with several bad dependencies reports each one
+     * For a constraint that found its problem at one specific dependency:
+     * the violation points at that dependency's line rather than at the
+     * class, so a class with several bad dependencies reports each one
      * where it actually appears.
      *
      * @param class-string<Constraint> $constraint
      */
     public static function createAt(
         ParsedClass $class,
-        TypeReference $reference,
+        Dependency $dependency,
         string $constraint,
         string $detail,
     ): self {
         return new self(
             fqcn: $class->fqcn,
             filePath: $class->filePath,
-            line: $reference->line,
+            line: $dependency->line,
             constraint: $constraint,
             detail: $detail,
-            // the referenced name is what this violation is about, and the
+            // the dependency is what this violation is about, and the
             // only thing that tells two of them on one class apart
-            key: $reference->name,
+            key: $dependency->toString(),
         );
     }
 }

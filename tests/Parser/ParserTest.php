@@ -6,6 +6,7 @@ namespace Arkitect\Tests\Parser;
 
 use Arkitect\Parser\ClassKind;
 use Arkitect\Parser\ClassParser;
+use Arkitect\Parser\Dependencies;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Parser\ParseResult;
 use Arkitect\Parser\TargetPhpVersion;
@@ -142,7 +143,7 @@ final class ParserTest extends TestCase
             extends: new TypeReferences(),
             implements: new TypeReferences(),
             traits: new TypeReferences(),
-            dependencies: new TypeReferences(),
+            dependencies: new Dependencies(),
             attributes: new TypeReferences(),
             docBlocks: [],
             isFinal: false,

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Arkitect\Tests;
 
+use Arkitect\Parser\ClassDependency;
 use Arkitect\Parser\ClassKind;
+use Arkitect\Parser\Dependencies;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Parser\TypeReference;
 use Arkitect\Parser\TypeReferences;
@@ -39,9 +41,9 @@ final class ParsedClassFixture
             extends: self::references($extends, $line),
             implements: self::references($implements, $line),
             traits: self::references($traits, $line),
-            dependencies: new TypeReferences(
+            dependencies: new Dependencies(
                 ...array_map(
-                    static fn (string $name, int $at) => new TypeReference($name, $at),
+                    static fn (string $name, int $at) => new ClassDependency($name, $at),
                     array_keys($dependencies),
                     array_values($dependencies)
                 )

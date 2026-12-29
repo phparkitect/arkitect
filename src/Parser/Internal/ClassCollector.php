@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Arkitect\Parser\Internal;
 
+use Arkitect\Parser\ClassDependency;
 use Arkitect\Parser\ClassKind;
+use Arkitect\Parser\Dependencies;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Parser\TypeReference;
 use Arkitect\Parser\TypeReferences;
@@ -32,7 +34,7 @@ final class ClassCollector
 
     /**
      * Looks for named class-like declarations. Does not, by itself, look at
-     * what's inside one — that's a separate walk (collectDependencies),
+     * what's inside one — that's a separate walk (collectTypeReferences),
      * called once per class found, rooted at that class's own body. A
      * top-level function's body is never passed to that walk: there is no
      * code path that could hand it a scope to attach to.
@@ -52,7 +54,7 @@ final class ClassCollector
             if (null !== $declaration) {
                 $docComment = $node->getDocComment();
                 $ownDocBlock = null !== $docComment ? [$docComment->getText()] : [];
-                $ownAttributes = $this->collectDependencies($declaration->attrGroups);
+                $ownAttributes = $this->collectTypeReferences($declaration->attrGroups);
                 $traits = $this->collectTraits($declaration->stmts);
 
                 $classes[] = new ParsedClass(
@@ -63,13 +65,15 @@ final class ClassCollector
                     extends: new TypeReferences(...$declaration->extends),
                     implements: new TypeReferences(...$declaration->implements),
                     traits: new TypeReferences(...$traits),
-                    dependencies: new TypeReferences(
-                        ...$declaration->extends,
-                        ...$declaration->implements,
-                        ...$traits,
-                        ...$ownAttributes,
-                        ...$this->collectDependencies($declaration->stmts),
-                        ...$this->collectDocBlockDependencies($declaration->stmts, $imports),
+                    dependencies: new Dependencies(
+                        ...$this->toDependencies([
+                            ...$declaration->extends,
+                            ...$declaration->implements,
+                            ...$traits,
+                            ...$ownAttributes,
+                            ...$this->collectTypeReferences($declaration->stmts),
+                            ...$this->collectDocBlockReferences($declaration->stmts, $imports),
+                        ]),
                     ),
                     attributes: new TypeReferences(...$ownAttributes),
                     docBlocks: array_merge($ownDocBlock, $this->collectDocBlocks($declaration->stmts)),
@@ -163,13 +167,26 @@ final class ClassCollector
     }
 
     /**
+     * @param list<TypeReference> $references
+     *
+     * @return list<ClassDependency>
+     */
+    private function toDependencies(array $references): array
+    {
+        return array_map(
+            static fn (TypeReference $reference) => new ClassDependency($reference->name, $reference->line),
+            $references
+        );
+    }
+
+    /**
      * Every type name referenced anywhere in the given nodes.
      *
      * @param list<Node> $nodes
      *
      * @return list<TypeReference>
      */
-    private function collectDependencies(array $nodes): array
+    private function collectTypeReferences(array $nodes): array
     {
         return $this->walk($nodes, fn (Node $node) => array_map(
             static fn (Node\Name\FullyQualified $type) => new TypeReference($type->toString(), $node->getStartLine()),
@@ -290,7 +307,7 @@ final class ClassCollector
      *
      * @return list<TypeReference>
      */
-    private function collectDocBlockDependencies(array $nodes, array $imports): array
+    private function collectDocBlockReferences(array $nodes, array $imports): array
     {
         return $this->walk($nodes, fn (Node $node) => $this->docBlockTypesOf($node, $imports));
     }

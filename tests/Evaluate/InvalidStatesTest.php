@@ -14,6 +14,7 @@ use Arkitect\Evaluate\UnresolvedClasses;
 use Arkitect\Evaluate\Violation;
 use Arkitect\Evaluate\Violations;
 use Arkitect\Parser\ClassKind;
+use Arkitect\Parser\Dependencies;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Parser\TypeReferences;
 use Arkitect\Tests\ParsedClassFixture;
@@ -46,7 +47,7 @@ final class InvalidStatesTest extends TestCase
     }
 
     /**
-     * php-parser answers -1 when a node has no position. TypeReference
+     * php-parser answers -1 when a node has no position. Dependency
      * already refused it; this is the other way the same value reached a
      * report, since it is the fallback line for structural violations.
      */
@@ -69,7 +70,7 @@ final class InvalidStatesTest extends TestCase
             extends: new TypeReferences(),
             implements: new TypeReferences(),
             traits: new TypeReferences(),
-            dependencies: new TypeReferences(),
+            dependencies: new Dependencies(),
             attributes: new TypeReferences(),
             docBlocks: [],
             isFinal: false,
@@ -80,7 +81,7 @@ final class InvalidStatesTest extends TestCase
 
     /**
      * The report classes take their location from an already-valid
-     * ParsedClass or TypeReference, which is what a private constructor is
+     * ParsedClass or Dependency, which is what a private constructor is
      * for: the invalid state isn't rejected, it cannot be built.
      */
     public function test_a_violation_cannot_be_built_from_arbitrary_values(): void
@@ -157,7 +158,7 @@ final class InvalidStatesTest extends TestCase
             extends: new TypeReferences(),
             implements: new TypeReferences(),
             traits: new TypeReferences(),
-            dependencies: new TypeReferences(),
+            dependencies: new Dependencies(),
             attributes: new TypeReferences(),
             docBlocks: [],
             isFinal: false,
