@@ -15,7 +15,8 @@ use Arkitect\Resolve\Membership;
 /**
  * Follows the `extends` chain only: an interface reached through
  * `implements` is something the class is, not something it extends — that
- * question belongs to IsA.
+ * question belongs to IsA. The target itself passes, so a base class can
+ * live beside the children a rule is about.
  */
 final class Extend implements Constraint
 {
@@ -34,6 +35,10 @@ final class Extend implements Constraint
             return $this->declares($class)
                 ? new Outcome()
                 : $this->violation($class, \sprintf('does not directly extend %s', $this->target));
+        }
+
+        if ($class->fqcn === $this->target) {
+            return new Outcome();
         }
 
         return match ($classGraph->hasAncestor($class->fqcn, $this->target)) {

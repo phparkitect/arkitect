@@ -49,6 +49,15 @@ final class ImplementTest extends TestCase
         self::assertSame('does not implement App\Contract', $violation->detail);
     }
 
+    public function test_the_target_itself_is_let_through(): void
+    {
+        $class = ParsedClassFixture::create('App\Contract');
+
+        $violations = (new Implement('App\Contract'))->evaluate($class, new ParsedClassGraph($class))->violations;
+
+        self::assertCount(0, $violations);
+    }
+
     public function test_direct_depth_accepts_a_declared_interface(): void
     {
         $class = ParsedClassFixture::create('App\Service', implements: ['App\Contract']);

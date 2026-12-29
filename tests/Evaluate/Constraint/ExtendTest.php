@@ -67,15 +67,20 @@ final class ExtendTest extends TestCase
         self::assertCount(0, $violations);
     }
 
-    /**
-     * A class does not extend itself: unlike IsA, which is reflexive because
-     * a class is a subtype of itself, the extends chain starts at the parent.
-     */
-    public function test_a_class_does_not_extend_itself(): void
+    public function test_the_target_itself_is_let_through(): void
     {
         $class = ParsedClassFixture::create('App\Base');
 
         $violations = (new Extend('App\Base'))->evaluate($class, new ParsedClassGraph($class))->violations;
+
+        self::assertCount(0, $violations);
+    }
+
+    public function test_direct_depth_does_not_let_the_target_itself_through(): void
+    {
+        $class = ParsedClassFixture::create('App\Base');
+
+        $violations = (new Extend('App\Base', Depth::Direct))->evaluate($class, new ParsedClassGraph($class))->violations;
 
         self::assertCount(1, $violations);
     }
