@@ -863,6 +863,28 @@ final class EdgeCasesFromV1Test extends TestCase
         self::assertSame(['Exception', 'Domain\FooException'], $this->dependencyNames($class));
     }
 
+    public function test_yielding_an_instance_of_a_class_held_in_a_variable(): void
+    {
+        $class = $this->onlyClassOf(<<<'PHP'
+            <?php
+            namespace App\Controller;
+
+            use App\Model\Products;
+
+            #[\AsController]
+            class YieldController
+            {
+                public function products()
+                {
+                    $class = Products::class;
+                    yield new $class();
+                }
+            }
+            PHP);
+
+        self::assertSame(['AsController', 'App\Model\Products'], $this->dependencyNames($class));
+    }
+
     private function parse(string $code, string $targetPhpVersion = '8.4'): ParseResult
     {
         return (new ClassParser())->parse($code, 'relativePathName', TargetPhpVersion::create($targetPhpVersion));
