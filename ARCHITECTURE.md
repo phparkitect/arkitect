@@ -211,6 +211,12 @@ to internal functions, leaving 231 next to 24,971 class dependencies. Not
 collected: calls through a variable (225), which name nothing, callables
 written as strings, and constants.
 
+A function is something a class depends on, never something a rule judges:
+`Rule::allClasses()` selects classes. If `App\Domain\total()` calls
+`config()`, no rule reports it, and a class calling `total()` depends only
+on its own namespace. Closing that takes rules about functions, which
+nothing has asked for.
+
 Property hooks (8.4) needed no special handling — the per-node dispatch and
 generic recursion already do the right thing, confirmed by tests rather than
 assumed.
@@ -1151,7 +1157,9 @@ a design question — those are under `## Open`.
 whoever opens it, and it carries the CLI, the config and the rule surface
 — `except()`, `ResideInDirectory` and `--format=gitlab` among them. None of
 that is yet where a user of 2.0 would look: `docs/rules.md` as a reference,
-a migration guide from 1.x, and a `README.md` that is the tool's.
+a migration guide from 1.x — begun as the 2.0.0 section of `UPGRADE.md`,
+which so far covers only new dependencies — and a `README.md` that is the
+tool's.
 
 **Surface still to build**: the negated twin of each constraint, one at a
 time by request rather than in a sweep (`#### Negation is a class, not a
