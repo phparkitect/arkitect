@@ -263,14 +263,15 @@ final class TextReport implements Report
 
     /**
      * Sorted by the first column, which is `file:line`, so the order is the
-     * same on every run. Padded to the widest entry in this group only —
-     * one long path elsewhere shouldn't push every other line across.
+     * same on every run: naturally, or line 10 would precede line 7. Padded
+     * to the widest entry in this group only — one long path elsewhere
+     * shouldn't push every other line across.
      *
      * @param non-empty-list<array{string, string}> $lines
      */
     private function aligned(array $lines): string
     {
-        usort($lines, static fn (array $a, array $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+        usort($lines, static fn (array $a, array $b) => strnatcmp($a[0], $b[0]) ?: $a <=> $b);
 
         $width = max(array_map(static fn (array $line) => \strlen($line[0]), $lines));
 

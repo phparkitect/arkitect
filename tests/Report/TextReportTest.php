@@ -68,6 +68,18 @@ final class TextReportTest extends TestCase
         self::assertSame(['src/A.php:90', 'src/M.php:5', 'src/Z.php:30'], $matches[0]);
     }
 
+    public function test_the_lines_of_one_file_are_ordered_as_numbers(): void
+    {
+        $class = ParsedClassFixture::create('App\A', dependencies: ['App\Infra\Http' => 10, 'App\Infra\Db' => 7], filePath: 'src/A.php');
+
+        $report = $this->render([$class], [
+            Rule::allClasses()->should(new Constraint\NotDependOnTheseNamespaces(['App\Infra']))->because('reasons'),
+        ]);
+
+        preg_match_all('/src\/\w+\.php:\d+/', $report, $matches);
+        self::assertSame(['src/A.php:7', 'src/A.php:10'], $matches[0]);
+    }
+
     /**
      * Ten green lines would hide the two red ones. The summary already says
      * everything was checked.
