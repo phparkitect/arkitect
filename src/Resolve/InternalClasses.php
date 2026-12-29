@@ -9,9 +9,9 @@ namespace Arkitect\Resolve;
  * source anywhere, which covers extension classes like `PDO` as well as
  * `RuntimeException` — hence not "core".
  *
- * The one place allowed to ask the PHP runtime a question. Keep it out of
- * parsing, whose output has to be identical on every machine to be
- * cacheable.
+ * This and `InternalFunctions` are the only places allowed to ask the PHP
+ * runtime a question. Keep them out of parsing, whose output has to be
+ * identical on every machine to be cacheable.
  */
 final class InternalClasses
 {

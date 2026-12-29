@@ -18,6 +18,7 @@ final class RepositoryParser implements ProjectParser
     {
         $parser = new ClassParser();
         $classes = [];
+        $functions = [];
         $errors = [];
 
         foreach ($this->files->files() as $relativePath) {
@@ -30,9 +31,13 @@ final class RepositoryParser implements ProjectParser
 
             $result = $parser->parse($content, $relativePath, $version);
             $classes = [...$classes, ...$result->classes];
+            $functions = [...$functions, ...$result->functions];
             $errors = [...$errors, ...$result->errors];
         }
 
-        return new ParseResult($classes, $errors);
+        $declared = new DeclaredFunctions(...$functions);
+        $classes = array_map(static fn (ParsedClass $class) => $class->resolveFunctionsAmong($declared), $classes);
+
+        return new ParseResult($classes, $functions, $errors);
     }
 }

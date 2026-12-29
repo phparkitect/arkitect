@@ -26,4 +26,11 @@ final class NotDependOnTheseClassesTest extends TestCase
 
         self::assertCount(0, (new NotDependOnTheseClasses(['App\Infra\Db']))->evaluate($class, new ParsedClassGraph())->violations);
     }
+
+    public function test_a_function_with_the_name_of_a_named_class_is_not_that_class(): void
+    {
+        $class = ParsedClassFixture::create('App\Domain\Order', dependencies: ['App\Infra\Db()' => 7]);
+
+        self::assertCount(0, (new NotDependOnTheseClasses(['App\Infra\Db']))->evaluate($class, new ParsedClassGraph())->violations);
+    }
 }

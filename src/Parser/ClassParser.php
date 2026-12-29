@@ -34,7 +34,7 @@ final class ClassParser
         }
 
         if (null === $stmts) {
-            return new ParseResult([], $errors);
+            return new ParseResult([], [], $errors);
         }
 
         $traverser = new NodeTraverser();
@@ -42,13 +42,15 @@ final class ClassParser
 
         try {
             $stmts = $traverser->traverse($stmts);
-            $classes = (new ClassCollector())->collect($stmts, $filePath);
+            $collector = new ClassCollector();
+            $classes = $collector->collect($stmts, $filePath);
+            $functions = $collector->collectFunctions($stmts);
         } catch (\Throwable $e) {
             $errors[] = new ParsingError($filePath, $e->getMessage());
 
-            return new ParseResult([], $errors);
+            return new ParseResult([], [], $errors);
         }
 
-        return new ParseResult($classes, $errors);
+        return new ParseResult($classes, $functions, $errors);
     }
 }

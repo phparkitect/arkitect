@@ -13,9 +13,9 @@ final class ParsedClass
 {
     /**
      * @param TypeReferences $extends      direct parents (interfaces may have more than one)
-     * @param Dependencies   $dependencies every type name referenced anywhere in the declaration
-     *                                     (includes extends/implements/traits/attributes too) —
-     *                                     unfiltered, no core-class exclusion
+     * @param Dependencies   $dependencies every type name referenced and function called anywhere in
+     *                                     the declaration (includes extends/implements/traits/attributes
+     *                                     too) — unfiltered, nothing internal to PHP excluded
      * @param list<string>   $docBlocks    raw text, unparsed
      */
     public readonly string $fqcn;
@@ -52,6 +52,25 @@ final class ParsedClass
         if ('' === $filePath) {
             throw new \InvalidArgumentException(\sprintf('%s was given no file path: every violation reports one.', $this->fqcn));
         }
+    }
+
+    public function resolveFunctionsAmong(DeclaredFunctions $declared): self
+    {
+        return new self(
+            fqcn: $this->fqcn,
+            line: $this->line,
+            filePath: $this->filePath,
+            kind: $this->kind,
+            extends: $this->extends,
+            implements: $this->implements,
+            traits: $this->traits,
+            dependencies: $this->dependencies->resolveAmong($declared),
+            attributes: $this->attributes,
+            docBlocks: $this->docBlocks,
+            isFinal: $this->isFinal,
+            isReadonly: $this->isReadonly,
+            isAbstract: $this->isAbstract,
+        );
     }
 
     /** The declared name without its namespace. */

@@ -67,4 +67,46 @@ final class ProjectParserTest extends TestCase
         self::assertCount(1, $result->errors);
         self::assertSame('src/Locked.php', $result->errors[0]->filePath);
     }
+
+    public function test_a_call_without_a_namespace_is_global_when_the_project_declares_nothing_closer(): void
+    {
+        self::assertSame(['config()'], $this->functionsCalledIn('config();'));
+    }
+
+    public function test_a_call_without_a_namespace_is_the_function_declared_in_its_own(): void
+    {
+        self::assertSame(['App\Domain\Config()'], $this->functionsCalledIn(
+            'Config();',
+            "<?php\nnamespace App\\Domain;\nfunction config() {}\n"
+        ));
+    }
+
+    public function test_a_method_is_not_a_declared_function(): void
+    {
+        self::assertSame(['config()'], $this->functionsCalledIn(
+            'config();',
+            "<?php\nnamespace App\\Domain;\nclass Settings { function config() {} }\n"
+        ));
+    }
+
+    public function test_a_leading_separator_names_the_global_function_whatever_is_declared(): void
+    {
+        self::assertSame(['config()'], $this->functionsCalledIn(
+            '\config();',
+            "<?php\nnamespace App\\Domain;\nfunction config() {}\n"
+        ));
+    }
+
+    /** @return list<string> */
+    private function functionsCalledIn(string $body, string $otherFile = '<?php'): array
+    {
+        $files = (new InMemoryFileRepository())
+            ->withFile('src/Order.php', "<?php\nnamespace App\\Domain;\nclass Order { function run() { $body } }\n")
+            ->withFile('src/other.php', $otherFile);
+
+        $classes = (new RepositoryParser($files))->parse(TargetPhpVersion::create('8.5'))->classes;
+        $order = array_values(array_filter($classes, static fn ($c) => 'App\Domain\Order' === $c->fqcn))[0];
+
+        return array_map(static fn ($d) => $d->toString(), [...$order->dependencies]);
+    }
 }

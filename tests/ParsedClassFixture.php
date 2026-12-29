@@ -7,6 +7,7 @@ namespace Arkitect\Tests;
 use Arkitect\Parser\ClassDependency;
 use Arkitect\Parser\ClassKind;
 use Arkitect\Parser\Dependencies;
+use Arkitect\Parser\FunctionDependency;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Parser\TypeReference;
 use Arkitect\Parser\TypeReferences;
@@ -17,8 +18,9 @@ final class ParsedClassFixture
      * @param list<string>        $extends
      * @param list<string>        $implements
      * @param list<string>        $traits
-     * @param array<string, int>  $dependencies FQCN => the line it is referenced on, since
-     *                                          dependency violations are asserted per line
+     * @param array<string, int>  $dependencies name => the line it is referenced on, since
+     *                                          dependency violations are asserted per line;
+     *                                          a name ending in () is a function
      */
     public static function create(
         string $fqcn,
@@ -43,7 +45,9 @@ final class ParsedClassFixture
             traits: self::references($traits, $line),
             dependencies: new Dependencies(
                 ...array_map(
-                    static fn (string $name, int $at) => new ClassDependency($name, $at),
+                    static fn (string $name, int $at) => str_ends_with($name, '()')
+                        ? new FunctionDependency(substr($name, 0, -2), $at)
+                        : new ClassDependency($name, $at),
                     array_keys($dependencies),
                     array_values($dependencies)
                 )

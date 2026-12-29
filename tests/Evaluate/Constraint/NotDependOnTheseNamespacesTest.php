@@ -60,4 +60,13 @@ final class NotDependOnTheseNamespacesTest extends TestCase
         self::assertCount(2, $violations);
         self::assertSame([4, 8], array_map(static fn ($v) => $v->line, iterator_to_array($violations)));
     }
+
+    public function test_a_function_in_a_forbidden_namespace_is_a_violation(): void
+    {
+        $class = ParsedClassFixture::create('App\Domain\Order', dependencies: ['App\Infra\connect()' => 12]);
+
+        $violations = (new NotDependOnTheseNamespaces(['App\Infra']))->evaluate($class, new ParsedClassGraph())->violations;
+
+        self::assertSame(['depends on App\Infra\connect()'], array_map(static fn ($v) => $v->detail, iterator_to_array($violations)));
+    }
 }

@@ -8,6 +8,7 @@ use Arkitect\Evaluate\NamespacePattern;
 use Arkitect\Evaluate\Outcome;
 use Arkitect\Evaluate\Violation;
 use Arkitect\Evaluate\Violations;
+use Arkitect\Parser\ClassDependency;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Resolve\ClassGraph;
 
@@ -31,7 +32,7 @@ final class NotDependOnTheseClasses implements Constraint
         $violations = [];
 
         foreach ($class->dependencies as $dependency) {
-            if (!$this->isForbidden($dependency->name)) {
+            if (!$dependency instanceof ClassDependency || !$this->isForbidden($dependency->name)) {
                 continue;
             }
 

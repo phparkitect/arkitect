@@ -17,6 +17,16 @@ final class Dependencies implements \IteratorAggregate, \Countable
         $this->items = array_values($items);
     }
 
+    public function resolveAmong(DeclaredFunctions $declared): self
+    {
+        return new self(...array_map(
+            static fn (Dependency $dependency) => $dependency instanceof FunctionDependency
+                ? $dependency->resolveAmong($declared)
+                : $dependency,
+            $this->items
+        ));
+    }
+
     public function getIterator(): \ArrayIterator
     {
         return new \ArrayIterator($this->items);

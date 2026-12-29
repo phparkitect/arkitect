@@ -106,8 +106,8 @@ no `ReflectionClass`, no `is_a()`. This is what v1's
 `ClassDescriptionBuilder::isPhpCoreClass()` violates — it makes parse
 output depend on which extensions happen to be loaded on the machine
 running it, the "cache that is occasionally wrong" the philosophy rules
-out. That filter lives in `Resolve\InternalClasses` instead, outside the
-cached stage.
+out. That filter lives in `Resolve\InternalClasses` and
+`Resolve\InternalFunctions` instead, outside the cached stage.
 
 `vendor/` runs through the identical pipeline, no special-casing. This is
 required for inheritance resolution to be correct at all: a project class
@@ -124,8 +124,8 @@ flag + arkitect version. Not mtime: validation cost is negligible even at
 `ClassCollector` holds no instance state — every method is a pure function
 of its arguments. Declarations and the facts inside them come from
 independent recursive walks: `findClasses` looks for named class-like
-declarations, while `collectDependencies`/`collectTraits`/`collectDocBlocks`
-look for facts inside *one* declaration's body and are only ever called
+declarations, while `collectTypeReferences`/`collectFunctionCalls`/
+`collectTraits`/`collectDocBlocks` look for facts inside *one* declaration's body and are only ever called
 with that body as their root. The state leak is structurally impossible as
 a result, not guarded against: no code path hands a top-level function's
 body to the dependency walk.
@@ -183,6 +183,33 @@ special-cased, until a real case makes that ratio worth code.
 
 v1's `parseCustomAnnotations` switch has no equivalent yet: annotations are
 always read.
+
+#### Function calls
+
+Calling a function is a dependency like any other: `config()` inside
+`App\Domain` ties the domain to a framework without a type to show for it.
+`ParsedClass::$dependencies` therefore holds both kinds, `ClassDependency`
+and `FunctionDependency`, in one collection. A constraint that walks it
+covers functions without its author having to think of them, and the ones
+named after a kind narrow with `instanceof`: forgetting to narrow checks too
+much, where two collections would have made forgetting check too little.
+"Class" in these names means anything `ParsedClass` can be, interfaces,
+traits and enums included.
+
+A call written without a namespace inside one, and not imported, is the
+function of that namespace if it exists and the global one otherwise. That
+takes every declaration in the project, so `ClassParser` leaves it open and
+`RepositoryParser` settles it once all files are read. A function declared
+where nothing was parsed reads as the global one.
+
+A function internal to PHP is always allowed by `DependOnlyOnTheseNamespaces`,
+as an internal class is. A polyfill is internal or not depending on the PHP
+running arkitect, which is what internal means.
+
+Measured on `vendor/`, 2,620 classes: 11,161 calls by name, 10,930 of them
+to internal functions, leaving 231 next to 24,964 class dependencies. Not
+collected: calls through a variable (225), which name nothing, callables
+written as strings, and constants.
 
 Property hooks (8.4) needed no special handling — the per-node dispatch and
 generic recursion already do the right thing, confirmed by tests rather than
@@ -975,8 +1002,8 @@ The handful that must survive any reshaping. Everything else above is
 explained where it belongs.
 
 - Parsing makes zero runtime calls, so its output is identical everywhere
-  and can be cached. The internal-class check is the one scoped exception
-  and lives outside parsing. Internal means internal to the PHP running
+  and can be cached. Asking whether a class or function is internal is the
+  one scoped exception and lives outside parsing. Internal means internal to the PHP running
   arkitect, extensions included: that is the definition, not a defect.
 - Inheritance resolves over parsed data, never over reflection — except the
   narrow "is this internal", which parsed data cannot answer at all.

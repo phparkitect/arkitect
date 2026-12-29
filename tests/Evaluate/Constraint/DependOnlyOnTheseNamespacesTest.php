@@ -127,4 +127,26 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
 
         self::assertCount(1, $violations);
     }
+
+    public function test_a_function_is_judged_by_its_namespace_like_a_class(): void
+    {
+        $class = ParsedClassFixture::create(
+            'App\Domain\Order',
+            dependencies: ['App\Domain\total()' => 3, 'App\Shared\format()' => 4, 'App\Infra\connect()' => 5, 'config()' => 6],
+        );
+
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared']))->evaluate($class, new ParsedClassGraph())->violations;
+
+        self::assertSame(
+            ['depends on App\Infra\connect()', 'depends on config()'],
+            array_map(static fn ($v) => $v->detail, iterator_to_array($violations))
+        );
+    }
+
+    public function test_a_function_of_php_itself_is_always_allowed(): void
+    {
+        $class = ParsedClassFixture::create('App\Domain\Order', dependencies: ['strlen()' => 4]);
+
+        self::assertCount(0, (new DependOnlyOnTheseNamespaces([]))->evaluate($class, new ParsedClassGraph())->violations);
+    }
 }

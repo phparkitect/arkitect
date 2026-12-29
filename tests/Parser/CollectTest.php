@@ -348,6 +348,71 @@ final class CollectTest extends TestCase
         self::assertStringContainsString('@Assert\NotBlank', $result->classes[0]->docBlocks[0]);
     }
 
+    public function test_a_called_function_is_a_dependency_at_the_line_of_the_call(): void
+    {
+        $result = (new ClassParser())->parse(<<<'PHP'
+            <?php
+            namespace App;
+            use function App\Infra\connect;
+            use function App\Infra\{disconnect as close};
+
+            class Repo
+            {
+                public function run(): void
+                {
+                    connect();
+                    close();
+                    \App\Infra\ping();
+                    Sub\touch();
+                    $first = connect(...);
+                }
+            }
+            PHP, 'test.php', TargetPhpVersion::create('8.5'));
+
+        self::assertSame(
+            ['App\Infra\connect():10', 'App\Infra\disconnect():11', 'App\Infra\ping():12', 'App\Sub\touch():13', 'App\Infra\connect():14'],
+            array_map(
+                static fn ($d) => $d->toString().':'.$d->line,
+                [...$result->classes[0]->dependencies]
+            )
+        );
+    }
+
+    public function test_a_call_that_names_no_function_is_not_a_dependency(): void
+    {
+        $result = (new ClassParser())->parse(<<<'PHP'
+            <?php
+            namespace App;
+
+            class Repo
+            {
+                public function run(callable $f): void
+                {
+                    $f();
+                    (static fn () => 1)();
+                    $this->run($f);
+                }
+            }
+            PHP, 'test.php', TargetPhpVersion::create('8.5'));
+
+        self::assertCount(0, $result->classes[0]->dependencies);
+    }
+
+    public function test_a_call_outside_any_class_belongs_to_none(): void
+    {
+        $result = (new ClassParser())->parse(<<<'PHP'
+            <?php
+            namespace App;
+
+            function helper(): void { \App\Infra\connect(); }
+            helper();
+
+            class Innocent {}
+            PHP, 'test.php', TargetPhpVersion::create('8.5'));
+
+        self::assertCount(0, $result->classes[0]->dependencies);
+    }
+
     /** @return list<string> */
     private function names(iterable $refs): array
     {

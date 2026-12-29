@@ -7,6 +7,7 @@ namespace Arkitect\Parser\Internal;
 use Arkitect\Parser\ClassDependency;
 use Arkitect\Parser\ClassKind;
 use Arkitect\Parser\Dependencies;
+use Arkitect\Parser\FunctionDependency;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Parser\TypeReference;
 use Arkitect\Parser\TypeReferences;
@@ -30,6 +31,21 @@ final class ClassCollector
     public function collect(array $stmts, string $filePath): array
     {
         return $this->findClasses($stmts, $filePath, $this->collectUseImports($stmts));
+    }
+
+    /**
+     * @param list<Node> $stmts
+     *
+     * @return list<string>
+     */
+    public function collectFunctions(array $stmts): array
+    {
+        return $this->walk(
+            $stmts,
+            static fn (Node $node) => $node instanceof Node\Stmt\Function_ && null !== $node->namespacedName
+                ? [$node->namespacedName->toString()]
+                : []
+        );
     }
 
     /**
@@ -74,6 +90,7 @@ final class ClassCollector
                             ...$this->collectTypeReferences($declaration->stmts),
                             ...$this->collectDocBlockReferences($declaration->stmts, $imports),
                         ]),
+                        ...$this->collectFunctionCalls($declaration->stmts),
                     ),
                     attributes: new TypeReferences(...$ownAttributes),
                     docBlocks: array_merge($ownDocBlock, $this->collectDocBlocks($declaration->stmts)),
@@ -234,6 +251,30 @@ final class ClassCollector
         }
 
         return [];
+    }
+
+    /**
+     * Calls through a variable or an expression name no function, so there
+     * is nothing to depend on.
+     *
+     * @param list<Node> $nodes
+     *
+     * @return list<FunctionDependency>
+     */
+    private function collectFunctionCalls(array $nodes): array
+    {
+        return $this->walk($nodes, static function (Node $node): array {
+            if (!$node instanceof Node\Expr\FuncCall || !$node->name instanceof Node\Name) {
+                return [];
+            }
+
+            // set only where the name could still mean the global function
+            $namespaced = $node->name->getAttribute('namespacedName');
+
+            return [$namespaced instanceof Node\Name
+                ? new FunctionDependency($namespaced->toString(), $node->getStartLine(), fallsBackToGlobal: true)
+                : new FunctionDependency($node->name->toString(), $node->getStartLine())];
+        });
     }
 
     /** @return list<Node\Name\FullyQualified> */
