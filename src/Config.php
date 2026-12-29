@@ -34,7 +34,7 @@ final class Config
         private readonly string $root,
         private readonly Rules $rules,
         private readonly TargetPhpVersion $targetPhpVersion,
-        private readonly DependencyDirectories $dependencies,
+        private readonly DirectoryPatterns $dependencies,
         private readonly ?string $baseline,
     ) {
     }
@@ -51,7 +51,7 @@ final class Config
             // unset means the interpreter running arkitect, which is what nearly
             // every project wants and what #650 says to pin when it isn't
             targetPhpVersion: TargetPhpVersion::current(),
-            dependencies: new DependencyDirectories('vendor'),
+            dependencies: new DirectoryPatterns('vendor'),
             baseline: null,
         );
     }
@@ -73,7 +73,7 @@ final class Config
     }
 
     /** The directories holding code the project did not write. */
-    public function dependencies(): DependencyDirectories
+    public function dependencies(): DirectoryPatterns
     {
         return $this->dependencies;
     }
@@ -142,7 +142,7 @@ final class Config
             root: $this->root,
             rules: $this->rules,
             targetPhpVersion: $this->targetPhpVersion,
-            dependencies: new DependencyDirectories(...$directories),
+            dependencies: new DirectoryPatterns(...$directories),
             baseline: $this->baseline,
         );
     }

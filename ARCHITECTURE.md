@@ -642,10 +642,10 @@ array $classes, ClassGraph $graph)` already takes the classes to judge and
 the graph to resolve against as separate arguments — for the unrelated
 reason that a constraint cannot hold the graph as a constructor dependency —
 so the pair was taken apart one call after being assembled, by its only
-caller. The decision worth a type of its own is which directories hold
-dependencies, and that one is `DependencyDirectories`: it owns the criterion
-and the matching, and it reuses `DirectoryPattern`, so "inside this
-directory" means the same thing here as it does in a selector.
+caller. What is declared is a `DirectoryPatterns`, a list of the
+`DirectoryPattern` a selector uses, so "inside this directory" means the
+same thing here as it does in a rule. That these directories hold
+dependencies is said by the name `Config` gives them, not by a type.
 
 A pattern is anchored at the root, which makes `vendor` the project's own
 and not a nested one. A monorepo package's vendor, or composer-bin-plugin's,
@@ -1083,7 +1083,7 @@ explained where it belongs.
   to be answered by reintroducing `ClassSet`-like roots.
 - **Default exclusions for the root scan** (`.git`, build and cache
   directories, deliberately broken parse-error fixtures): what rules may
-  judge is `DependencyDirectories`' answer, but everything under the root is
+  judge is `Config::$dependencies`' answer, but everything under the root is
   parsed whatever that answer is, so an excluded directory is still in the
   graph. That makes this a question about what the graph holds rather than
   about comfort, and a fixture that repeats a class name stops the run.
@@ -1095,7 +1095,7 @@ explained where it belongs.
   could answer are one port — where `vendor` is when `config.vendor-dir`
   moves it, which nested directories are separate projects with their own,
   and which hold code this project did not write — with
-  `DependencyDirectories` as what it returns. Composer is an adapter and not
+  `DirectoryPatterns` as what it returns. Composer is an adapter and not
   the port itself, because a tree laid out by hand asks the same question.
   `withDependencies()` is then the explicit adapter, which leaves configured
   and deduced as one feature with a precedence instead of two features.

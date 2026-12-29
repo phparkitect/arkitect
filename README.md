@@ -163,7 +163,7 @@ Three components in a pipeline, and the pieces around them:
   out, no decision of its own.
 - `FileSystem/` — the adapters behind `FileRepository` and
   `BaselineRepository`; the in-memory ones live in `tests/`.
-- `Config`, `Baseline`, `DependencyDirectories`, `ProjectParser` at the
+- `Config`, `Baseline`, `DirectoryPatterns`, `ProjectParser` at the
   root — what a run is about.
 
 A rule answers more than pass or fail, and this is the part most likely to

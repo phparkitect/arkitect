@@ -10,6 +10,7 @@ use Arkitect\Config;
 use Arkitect\Evaluate\RuleResults;
 use Arkitect\Evaluate\Violations;
 use Arkitect\Parser\DuplicateClasses;
+use Arkitect\Parser\ParsedClass;
 use Arkitect\Parser\ParsingErrors;
 use Arkitect\ProjectParser;
 use Arkitect\Resolve\ParsedClassGraph;
@@ -35,7 +36,10 @@ final class Check
             throw new UnparsableFiles(new ParsingErrors(...$parsed->errors));
         }
 
-        $ownClasses = $config->dependencies()->ownClassesIn($parsed->classes);
+        $ownClasses = array_values(array_filter(
+            $parsed->classes,
+            static fn (ParsedClass $class) => !$config->dependencies()->contains($class->filePath)
+        ));
         $duplicates = DuplicateClasses::among(...$parsed->classes)->involving(...$ownClasses);
 
         if (0 !== \count($duplicates)) {
