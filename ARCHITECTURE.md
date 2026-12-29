@@ -269,6 +269,14 @@ subtype of itself but not its own ancestor. Both queries match a declared
 parent by name *before* walking into it, so extending a class nobody parsed
 still answers definitively.
 
+**A selector leaves its target out, a constraint lets it through.**
+"Classes that extend X" does not include X, so a rule about the children
+never judges the parent. "Must extend X" passes on X itself, so a base
+class can live beside its children without breaking the rule that asks for
+it. `Implement` works the same way. `IsA` includes its target in both
+places, and `Depth::Direct` asks only what the class declares, so there X
+does not pass.
+
 Verified across the boundary that justifies parsing `vendor/` at all:
 `tests/Resolve/ProjectAndVendorTest.php` parses a project-side fixture and
 nikic/php-parser's real source, merges them into one graph, and confirms a
@@ -277,8 +285,18 @@ side's own ancestor chain is visible (`App\MyVisitor extends
 NodeVisitorAbstract`, which itself `implements NodeVisitor` — a real edge
 inside php-parser, not a fixture).
 
-Not designed for, deliberately: inheritance cycles, trait conflicts,
-diamond interfaces. Handle each when a concrete case surfaces it.
+**Each name is visited once per question.** PHP refuses an inheritance
+cycle only when it loads the class, so parsed source can contain one:
+`symfony/var-dumper` ships a fixture that extends itself. Going round a
+cycle adds nothing to the answer: it is `No` when every parent is known,
+`Unknown` when one is not. Where two paths meet, a `Yes` on either wins,
+and an `Unknown` on either is never reported as a `No`.
+
+**Traits are not parents.** Using one makes a class no subtype of it, and a
+trait nobody parsed leaves nothing unknown, since a trait can neither
+extend a class nor implement an interface. Conflicts between trait methods
+are invisible here: the graph holds no methods, and no rule asks about
+them.
 
 **A name declared more than once has the parents of every declaration**, so
 the order files are read in changes no answer. It is what dependencies
@@ -1113,8 +1131,6 @@ explained where it belongs.
 - **Cache storage and invalidation**: project-local directory versus system
   cache dir; whether `vendor`'s cache invalidates as a block on
   `composer.lock` rather than per file.
-- **Graph edge cases**: inheritance cycles, trait conflicts, diamond
-  interfaces.
 
 ## Working on this branch
 
