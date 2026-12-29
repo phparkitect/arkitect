@@ -197,12 +197,26 @@ final class ConsoleTest extends TestCase
         [$code, $out] = $this->arkitect('generate-baseline');
 
         self::assertSame(0, $code);
-        self::assertStringContainsString('accepted 1 violations', $out);
+        self::assertSame("accepted 1 violation\n", $out);
         self::assertFileExists($this->root.'/'.Config::DEFAULT_BASELINE);
 
         [$code] = $this->arkitect();
 
         self::assertSame(0, $code);
+    }
+
+    public function test_the_baseline_commands_count_in_the_singular_and_in_the_plural(): void
+    {
+        $this->write('arch.php', $this->config());
+        $this->write('Order.php', "<?php\nnamespace App;\nclass Order {}\n");
+        $this->write('Invoice.php', "<?php\nnamespace App;\nclass Invoice {}\n");
+
+        self::assertSame("accepted 2 violations\n", $this->arkitect('generate-baseline')[1]);
+
+        $this->write('Order.php', "<?php\nnamespace App;\nfinal class Order {}\n");
+
+        self::assertSame("dropped 1 entry that no longer matched\n", $this->arkitect('prune-baseline')[1]);
+        self::assertSame("dropped 0 entries that no longer matched\n", $this->arkitect('prune-baseline')[1]);
     }
 
     public function test_skip_baseline_ignores_the_one_it_found(): void

@@ -1195,9 +1195,6 @@ for a shape that is not that one.
 
 **Seen and left alone**, each small enough to pick up in passing:
 
-- `Cli\Console` does not inflect plurals: "dropped 1 entries", "accepted 1
-  violations". `TextReport::plural()` already does it, but is private to the
-  report.
 - The GitLab artifact can carry byte-identical entries when a type is
   referenced twice on one line (`function load(Db $db): Db`). GitLab groups
   by fingerprint, and the two reports have to agree on the count, so they

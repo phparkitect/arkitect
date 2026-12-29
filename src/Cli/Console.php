@@ -65,11 +65,11 @@ final class Console
             return match ($arguments->command) {
                 'generate-baseline' => $this->report(
                     $out,
-                    \sprintf("accepted %d violations\n", (new GenerateBaseline($check, $baselines))->run($config))
+                    \sprintf("accepted %s\n", $this->plural((new GenerateBaseline($check, $baselines))->run($config), 'violation', 'violations'))
                 ),
                 'prune-baseline' => $this->report(
                     $out,
-                    \sprintf("dropped %d entries that no longer matched\n", (new PruneBaseline($check, $baselines))->run($config))
+                    \sprintf("dropped %s that no longer matched\n", $this->plural((new PruneBaseline($check, $baselines))->run($config), 'entry', 'entries'))
                 ),
                 default => $this->check($check, $config, $report, $out),
             };
@@ -102,6 +102,11 @@ final class Console
         fwrite($out, $message);
 
         return self::CLEAN;
+    }
+
+    private function plural(int $count, string $singular, string $plural): string
+    {
+        return \sprintf('%d %s', $count, 1 === $count ? $singular : $plural);
     }
 
     /**
