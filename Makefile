@@ -18,6 +18,6 @@ psalm:
 # everything under the root is parsed, tools/psalm/vendor included, so the
 # default limit is not enough once psalm is installed
 run:
-	php -d memory_limit=512M run.php
+	php -d memory_limit=512M bin/arkitect
 
 all: fix psalm test run

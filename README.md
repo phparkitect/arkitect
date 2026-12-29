@@ -33,8 +33,8 @@ branch: what runs, what is where, and where the rest is written down.
   prose we may reword. Occurrences are counted, so a second forbidden
   reference in an already-accepted class is still reported.
 - **The components do not know about each other.** Parsing knows nothing
-  of the graph, the graph nothing of the rules, and `run.php` enforces
-  that. It is what leaves room on the outside: a cache is a decorator on
+  of the graph, the graph nothing of the rules, and `phparkitect.php`
+  enforces that. It is what leaves room on the outside: a cache is a decorator on
   the `ProjectParser` port when it arrives, and further analysis goes
   where the graph already is — a second pass over the parsed set rather
   than more work inside the parser.
@@ -226,11 +226,10 @@ key — never by the line, which moves, and never by the message, which is
 prose. Occurrences are counted, so a second forbidden reference in an
 already-accepted class is still reported.
 
-## `run.php`
+## `phparkitect.php`
 
-Not the CLI — `bin/arkitect` is. It is throwaway wiring that runs arkitect
-against its own architecture, and `make run` is where the boundaries
-actually hold: the stage ordering (parsing knows nothing of resolving,
+Arkitect's own config. `make run` checks it through `bin/arkitect`, like any
+other project's, and it is where the boundaries actually hold: the stage ordering (parsing knows nothing of resolving,
 resolving nothing of evaluating), that nothing under `Evaluate\Selector`
 touches `Violation`, and the two hexagon seams — no knowledge of which
 library reads PHP source, none of who prints results.

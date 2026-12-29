@@ -10,7 +10,7 @@ use Arkitect\Resolve\ClassGraph;
 /**
  * What a rule talks about, as opposed to what it requires. A selector never
  * produces a violation, and nothing in this namespace knows Violation
- * exists — run.php checks that as a rule.
+ * exists — phparkitect.php checks that as a rule.
  */
 interface Selector
 {

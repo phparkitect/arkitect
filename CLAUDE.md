@@ -9,9 +9,8 @@ what was decided and why — a record, not a spec, and it dissolves into
 before re-opening a decision, and keep it honest: prose that dates itself
 ("this replaces X", "we rejected Y") is what rots when the design moves.
 
-`run.php` is not the CLI. It is throwaway wiring that runs arkitect against
-its own architecture, and it is where the hexagon boundaries are actually
-enforced.
+`phparkitect.php` is arkitect's own architecture, checked by `make run`: it is
+where the hexagon boundaries are actually enforced.
 
 ## Commands
 

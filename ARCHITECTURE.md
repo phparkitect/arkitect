@@ -346,7 +346,7 @@ bearing:
 
 The duplicated names cost nothing: both `ResideInNamespace` classes
 delegate to the same `NamespacePattern`, so the logic lives once. Nothing under
-`Evaluate\Selector` references `Violation`, which `run.php` checks as a
+`Evaluate\Selector` references `Violation`, which `phparkitect.php` checks as a
 rule rather than leaving as an intention.
 
 #### Three outcomes, not two
@@ -489,7 +489,7 @@ It follows that `App\*` contains the classes of `App`'s sub-namespaces and
 not the ones declared in `App` itself; `App` says both.
 
 `NotDependOnTheseClasses` is the rule for what a namespace rule can no
-longer express, forbidding particular classes. `run.php` uses it to keep
+longer express, forbidding particular classes. Our own config uses it to keep
 selectors away from `Violation` and `Violations`: written as a namespace
 rule, that check matches nothing and stays green. Moving the two classes
 into a namespace of their own would have made it expressible too, and is
@@ -898,7 +898,7 @@ out, since it is housekeeping rather than a finding about the code.
 `bin/arkitect`, with `Cli\Console` as the driving adapter: it translates
 argv and a config file into a run, and a `CheckResult` back into text. It
 holds no decision of its own, and it is the composition root — everything
-concrete is built there. A rule in `run.php` keeps that honest: nothing
+concrete is built there. A rule in `phparkitect.php` keeps that honest: nothing
 outside `Arkitect\Cli` may depend on it.
 
 The CLI is not a port. The port on the driving side is the commands' own
@@ -966,7 +966,7 @@ What this is *not*: a `Domain/` directory. The tree groups by component
 (`Parser`, `Resolve`, `Evaluate`, `Report`), and layering it as well would
 put two organizing principles in one tree while nesting every name a level
 deeper. The boundary such a directory would document is already *checked*
-by rules in `run.php`, which a directory cannot do.
+by rules in `phparkitect.php`, which a directory cannot do.
 
 `Command/` holds `Check`, `GenerateBaseline` and `PruneBaseline`, singular
 like `Constraint/` and `Selector/` beside it.
@@ -1123,8 +1123,8 @@ explained where it belongs.
 Makefile is for. `CLAUDE.md` carries the conventions that outlive this
 document.
 
-`run.php` is not the CLI — `bin/arkitect` is. It stays because it runs
-arkitect against its own architecture: the stage ordering, that nothing under
+`phparkitect.php` is arkitect's own config, and `make run` checks it through
+`bin/arkitect` like any other project's: the stage ordering, that nothing under
 `Evaluate\Selector` references `Violation`, and the two hexagon boundaries
 — no knowledge of which library reads PHP source, none of who prints
 results. Each was verified to fail when inverted, reporting violations by
