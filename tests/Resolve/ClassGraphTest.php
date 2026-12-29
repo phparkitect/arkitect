@@ -7,10 +7,13 @@ namespace Arkitect\Tests\Resolve;
 use Arkitect\Parser\ClassKind;
 use Arkitect\Parser\Dependencies;
 use Arkitect\Parser\ParsedClass;
+use Arkitect\Parser\RepositoryParser;
+use Arkitect\Parser\TargetPhpVersion;
 use Arkitect\Parser\TypeReference;
 use Arkitect\Parser\TypeReferences;
 use Arkitect\Resolve\Membership;
 use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\FileSystem\InMemoryFileRepository;
 use PHPUnit\Framework\TestCase;
 
 final class ClassGraphTest extends TestCase
@@ -197,6 +200,113 @@ final class ClassGraphTest extends TestCase
             self::assertSame(Membership::Yes, $classGraph->isA('Acme\Token', 'Acme\Modern'));
             self::assertSame(Membership::Yes, $classGraph->isA('Acme\Token', 'Acme\Legacy'));
         }
+    }
+
+    public function test_an_interface_reached_by_two_paths_is_a_match(): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\Impl', implements: ['App\Left', 'App\Right']),
+            $this->classOf('App\Left', extends: ['App\Top']),
+            $this->classOf('App\Right', extends: ['App\Top']),
+            $this->classOf('App\Top'),
+        );
+
+        self::assertSame(Membership::Yes, $classGraph->isA('App\Impl', 'App\Top'));
+        self::assertSame(Membership::No, $classGraph->isA('App\Impl', 'App\Unrelated'));
+    }
+
+    /** @dataProvider provideBothOrders */
+    public function test_a_match_further_up_one_path_wins_over_an_unknown_on_the_other(string ...$paths): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\Bottom', extends: $paths),
+            $this->classOf('App\Followed', extends: ['App\Top']),
+            $this->classOf('App\CutShort', extends: ['Vendor\Unparsed']),
+            $this->classOf('App\Top'),
+        );
+
+        self::assertSame(Membership::Yes, $classGraph->isA('App\Bottom', 'App\Top'));
+        self::assertSame(Membership::Yes, $classGraph->hasAncestor('App\Bottom', 'App\Top'));
+    }
+
+    /** @dataProvider provideBothOrders */
+    public function test_an_unknown_on_one_path_is_not_hidden_by_a_no_on_the_other(string ...$paths): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\Bottom', extends: $paths),
+            $this->classOf('App\Followed', extends: ['App\Top']),
+            $this->classOf('App\CutShort', extends: ['Vendor\Unparsed']),
+            $this->classOf('App\Top'),
+        );
+
+        self::assertSame(Membership::Unknown, $classGraph->isA('App\Bottom', 'App\Unrelated'));
+        self::assertSame(Membership::Unknown, $classGraph->hasAncestor('App\Bottom', 'App\Unrelated'));
+    }
+
+    public static function provideBothOrders(): iterable
+    {
+        yield 'unknown path last' => ['App\Followed', 'App\CutShort'];
+        yield 'unknown path first' => ['App\CutShort', 'App\Followed'];
+    }
+
+    public function test_two_paths_meeting_at_an_unparsed_parent_are_unknown(): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\Bottom', extends: ['App\Left', 'App\Right']),
+            $this->classOf('App\Left', extends: ['Vendor\Unparsed']),
+            $this->classOf('App\Right', extends: ['Vendor\Unparsed']),
+        );
+
+        self::assertSame(Membership::Unknown, $classGraph->isA('App\Bottom', 'App\Unrelated'));
+        self::assertSame(Membership::Unknown, $classGraph->hasAncestor('App\Bottom', 'App\Unrelated'));
+    }
+
+    public function test_a_trait_used_by_a_trait_is_not_a_match(): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\Foo', traits: ['App\Outer']),
+            $this->classOf('App\Outer', traits: ['App\Inner']),
+            $this->classOf('App\Inner'),
+        );
+
+        foreach (['App\Foo', 'App\Outer'] as $user) {
+            self::assertSame(Membership::No, $classGraph->isA($user, 'App\Inner'));
+            self::assertSame(Membership::No, $classGraph->hasAncestor($user, 'App\Inner'));
+        }
+    }
+
+    public function test_an_unparsed_trait_leaves_nothing_unknown(): void
+    {
+        $classGraph = new ParsedClassGraph($this->classOf('App\Foo', traits: ['Vendor\Unparsed']));
+
+        self::assertSame(Membership::No, $classGraph->isA('App\Foo', 'App\Unrelated'));
+        self::assertSame(Membership::No, $classGraph->hasAncestor('App\Foo', 'App\Unrelated'));
+    }
+
+    /** @dataProvider provideTraitConflicts */
+    public function test_two_traits_with_the_same_method_do_not_change_the_answers(string $use): void
+    {
+        $files = (new InMemoryFileRepository())->withFile('src/Foo.php', <<<PHP
+            <?php
+            namespace App;
+            interface Iface {}
+            trait A { public function run() {} }
+            trait B { public function run() {} }
+            class Foo implements Iface { $use }
+            PHP);
+
+        $parsed = (new RepositoryParser($files))->parse(TargetPhpVersion::create('8.5'));
+        $classGraph = new ParsedClassGraph(...$parsed->classes);
+
+        self::assertSame(Membership::Yes, $classGraph->isA('App\Foo', 'App\Iface'));
+        self::assertSame(Membership::No, $classGraph->isA('App\Foo', 'App\A'));
+        self::assertSame(Membership::No, $classGraph->isA('App\Foo', 'App\B'));
+    }
+
+    public static function provideTraitConflicts(): iterable
+    {
+        yield 'resolved' => ['use A, B { A::run insteadof B; }'];
+        yield 'left for PHP to refuse' => ['use A, B;'];
     }
 
     private function classOf(string $fqcn, array $extends = [], array $implements = [], array $traits = []): ParsedClass
