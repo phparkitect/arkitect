@@ -272,8 +272,32 @@ NodeVisitorAbstract`, which itself `implements NodeVisitor` — a real edge
 inside php-parser, not a fixture).
 
 Not designed for, deliberately: inheritance cycles, trait conflicts,
-diamond interfaces. Handle each when a concrete case surfaces it. A name
-declared more than once never reaches the graph: it stops the run first.
+diamond interfaces. Handle each when a concrete case surfaces it.
+
+**A name declared more than once has the parents of every declaration**, so
+the order files are read in changes no answer. It is what dependencies
+already do: a class used inside an `if` counts whatever the condition says.
+Most duplicates in one project are exactly that — a polyfill, or two
+branches of one `if` that extend different classes depending on the PHP or
+the library installed — and reading the source cannot tell which one PHP
+would load. Between two branches of an `if`, PHPStan and Psalm take the
+first declaration and Deptrac the last, and none of them says so.
+
+What it costs: "must implement C" passes when only one declaration does,
+and a selector picks the class. The case where that is wrong is a composer
+project nested in another, whose two versions of a library are not
+alternatives. With `tools/psalm/vendor` installed, 541 names are declared
+more than once here and 5 of them disagree on their parents, 3 of those
+between two versions of `symfony/console`. Keeping the two projects apart
+is the project-structure port's job.
+
+The run stops only when a name is declared in several files and at least one
+belongs to the project: a copied file nobody renamed, or a class that
+`vendor/` declares too. PHP loads one of them, and rules would judge the
+others as well. Duplicates among dependencies are not the reader's to fix,
+and several declarations in one file are deliberate. A project that keeps
+two such files on purpose, stubs or fixtures, names their directory in
+`withDependencies()`.
 
 ### 3. Evaluate — two contracts, not one
 
@@ -333,9 +357,9 @@ and each has its own channel:
   report on the other five hundred. A file that could not be parsed is the
   opposite case and stops the run before any rule is checked — a rule over
   a partial parse can pass for the wrong reason, and a baseline generated or
-  pruned from one records a project that is not this one. A class declared
-  more than once stops it too, every declaration listed: with two, every
-  answer about that name depends on which file was read last.
+  pruned from one records a project that is not this one. A class of the
+  project declared in another file too stops it as well, every declaration
+  listed.
 - **Not applicable** — the requirement is impossible for this class.
   `IsFinal` on an interface asks for an edit the compiler refuses, as it
   does on traits and enums, and on abstract classes.
@@ -1056,29 +1080,11 @@ explained where it belongs.
   judge is `DependencyDirectories`' answer, but everything under the root is
   parsed whatever that answer is, so an excluded directory is still in the
   graph. That makes this a question about what the graph holds rather than
-  about comfort, and duplicate FQCNs are what it costs. Configuration is
-  needed whatever a manifest turns out to say: a fixture that has to fail to
-  parse is an intention, and no project file states it. Since a file that
-  cannot be parsed stops the run, a project holding one on purpose cannot be
-  checked at all until this is answered.
-- **Duplicates nobody wrote**: any name declared twice stops the run,
-  and most of the duplicates a real tree holds are not mistakes. This
-  repo's own `vendor/` has five, all polyfills: `symfony/polyfill-*`
-  declares `ValueError` or `RoundingMode` in `Resources/stubs/` and again
-  in a bootstrap, and php-parser's `TokenPolyfill` sits in both branches of
-  one `if`. Every project that depends on a polyfill cannot be checked
-  until this is answered, `make run` here included. The other 524 come
-  from `tools/psalm/vendor`, a second composer project under the root with
-  its own `nikic/php-parser`. Composer gives each name one file: its
-  classmap is built from declared `autoload` rules, it warns on a real
-  ambiguity, and it skips `stubs/` and `tests/` paths in that warning.
-  Deptrac parses only configured `paths` (default `src/`) minus
-  `exclude_files`, and lets the last declaration win. PHPStan parses its
-  configured paths and looks every other name up on demand, first in those
-  paths, then through `composer.json` and `installed.json` autoload rules
-  with polyfills skipped; the first answer wins, so ordering rather than
-  detection is what keeps a duplicate out. Which of those this tool does
-  depends on the project-structure port below.
+  about comfort, and a fixture that repeats a class name stops the run.
+  Configuration is needed whatever a manifest turns out to say: a fixture
+  that has to fail to parse is an intention, and no project file states it.
+  Since a file that cannot be parsed stops the run, a project holding one on
+  purpose cannot be checked at all until this is answered.
 - **A port for project structure**: three questions a project's own files
   could answer are one port — where `vendor` is when `config.vendor-dir`
   moves it, which nested directories are separate projects with their own,
@@ -1090,7 +1096,10 @@ explained where it belongs.
   Not to be answered by widening `FileRepository`: its `.php` filter is what
   makes it mean the source to parse, and every consumer would have to filter
   again. It buys no less work either, since nested manifests are still found
-  by walking — only the walk behind the boundary that owns it.
+  by walking — only the walk behind the boundary that owns it. Prior art:
+  Composer builds its classmap from declared `autoload` rules, one file per
+  name; PHPStan looks a name up on demand, in its configured paths and then
+  through the autoload rules of `composer.json` and `installed.json`.
 - **Cache storage and invalidation**: project-local directory versus system
   cache dir; whether `vendor`'s cache invalidates as a block on
   `composer.lock` rather than per file.

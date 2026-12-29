@@ -11,19 +11,34 @@ use Arkitect\Parser\ParsedClass;
  * missing from that set may be internal, and an internal class has no
  * source to parse. That is the only reach for the runtime, and keeping it in
  * an implementation is why the questions live in an interface.
+ *
+ * A name declared more than once has the parents of every declaration, so
+ * the order they were read in changes nothing.
  */
 final class ParsedClassGraph implements ClassGraph
 {
-    /** @var array<string, ParsedClass> */
-    private array $byFqcn;
+    /** @var array<string, array<string, true>> the names each class extends */
+    private array $extended = [];
+
+    /** @var array<string, array<string, true>> the names each class extends or implements */
+    private array $parents = [];
 
     private readonly InternalClasses $internal;
 
     public function __construct(ParsedClass ...$classes)
     {
-        $this->byFqcn = [];
         foreach ($classes as $class) {
-            $this->byFqcn[$class->fqcn] = $class;
+            $this->extended[$class->fqcn] ??= [];
+            $this->parents[$class->fqcn] ??= [];
+
+            foreach ($class->extends as $parent) {
+                $this->extended[$class->fqcn][$parent->name] = true;
+                $this->parents[$class->fqcn][$parent->name] = true;
+            }
+
+            foreach ($class->implements as $parent) {
+                $this->parents[$class->fqcn][$parent->name] = true;
+            }
         }
 
         $this->internal = new InternalClasses();
@@ -35,17 +50,17 @@ final class ParsedClassGraph implements ClassGraph
             return Membership::Yes;
         }
 
-        $class = $this->byFqcn[$fqcn] ?? null;
+        $parents = $this->parents[$fqcn] ?? null;
 
-        if (null === $class) {
+        if (null === $parents) {
             /** @psalm-suppress ArgumentTypeCoercion a target that no class answers to is a No, which is what is_a returns */
             return $this->outsideTheParsedSet($fqcn, $target, static fn (string $f, string $t) => is_a($f, $t, true));
         }
 
         $anyUnknown = false;
 
-        foreach ([...$class->extends, ...$class->implements] as $parent) {
-            $result = $this->isA($parent->name, $target);
+        foreach (array_keys($parents) as $parent) {
+            $result = $this->isA($parent, $target);
 
             if (Membership::Yes === $result) {
                 return Membership::Yes;
@@ -67,20 +82,20 @@ final class ParsedClassGraph implements ClassGraph
      */
     public function hasAncestor(string $fqcn, string $target): Membership
     {
-        $class = $this->byFqcn[$fqcn] ?? null;
+        $extended = $this->extended[$fqcn] ?? null;
 
-        if (null === $class) {
+        if (null === $extended) {
             return $this->outsideTheParsedSet($fqcn, $target, self::extendsChainOf(...));
         }
 
         $anyUnknown = false;
 
-        foreach ($class->extends as $parent) {
-            if ($parent->name === $target) {
+        foreach (array_keys($extended) as $parent) {
+            if ($parent === $target) {
                 return Membership::Yes;
             }
 
-            $result = $this->hasAncestor($parent->name, $target);
+            $result = $this->hasAncestor($parent, $target);
 
             if (Membership::Yes === $result) {
                 return Membership::Yes;

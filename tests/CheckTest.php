@@ -102,6 +102,43 @@ final class CheckTest extends TestCase
         }
     }
 
+    public function test_a_class_declared_in_two_files_of_the_project_stops_the_run(): void
+    {
+        $this->expectException(AmbiguousClasses::class);
+
+        $this->check(
+            [
+                'src/Order.php' => "<?php\nnamespace App;\nclass Order {}\n",
+                'src/OrderCopy.php' => "<?php\nnamespace App;\nclass Order {}\n",
+            ],
+            Rule::allClasses()->should(new Constraint\IsFinal())->because('reasons')
+        );
+    }
+
+    public function test_a_class_declared_twice_by_dependencies_does_not_stop_the_run(): void
+    {
+        $result = $this->check([
+            'src/Handler.php' => "<?php\nnamespace App;\nclass Handler extends \\Acme\\Base {}\n",
+            'vendor/acme/Base.php' => "<?php\nnamespace Acme;\nclass Base implements Contract {}\n",
+            'vendor/acme/stubs/Base.php' => "<?php\nnamespace Acme;\nclass Base {}\n",
+            'vendor/acme/Contract.php' => "<?php\nnamespace Acme;\ninterface Contract {}\n",
+        ], Rule::allClasses()->should(new Constraint\IsA('Acme\Contract'))->because('reasons'));
+
+        self::assertTrue($result->isClean());
+        self::assertSame(1, $result->classesChecked);
+    }
+
+    public function test_both_branches_of_a_condition_are_checked(): void
+    {
+        $result = $this->check(
+            ['src/Order.php' => "<?php\nnamespace App;\nif (\\PHP_VERSION_ID >= 80400) {\n    final class Order {}\n} else {\n    class Order {}\n}\n"],
+            Rule::allClasses()->should(new Constraint\IsFinal())->because('reasons')
+        );
+
+        self::assertCount(1, $result->allViolations());
+        self::assertSame(6, iterator_to_array($result->allViolations())[0]->line);
+    }
+
     /**
      * What a baseline is for: the violation that was there when the project
      * adopted arkitect stays quiet, and one introduced afterwards does not.

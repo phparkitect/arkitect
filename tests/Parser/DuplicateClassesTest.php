@@ -35,6 +35,14 @@ final class DuplicateClassesTest extends TestCase
         ));
     }
 
+    public function test_two_declarations_in_one_file_are_no_duplicate(): void
+    {
+        self::assertCount(0, DuplicateClasses::among(
+            ParsedClassFixture::create('App\Order', filePath: 'src/Order.php', line: 3),
+            ParsedClassFixture::create('App\Order', filePath: 'src/Order.php', line: 9),
+        ));
+    }
+
     public function test_two_different_classes_are_not_one_duplicate(): void
     {
         $this->expectException(\InvalidArgumentException::class);

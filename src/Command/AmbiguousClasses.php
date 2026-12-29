@@ -7,8 +7,9 @@ namespace Arkitect\Command;
 use Arkitect\Parser\DuplicateClasses;
 
 /**
- * Stops a run before any rule is checked: with two declarations of one
- * name, every answer about that class depends on which file was read last.
+ * Stops a run before any rule is checked: when a class of the project is
+ * also declared in another file, PHP loads only one of them, and nothing
+ * here says which.
  */
 final class AmbiguousClasses extends \RuntimeException
 {

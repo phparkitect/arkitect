@@ -35,7 +35,8 @@ final class Check
             throw new UnparsableFiles(new ParsingErrors(...$parsed->errors));
         }
 
-        $duplicates = DuplicateClasses::among(...$parsed->classes);
+        $ownClasses = $config->dependencies()->ownClassesIn($parsed->classes);
+        $duplicates = DuplicateClasses::among(...$parsed->classes)->involving(...$ownClasses);
 
         if (0 !== \count($duplicates)) {
             throw new AmbiguousClasses($duplicates);
@@ -44,7 +45,6 @@ final class Check
         // one parse, two views of it: names resolve against everything read,
         // while rules may only judge what the project itself wrote
         $graph = new ParsedClassGraph(...$parsed->classes);
-        $ownClasses = $config->dependencies()->ownClassesIn($parsed->classes);
 
         $baseline = null === $config->baseline()
             ? Baseline::empty()

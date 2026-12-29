@@ -184,6 +184,21 @@ final class ClassGraphTest extends TestCase
         self::assertSame(Membership::Unknown, $classGraph->hasAncestor('Totally\Unseen', 'App\Base'));
     }
 
+    public function test_a_name_declared_twice_has_the_parents_of_both_declarations(): void
+    {
+        $modern = $this->classOf('Acme\Token', extends: ['PhpToken'], implements: ['Acme\Modern']);
+        $legacy = $this->classOf('Acme\Token', extends: ['Acme\Base'], implements: ['Acme\Legacy']);
+
+        foreach ([[$modern, $legacy], [$legacy, $modern]] as $declarations) {
+            $classGraph = new ParsedClassGraph(...$declarations);
+
+            self::assertSame(Membership::Yes, $classGraph->hasAncestor('Acme\Token', 'PhpToken'));
+            self::assertSame(Membership::Yes, $classGraph->hasAncestor('Acme\Token', 'Acme\Base'));
+            self::assertSame(Membership::Yes, $classGraph->isA('Acme\Token', 'Acme\Modern'));
+            self::assertSame(Membership::Yes, $classGraph->isA('Acme\Token', 'Acme\Legacy'));
+        }
+    }
+
     private function classOf(string $fqcn, array $extends = [], array $implements = [], array $traits = []): ParsedClass
     {
         return new ParsedClass(
