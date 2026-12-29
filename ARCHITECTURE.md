@@ -828,7 +828,10 @@ Three choices the format forces, which the text report never had to make:
   constraint, and what the violation was about. GitLab groups findings by
   it across commits, which is the same notion the baseline keys on, so it is
   defined once on `Violation` and used by both. Not the message, which is
-  prose; not the line, which moves whenever anything above it does.
+  prose; not the line, which moves whenever anything above it does. A type
+  referenced twice on one line (`function load(Db $db): Db`) gives two
+  identical entries, left as they are: GitLab groups them, and the two
+  formats have to agree on the count.
 - **One severity for every entry.** The tool makes one judgement,
   `isClean()`, and a scale it does not have would be invented here.
 
@@ -937,6 +940,12 @@ Surface: `check` (the default), `generate-baseline`, `prune-baseline`;
 `--stop-on-failure` is pointless with a report that prints everything and a
 baseline that hides what you accepted, and `--autoload` waits until
 something needs it.
+
+`debug:expression` is not carried over. It took a constraint's class name
+and its constructor arguments as strings, so running it meant knowing the
+inside of the tool; and what it printed — the classes a constraint does not
+flag — is what a selector answers in 2.0. It waits for someone to ask for
+it, and for a shape that is not that one.
 
 Two of v1's ways to point at a baseline are gone, and together: `check
 --use-baseline=PATH`, and the optional path after `generate-baseline` and
@@ -1167,39 +1176,3 @@ than expanding into "the whole 2.0".
    review: no mutable shared state standing in for return values, clear
    separation between components. Qualitative, and the primary bar given
    that performance is deferred.
-
-## Left before 2.0
-
-The design above is settled; what is left is surface. Nothing in this list is
-a design question — those are under `## Open`.
-
-**Documentation is the merge blocker.** `README.md` is the branch's, for
-whoever opens it, and it carries the CLI, the config and the rule surface
-— `except()`, `ResideInDirectory` and `--format=gitlab` among them. None of
-that is yet where a user of 2.0 would look: `docs/rules.md` as a reference,
-a migration guide from 1.x — begun as the 2.0.0 section of `UPGRADE.md`,
-which so far covers only new dependencies — and a `README.md` that is the
-tool's.
-
-**Surface still to build**: the negated twin of each constraint, one at a
-time by request rather than in a sweep (`#### Negation is a class, not a
-decorator`); the phar build; `init`; a `Progress` for long runs; the E2E
-fixtures recovered from `main`; and a measurement of performance, deferred
-but not dropped.
-
-`debug:expression` is not among them. It took a constraint's class name and
-its constructor arguments as strings, so running it meant knowing the inside
-of the tool; and what it printed — the classes a constraint does not flag —
-is what a selector answers in 2.0. It waits for someone to ask for it, and
-for a shape that is not that one.
-
-**Seen and left alone**, each small enough to pick up in passing:
-
-- The GitLab artifact can carry byte-identical entries when a type is
-  referenced twice on one line (`function load(Db $db): Db`). GitLab groups
-  by fingerprint, and the two reports have to agree on the count, so they
-  are not deduplicated.
-- Making the dependency-directory default *find* a nested `vendor/` — the
-  open question above — is blocked mechanically as well: it needs
-  `composer.json`, which `FileRepository::files()` cannot reach, because it
-  filters to `.php`. Widening that port is a hexagon change.

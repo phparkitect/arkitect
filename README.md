@@ -240,5 +240,5 @@ watch it fail: a green rule proves nothing until it has been seen to bite.
 ## Where things stand
 
 In `ARCHITECTURE.md`: `## PoC exit criteria` for what the PoC had to show,
-`## Open` for what is deliberately not decided, and `## Left before 2.0`
-for the surface that is missing.
+and `## Open` for what is deliberately not decided. What is left to build is
+in the [`v2` milestone](https://github.com/phparkitect/arkitect/milestone/2).
