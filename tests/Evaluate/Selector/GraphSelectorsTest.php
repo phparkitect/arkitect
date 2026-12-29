@@ -8,6 +8,7 @@ use Arkitect\Evaluate\Selector\Extend;
 use Arkitect\Evaluate\Selector\Implement;
 use Arkitect\Evaluate\Selector\IsA;
 use Arkitect\Evaluate\Selector\Selection;
+use Arkitect\Parser\ClassKind;
 use Arkitect\Resolve\ParsedClassGraph;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
@@ -68,5 +69,15 @@ final class GraphSelectorsTest extends TestCase
         $class = ParsedClassFixture::create('App\MyEx', extends: ['RuntimeException']);
 
         self::assertSame(Selection::No, (new Implement('App\Contract'))->matches($class, new ParsedClassGraph($class)));
+    }
+
+    public function test_implement_does_not_select_the_interface_itself(): void
+    {
+        $iface = ParsedClassFixture::create('App\Iface', kind: ClassKind::Interface);
+        $service = ParsedClassFixture::create('App\Service', implements: ['App\Iface']);
+        $graph = new ParsedClassGraph($iface, $service);
+
+        self::assertSame(Selection::No, (new Implement('App\Iface'))->matches($iface, $graph));
+        self::assertSame(Selection::Yes, (new Implement('App\Iface'))->matches($service, $graph));
     }
 }
