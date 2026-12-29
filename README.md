@@ -119,11 +119,14 @@ $ vendor/bin/arkitect
 A clean run is one line: `✓ 126 classes, 7 rules, no violations`.
 
 `Config` is immutable and its setters say so: `withBaseline()`,
-`withTargetPhpVersion()`, `withDependencies()` return a new config, so one
-whose result is dropped has lost it. Everything under the root is parsed;
-the dependency directories (`vendor` unless the project says otherwise)
-are parsed and not checked. `targetPhpVersion()` is the version the
-*analysed* project targets, not the one running arkitect.
+`withTargetPhpVersion()`, `withDependencies()`, `withoutScanning()` return
+a new config, so one whose result is dropped has lost it. Everything under
+the root is parsed; the dependency directories (`vendor` unless the project
+says otherwise) are parsed and not checked. `withoutScanning('tests/fixtures')`
+leaves a directory out altogether, for files that must not be read, such as
+one that is broken on purpose. `vendor` does not belong there: a rule about
+inheritance could no longer follow a class into it. `targetPhpVersion()` is
+the version the *analysed* project targets, not the one running arkitect.
 
 ## The CLI
 

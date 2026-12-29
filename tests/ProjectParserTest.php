@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect\Tests;
 
+use Arkitect\DirectoryPatterns;
 use Arkitect\Parser\RepositoryParser;
 use Arkitect\Parser\TargetPhpVersion;
 use Arkitect\Tests\FileSystem\InMemoryFileRepository;
@@ -66,6 +67,22 @@ final class ProjectParserTest extends TestCase
         self::assertSame([], $result->classes);
         self::assertCount(1, $result->errors);
         self::assertSame('src/Locked.php', $result->errors[0]->filePath);
+    }
+
+    public function test_files_in_a_directory_not_to_be_scanned_are_never_read(): void
+    {
+        $files = (new InMemoryFileRepository())
+            ->withFile('src/Fine.php', "<?php\nnamespace App;\nclass Fine {}\n")
+            ->withFile('tests/fixtures/Broken.php', '<?php class {{{ broken')
+            ->withUnreadableFile('tests/fixtures/deep/Locked.php')
+            ->withFile('tests/fixtures/helpers.php', "<?php\nfunction helper() {}\n");
+
+        $result = (new RepositoryParser($files, new DirectoryPatterns('tests/fixtures')))
+            ->parse(TargetPhpVersion::create('8.5'));
+
+        self::assertSame(['App\Fine'], array_map(static fn ($c) => $c->fqcn, $result->classes));
+        self::assertSame([], $result->functions);
+        self::assertSame([], $result->errors);
     }
 
     public function test_a_call_without_a_namespace_is_global_when_the_project_declares_nothing_closer(): void

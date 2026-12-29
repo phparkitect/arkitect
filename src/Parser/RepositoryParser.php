@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect\Parser;
 
+use Arkitect\DirectoryPatterns;
 use Arkitect\FileSystem\FileRepository;
 use Arkitect\ProjectParser;
 
@@ -11,6 +12,7 @@ final class RepositoryParser implements ProjectParser
 {
     public function __construct(
         private readonly FileRepository $files,
+        private readonly DirectoryPatterns $unscanned = new DirectoryPatterns(),
     ) {
     }
 
@@ -22,6 +24,10 @@ final class RepositoryParser implements ProjectParser
         $errors = [];
 
         foreach ($this->files->files() as $relativePath) {
+            if ($this->unscanned->contains($relativePath)) {
+                continue;
+            }
+
             try {
                 $content = $this->files->read($relativePath);
             } catch (\RuntimeException $e) {

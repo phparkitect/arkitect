@@ -57,7 +57,7 @@ final class Console
         }
 
         $check = new Check(
-            new RepositoryParser(new FilesystemFileRepository($config->root())),
+            new RepositoryParser(new FilesystemFileRepository($config->root()), $config->unscanned()),
             $baselines = new FilesystemBaselineRepository($config->root()),
         );
 

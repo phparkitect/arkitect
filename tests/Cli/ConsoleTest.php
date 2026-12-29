@@ -76,6 +76,18 @@ final class ConsoleTest extends TestCase
         self::assertStringNotContainsString('no violations', $out);
     }
 
+    public function test_a_file_that_cannot_be_parsed_stops_nothing_when_its_directory_is_not_scanned(): void
+    {
+        $this->write('Order.php', "<?php\nnamespace App;\nfinal class Order {}\n");
+        $this->write('src/Broken.php', '<?php class {{{ broken');
+        $this->write('arch.php', str_replace('->add(', "->withoutScanning('src')->add(", $this->config()));
+
+        [$code, $out] = $this->arkitect('check');
+
+        self::assertSame(0, $code);
+        self::assertStringContainsString('1 class,', $out);
+    }
+
     public function test_a_class_declared_twice_exits_one_without_a_verdict(): void
     {
         $this->write('src/Order.php', "<?php\nnamespace App;\nfinal class Order {}\n");

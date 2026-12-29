@@ -111,6 +111,33 @@ final class ConfigTest extends TestCase
         self::assertFalse($config->dependencies()->contains('vendor/acme/Base.php'));
     }
 
+    public function test_every_directory_is_scanned_by_default(): void
+    {
+        self::assertFalse(Config::create(__DIR__)->unscanned()->contains('var/cache/Proxy.php'));
+    }
+
+    public function test_directories_can_be_left_out_of_the_scan(): void
+    {
+        $config = Config::create(__DIR__)->withoutScanning('var/cache', 'packages/*/fixtures');
+
+        self::assertTrue($config->unscanned()->contains('var/cache/Proxy.php'));
+        self::assertTrue($config->unscanned()->contains('packages/billing/fixtures/Broken.php'));
+        self::assertFalse($config->unscanned()->contains('src/Order.php'));
+    }
+
+    public function test_the_other_settings_keep_the_directories_left_out_of_the_scan(): void
+    {
+        $config = Config::create(__DIR__)
+            ->withoutScanning('var/cache')
+            ->add([$this->aRule()])
+            ->withBaseline('ba.json')
+            ->withoutBaseline()
+            ->withTargetPhpVersion('8.1')
+            ->withDependencies('build');
+
+        self::assertTrue($config->unscanned()->contains('var/cache/Proxy.php'));
+    }
+
     /**
      * The reason the setters are named `with`: a config file that calls one
      * and drops the result has lost the declaration, and a name reading as
@@ -123,11 +150,13 @@ final class ConfigTest extends TestCase
         $config->withBaseline('ba.json');
         $config->withTargetPhpVersion('8.1');
         $config->withDependencies('build');
+        $config->withoutScanning('src');
         $config->add([$this->aRule()]);
 
         self::assertNull($config->baseline());
         self::assertCount(0, $config->rules());
         self::assertTrue($config->dependencies()->contains('vendor/acme/Base.php'));
+        self::assertFalse($config->unscanned()->contains('src/Order.php'));
     }
 
     public function test_nothing_it_holds_is_publicly_assignable(): void

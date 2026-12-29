@@ -12,9 +12,10 @@ use Arkitect\Parser\TargetPhpVersion;
  * What the user writes, and the only place that answers "what is this run
  * about".
  *
- * Holds what the user declared. Everything under the root is parsed; which
- * of those classes rules may judge is the dependency directories, `vendor`
- * unless the project says otherwise.
+ * Holds what the user declared. Everything under the root is parsed, except
+ * the directories declared as not to be scanned; which of those classes
+ * rules may judge is the dependency directories, `vendor` unless the project
+ * says otherwise.
  *
  * Immutable, like everything else that is built up a piece at a time here,
  * and the `with` prefix is what says so: a `phparkitect.php` that writes
@@ -35,6 +36,7 @@ final class Config
         private readonly Rules $rules,
         private readonly TargetPhpVersion $targetPhpVersion,
         private readonly DirectoryPatterns $dependencies,
+        private readonly DirectoryPatterns $unscanned,
         private readonly ?string $baseline,
     ) {
     }
@@ -52,6 +54,7 @@ final class Config
             // every project wants and what #650 says to pin when it isn't
             targetPhpVersion: TargetPhpVersion::current(),
             dependencies: new DirectoryPatterns('vendor'),
+            unscanned: new DirectoryPatterns(),
             baseline: null,
         );
     }
@@ -78,6 +81,12 @@ final class Config
         return $this->dependencies;
     }
 
+    /** The directories left out of the run altogether. */
+    public function unscanned(): DirectoryPatterns
+    {
+        return $this->unscanned;
+    }
+
     /** Relative to the root, and null when the project keeps no baseline. */
     public function baseline(): ?string
     {
@@ -92,6 +101,7 @@ final class Config
             rules: $this->rules->with(...$rules),
             targetPhpVersion: $this->targetPhpVersion,
             dependencies: $this->dependencies,
+            unscanned: $this->unscanned,
             baseline: $this->baseline,
         );
     }
@@ -103,6 +113,7 @@ final class Config
             rules: $this->rules,
             targetPhpVersion: $this->targetPhpVersion,
             dependencies: $this->dependencies,
+            unscanned: $this->unscanned,
             baseline: $path,
         );
     }
@@ -115,6 +126,7 @@ final class Config
             rules: $this->rules,
             targetPhpVersion: $this->targetPhpVersion,
             dependencies: $this->dependencies,
+            unscanned: $this->unscanned,
             baseline: null,
         );
     }
@@ -126,6 +138,7 @@ final class Config
             rules: $this->rules,
             targetPhpVersion: TargetPhpVersion::create($version),
             dependencies: $this->dependencies,
+            unscanned: $this->unscanned,
             baseline: $this->baseline,
         );
     }
@@ -143,6 +156,25 @@ final class Config
             rules: $this->rules,
             targetPhpVersion: $this->targetPhpVersion,
             dependencies: new DirectoryPatterns(...$directories),
+            unscanned: $this->unscanned,
+            baseline: $this->baseline,
+        );
+    }
+
+    /**
+     * For files that must not be read at all, such as a fixture that is
+     * broken on purpose. Code the project depends on belongs in
+     * `withDependencies()` instead: rules can still follow inheritance
+     * through it there, and cannot here.
+     */
+    public function withoutScanning(string ...$directories): self
+    {
+        return new self(
+            root: $this->root,
+            rules: $this->rules,
+            targetPhpVersion: $this->targetPhpVersion,
+            dependencies: $this->dependencies,
+            unscanned: new DirectoryPatterns(...$directories),
             baseline: $this->baseline,
         );
     }

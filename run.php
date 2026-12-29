@@ -81,7 +81,7 @@ try {
 }
 
 try {
-    $result = (new Check(new RepositoryParser($files), new FilesystemBaselineRepository($config->root())))->run($config);
+    $result = (new Check(new RepositoryParser($files, $config->unscanned()), new FilesystemBaselineRepository($config->root())))->run($config);
 } catch (UnparsableFiles $e) {
     echo (new TextReport())->renderParsingErrors($e->errors), "\n";
     exit(1);

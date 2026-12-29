@@ -303,7 +303,8 @@ belongs to the project: a copied file nobody renamed, or a class that
 others as well. Duplicates among dependencies are not the reader's to fix,
 and several declarations in one file are deliberate. A project that keeps
 two such files on purpose, stubs or fixtures, names their directory in
-`withDependencies()`.
+`withDependencies()`, or in `withoutScanning()` when nothing needs to resolve
+through them.
 
 ### 3. Evaluate — two contracts, not one
 
@@ -655,6 +656,19 @@ as the whole answer and can be checked against the tree. The default does
 not find a nested vendor on its own, and three real layouts need the
 declaration: a monorepo's per-package vendor, composer-bin-plugin's
 `vendor-bin/*/vendor`, and a renamed `config.vendor-dir`.
+
+**What is not read at all** is `Config::withoutScanning()`, kept apart from
+the dependencies because the two mean opposite things for inheritance: a
+dependency is in the graph and not judged, an unscanned file is not in the
+graph, so an ancestor declared there comes back `Unknown`. It exists for
+files whose presence stops the run — a fixture that fails to parse on
+purpose — and that is an intention no project file states, so it is
+declared whatever a manifest could tell us. Nothing is left out by default:
+`build` or `var/cache` are some projects' conventions, and skipping them
+unasked would hide real code in the others.
+
+`RepositoryParser` applies it, before reading a file, so it holds whichever
+`FileRepository` is behind it. The directory is still walked.
 
 `Command\Check` orchestrates — parse, split what is judged from what
 resolves, one `check()` per rule, collect — taking the parser injected and
@@ -1081,16 +1095,6 @@ explained where it belongs.
   one root for the scan itself; finding a nested vendor rather than waiting
   to be told about it is one of the project-structure port's questions. Not
   to be answered by reintroducing `ClassSet`-like roots.
-- **Default exclusions for the root scan** (`.git`, build and cache
-  directories, deliberately broken parse-error fixtures): what rules may
-  judge is `Config::$dependencies`' answer, but everything under the root is
-  parsed whatever that answer is, so an excluded directory is still in the
-  graph. That makes this a question about what the graph holds rather than
-  about comfort, and a fixture that repeats a class name stops the run.
-  Configuration is needed whatever a manifest turns out to say: a fixture
-  that has to fail to parse is an intention, and no project file states it.
-  Since a file that cannot be parsed stops the run, a project holding one on
-  purpose cannot be checked at all until this is answered.
 - **A port for project structure**: three questions a project's own files
   could answer are one port — where `vendor` is when `config.vendor-dir`
   moves it, which nested directories are separate projects with their own,
