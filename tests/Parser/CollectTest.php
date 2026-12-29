@@ -348,6 +348,28 @@ final class CollectTest extends TestCase
         self::assertStringContainsString('@Assert\NotBlank', $result->classes[0]->docBlocks[0]);
     }
 
+    public function test_a_static_property_is_a_dependency_on_its_class(): void
+    {
+        $result = (new ClassParser())->parse(<<<'PHP'
+            <?php
+            namespace App;
+            use App\Infra\Db;
+
+            class Repo
+            {
+                private static int $count = 0;
+
+                public function run(): void
+                {
+                    Db::$connection = null;
+                    self::$count++;
+                }
+            }
+            PHP, 'test.php', TargetPhpVersion::create('8.5'));
+
+        self::assertSame(['App\Infra\Db'], $this->names($result->classes[0]->dependencies));
+    }
+
     public function test_a_called_function_is_a_dependency_at_the_line_of_the_call(): void
     {
         $result = (new ClassParser())->parse(<<<'PHP'

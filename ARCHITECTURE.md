@@ -207,7 +207,7 @@ as an internal class is. A polyfill is internal or not depending on the PHP
 running arkitect, which is what internal means.
 
 Measured on `vendor/`, 2,620 classes: 11,161 calls by name, 10,930 of them
-to internal functions, leaving 231 next to 24,964 class dependencies. Not
+to internal functions, leaving 231 next to 24,971 class dependencies. Not
 collected: calls through a variable (225), which name nothing, callables
 written as strings, and constants.
 
