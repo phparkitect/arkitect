@@ -190,8 +190,8 @@ Selectors, in `Evaluate\Selector`: `ResideInNamespace`,
 `Extend`, `Implement`. Several are combined with and.
 
 Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
-`NotDependOnTheseClasses`, `DependOnlyOnTheseNamespaces`,
-`ResideInNamespace`, `HaveNameMatching`, `IsA`, `Extend`, `Implement`,
+`NotDependOnTheseClasses`, `NotDependOnTheseFunctions`,
+`DependOnlyOnTheseNamespaces`, `ResideInNamespace`, `HaveNameMatching`, `IsA`, `Extend`, `Implement`,
 `IsFinal`, `IsAbstract`, `IsReadonly`. `Extend` and `Implement` take a
 `Depth`: `Transitive` by default, since a class that inherits an interface
 from its parent really does implement it, and `Direct` for a rule about
