@@ -953,6 +953,24 @@ taking a target name. `NamespacePattern` normalizes its own string the same way
 without being one, since it carries wildcards, and uses `Fqcn` only to find
 the namespace of the name it is asked about.
 
+**Case is part of the spelling.** PHP ignores it in the names of classes,
+functions and namespaces; rules do not: a name in a config is written as it
+is declared. One mode for every pattern, `HaveNameMatching` included, where
+`*Controller` must not accept `Ordercontroller`. Two lookups do ignore case,
+because they establish what the code refers to rather than compare it with a
+rule: `DeclaredFunctions`, and the runtime behind `InternalClasses` and
+`InternalFunctions`.
+
+The cost is a silent miss: PHP runs `DD()`, and a rule forbidding `dd` does
+not see it. Functions are the realistic case, since a class in the wrong
+case usually fails to autoload where file names are case-sensitive. Of
+22,811 dependencies in `vendor/` on names declared there, none differs in
+case from its declaration. Warning about near misses from inside the
+constraints would take a fourth channel in `Outcome` for that. If someone
+does hit it, the cheaper answer is one check per run, beside
+`DuplicateClasses`, comparing the names the project uses with the ones
+declared.
+
 ## Traps found by building it
 
 The parts that cost real time to discover, and would be rediscovered the
