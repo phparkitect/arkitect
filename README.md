@@ -189,8 +189,9 @@ excluding nothing.
 
 Selectors, in `Evaluate\Selector`: `ResideInNamespace`,
 `NotResideInNamespace`, `ResideInOneOfTheseNamespaces`,
-`ResideInDirectory`, `NotResideInDirectory`, `HaveNameMatching`, `IsA`,
-`Extend`, `Implement`. Several are combined with and.
+`NotResideInOneOfTheseNamespaces`, `ResideInDirectory`,
+`NotResideInDirectory`, `HaveNameMatching`, `IsA`, `Extend`,
+`Implement`. Several are combined with and.
 
 Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
 `NotDependOnTheseClasses`, `NotDependOnTheseFunctions`,
