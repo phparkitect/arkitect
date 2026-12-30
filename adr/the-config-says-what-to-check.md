@@ -32,6 +32,8 @@ nothing.
 
 ## Consequences
 
+- The file has to end by returning the `Config`, which is an unusual thing to ask of
+  whoever writes it. No better way has been found so far.
 - Without `withTargetPhpVersion()` the target is the PHP running arkitect, so the
   same config can parse differently on two machines. A project where that matters
   sets it.
