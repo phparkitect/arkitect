@@ -16,7 +16,7 @@ final class ParsedClass
      * @param Dependencies   $dependencies every type name referenced and function called anywhere in
      *                                     the declaration (includes extends/implements/traits/attributes
      *                                     too) — unfiltered, nothing internal to PHP excluded
-     * @param list<string>   $docBlocks    raw text, unparsed
+     * @param ?string        $docBlock     raw text, unparsed
      */
     public readonly string $fqcn;
 
@@ -33,7 +33,7 @@ final class ParsedClass
         public readonly TypeReferences $traits,
         public readonly Dependencies $dependencies,
         public readonly TypeReferences $attributes,
-        public readonly array $docBlocks,
+        public readonly ?string $docBlock,
         public readonly bool $isFinal,
         public readonly bool $isReadonly,
         public readonly bool $isAbstract,
@@ -66,7 +66,7 @@ final class ParsedClass
             traits: $this->traits,
             dependencies: $this->dependencies->resolveAmong($declared),
             attributes: $this->attributes,
-            docBlocks: $this->docBlocks,
+            docBlock: $this->docBlock,
             isFinal: $this->isFinal,
             isReadonly: $this->isReadonly,
             isAbstract: $this->isAbstract,

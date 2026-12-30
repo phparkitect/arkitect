@@ -68,9 +68,6 @@ final class ClassCollector
             $declaration = $this->declarationOf($node);
 
             if (null !== $declaration) {
-                $docComment = $node->getDocComment();
-                $ownDocBlock = null !== $docComment ? [$docComment->getText()] : [];
-
                 $classes[] = new ParsedClass(
                     fqcn: $declaration->fqcn,
                     line: $declaration->line,
@@ -91,7 +88,7 @@ final class ClassCollector
                         ...$this->collectFunctionCalls($declaration->stmts),
                     ),
                     attributes: new TypeReferences(...$this->attributesIn($declaration->attrGroups)),
-                    docBlocks: array_merge($ownDocBlock, $this->collectDocBlocks($declaration->stmts)),
+                    docBlock: $node->getDocComment()?->getText(),
                     isFinal: $declaration->isFinal,
                     isReadonly: $declaration->isReadonly,
                     isAbstract: $declaration->isAbstract,
@@ -128,8 +125,7 @@ final class ClassCollector
                 line: $line,
                 stmts: $node->stmts,
                 // attribute groups on the declaration itself (`#[X] class Foo`) are a
-                // property of $node, not part of $node->stmts — same reason $node's own
-                // doc comment needs separate handling from collectDocBlocks($stmts)
+                // property of $node, not part of $node->stmts
                 attrGroups: $node->attrGroups,
                 kind: ClassKind::RegularClass,
                 extends: null !== $node->extends ? [new TypeReference($node->extends->toString(), $node->extends->getStartLine())] : [],
@@ -362,23 +358,6 @@ final class ClassCollector
         return $this->walk(
             $nodes,
             fn (Node $node) => $node instanceof Node\Stmt\TraitUse ? $this->namesToReferences($node->traits) : []
-        );
-    }
-
-    /**
-     * @param list<Node> $nodes
-     *
-     * @return list<string>
-     */
-    private function collectDocBlocks(array $nodes): array
-    {
-        return $this->walk(
-            $nodes,
-            static function (Node $node): array {
-                $docComment = $node->getDocComment();
-
-                return null !== $docComment ? [$docComment->getText()] : [];
-            }
         );
     }
 

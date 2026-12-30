@@ -113,7 +113,7 @@ flag + arkitect version. Not mtime: validation cost is negligible even at
 of its arguments. Declarations and the facts inside them come from
 independent recursive walks: `findClasses` looks for named class-like
 declarations, while `collectTypeReferences`/`collectFunctionCalls`/
-`collectTraits`/`collectDocBlocks` look for facts inside *one* declaration's body and are only ever called
+`collectTraits`/`collectDocBlockReferences` look for facts inside *one* declaration's body and are only ever called
 with that body as their root. The state leak is structurally impossible as
 a result, not guarded against: no code path hands a top-level function's
 body to the dependency walk.
