@@ -4,29 +4,22 @@ declare(strict_types=1);
 
 namespace Arkitect\Evaluate\Selector;
 
-use Arkitect\Evaluate\NamespacePattern;
+use Arkitect\Evaluate\NamespacePatterns;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Resolve\ClassGraph;
 
 final class NotResideInOneOfTheseNamespaces implements Selector
 {
-    /** @var list<NamespacePattern> */
-    private readonly array $patterns;
+    private readonly NamespacePatterns $patterns;
 
     /** @param list<string> $namespaces */
     public function __construct(array $namespaces)
     {
-        $this->patterns = array_map(static fn (string $n) => new NamespacePattern($n), $namespaces);
+        $this->patterns = new NamespacePatterns(...$namespaces);
     }
 
     public function matches(ParsedClass $class, ClassGraph $classGraph): Selection
     {
-        foreach ($this->patterns as $pattern) {
-            if ($pattern->contains($class->fqcn)) {
-                return Selection::No;
-            }
-        }
-
-        return Selection::Yes;
+        return $this->patterns->contains($class->fqcn) ? Selection::No : Selection::Yes;
     }
 }

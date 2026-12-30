@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Evaluate\Constraint;
 
 use Arkitect\Evaluate\NamespacePattern;
+use Arkitect\Evaluate\NamespacePatterns;
 use Arkitect\Evaluate\Outcome;
 use Arkitect\Evaluate\Violation;
 use Arkitect\Evaluate\Violations;
@@ -15,15 +16,14 @@ use Arkitect\Resolve\InternalDependencies;
 
 final class DependOnlyOnTheseNamespaces implements Constraint
 {
-    /** @var list<NamespacePattern> */
-    private readonly array $allowed;
+    private readonly NamespacePatterns $allowed;
 
     private readonly InternalDependencies $internal;
 
     /** @param list<string> $namespaces */
     public function __construct(array $namespaces)
     {
-        $this->allowed = array_map(static fn (string $n) => new NamespacePattern($n), $namespaces);
+        $this->allowed = new NamespacePatterns(...$namespaces);
         $this->internal = new InternalDependencies();
     }
 
@@ -61,12 +61,6 @@ final class DependOnlyOnTheseNamespaces implements Constraint
             return true;
         }
 
-        foreach ($this->allowed as $pattern) {
-            if ($pattern->contains($dependency->name)) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->allowed->contains($dependency->name);
     }
 }
