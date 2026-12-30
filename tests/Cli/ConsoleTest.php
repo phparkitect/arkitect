@@ -167,6 +167,18 @@ final class ConsoleTest extends TestCase
      * A format nobody implements is a misuse, not an empty report: the run
      * would otherwise exit as if it had said something.
      */
+    public function test_a_second_command_is_a_usage_error_and_runs_nothing(): void
+    {
+        $this->write('arch.php', $this->config());
+        $this->write('Order.php', "<?php\nnamespace App;\nclass Order {}\n");
+
+        [$code, , $err] = $this->arkitect('check', 'prune-baseline');
+
+        self::assertSame(2, $code);
+        self::assertStringContainsString('Multiple commands given: "check" and "prune-baseline"', $err);
+        self::assertFileDoesNotExist($this->root.'/'.Config::DEFAULT_BASELINE);
+    }
+
     public function test_an_unknown_format_is_refused(): void
     {
         $this->write('arch.php', $this->config());

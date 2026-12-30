@@ -57,6 +57,14 @@ final class ArgumentsTest extends TestCase
         $this->parse('chekc');
     }
 
+    public function test_a_second_command_is_refused_and_names_both(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Multiple commands given: "check" and "prune-baseline"');
+
+        $this->parse('check', 'prune-baseline');
+    }
+
     public function test_an_option_that_needs_a_value_says_so(): void
     {
         $this->expectException(\InvalidArgumentException::class);

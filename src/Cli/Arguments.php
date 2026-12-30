@@ -33,13 +33,17 @@ final class Arguments
     public static function fromArgv(array $argv): self
     {
         $arguments = \array_slice($argv, 1);
-        $command = 'check';
+        $command = null;
         $options = [];
 
         foreach ($arguments as $argument) {
             if (!str_starts_with($argument, '--')) {
                 if (!\in_array($argument, self::COMMANDS, true)) {
                     throw new \InvalidArgumentException(\sprintf('Unknown command "%s". Expected one of: %s.', $argument, implode(', ', self::COMMANDS)));
+                }
+
+                if (null !== $command) {
+                    throw new \InvalidArgumentException(\sprintf('Multiple commands given: "%s" and "%s". Run one command at a time.', $command, $argument));
                 }
 
                 $command = $argument;
@@ -66,7 +70,7 @@ final class Arguments
             $options[$name] = $value ?? true;
         }
 
-        return new self($command, $options);
+        return new self($command ?? 'check', $options);
     }
 
     public function has(string $option): bool
