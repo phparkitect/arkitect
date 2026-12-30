@@ -24,7 +24,8 @@ final class WildcardPattern
         // a pattern can't be an Fqcn — it has wildcards — but it is written
         // against names that carry no separator at either end, so the same
         // normalization applies or `\App\Domain\` would match nothing at all
-        $this->value = rtrim(str_starts_with($value, '\\') ? substr($value, 1) : $value, '\\');
+        $name = rtrim($value, '\\');
+        $this->value = str_starts_with($name, '\\') ? substr($name, 1) : $name;
 
         if (1 !== preg_match(self::ALLOWED, $this->value)) {
             throw new \InvalidArgumentException(\sprintf("'%s': only letters, digits, _ \\ and the wildcards * and ** are allowed, as in App\\*\\Domain.", $value));
