@@ -472,6 +472,22 @@ final class ParserTest extends TestCase
         self::assertSame(['App\Infra\AsCommand'], $this->dependencyNames($class));
     }
 
+    public function test_a_class_named_in_an_attributes_arguments_is_a_dependency_and_not_an_attribute(): void
+    {
+        $class = $this->onlyClassOf(<<<'PHP'
+            <?php
+            namespace App;
+
+            #[Handles(Order::class, new Options())]
+            class Repo
+            {
+            }
+            PHP);
+
+        self::assertSame(['App\Handles'], $this->names($class->attributes));
+        self::assertSame(['App\Handles', 'App\Order', 'App\Options'], $this->dependencyNames($class));
+    }
+
     public function test_docblock_raw_text_is_captured_without_type_resolution(): void
     {
         $class = $this->onlyClassOf(<<<'PHP'

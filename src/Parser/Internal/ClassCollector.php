@@ -70,7 +70,6 @@ final class ClassCollector
             if (null !== $declaration) {
                 $docComment = $node->getDocComment();
                 $ownDocBlock = null !== $docComment ? [$docComment->getText()] : [];
-                $ownAttributes = $this->collectTypeReferences($declaration->attrGroups);
                 $traits = $this->collectTraits($declaration->stmts);
 
                 $classes[] = new ParsedClass(
@@ -86,13 +85,13 @@ final class ClassCollector
                             ...$declaration->extends,
                             ...$declaration->implements,
                             ...$traits,
-                            ...$ownAttributes,
+                            ...$this->collectTypeReferences($declaration->attrGroups),
                             ...$this->collectTypeReferences($declaration->stmts),
                             ...$this->collectDocBlockReferences($declaration->stmts, $imports),
                         ]),
                         ...$this->collectFunctionCalls($declaration->stmts),
                     ),
-                    attributes: new TypeReferences(...$ownAttributes),
+                    attributes: new TypeReferences(...$this->attributesIn($declaration->attrGroups)),
                     docBlocks: array_merge($ownDocBlock, $this->collectDocBlocks($declaration->stmts)),
                     isFinal: $declaration->isFinal,
                     isReadonly: $declaration->isReadonly,
@@ -187,6 +186,27 @@ final class ClassCollector
             static fn (Node\Name $name) => new TypeReference($name->toString(), $name->getStartLine()),
             $names
         );
+    }
+
+    /**
+     * The attributes alone: a class named in the arguments of one is only a
+     * dependency.
+     *
+     * @param list<Node\AttributeGroup> $attrGroups
+     *
+     * @return list<TypeReference>
+     */
+    private function attributesIn(array $attrGroups): array
+    {
+        $names = [];
+
+        foreach ($attrGroups as $group) {
+            foreach ($group->attrs as $attribute) {
+                $names[] = $attribute->name;
+            }
+        }
+
+        return $this->namesToReferences($names);
     }
 
     /**
