@@ -89,6 +89,38 @@ final class ArgumentsTest extends TestCase
         $this->parse('--skip-baseline=yes');
     }
 
+    public function test_an_empty_value_is_no_value(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('needs a value');
+
+        $this->parse('--config=');
+    }
+
+    public function test_an_option_given_twice_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Option "--config" given twice');
+
+        $this->parse('--config=a.php', 'generate-baseline', '--config=b.php');
+    }
+
+    public function test_a_flag_given_twice_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Option "--skip-baseline" given twice');
+
+        $this->parse('--skip-baseline', '--skip-baseline');
+    }
+
+    public function test_a_single_dash_is_an_option_and_not_a_command(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown option "-h"');
+
+        $this->parse('-h');
+    }
+
     public function test_a_value_may_contain_an_equals_sign(): void
     {
         self::assertSame('a=b.php', $this->parse('--config=a=b.php')->value('config', ''));

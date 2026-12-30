@@ -38,6 +38,10 @@ final class Arguments
 
         foreach ($arguments as $argument) {
             if (!str_starts_with($argument, '--')) {
+                if (str_starts_with($argument, '-')) {
+                    throw new \InvalidArgumentException(\sprintf('Unknown option "%s". Options start with two dashes, like --help.', $argument));
+                }
+
                 if (!\in_array($argument, self::COMMANDS, true)) {
                     throw new \InvalidArgumentException(\sprintf('Unknown command "%s". Expected one of: %s.', $argument, implode(', ', self::COMMANDS)));
                 }
@@ -59,12 +63,16 @@ final class Arguments
                 throw new \InvalidArgumentException(\sprintf('Unknown option "--%s".', $name));
             }
 
-            if (self::OPTIONS[$name] && null === $value) {
+            if (self::OPTIONS[$name] && (null === $value || '' === $value)) {
                 throw new \InvalidArgumentException(\sprintf('Option "--%s" needs a value: --%s=…', $name, $name));
             }
 
             if (!self::OPTIONS[$name] && null !== $value) {
                 throw new \InvalidArgumentException(\sprintf('Option "--%s" takes no value.', $name));
+            }
+
+            if (\array_key_exists($name, $options)) {
+                throw new \InvalidArgumentException(\sprintf('Option "--%s" given twice: give it once.', $name));
             }
 
             $options[$name] = $value ?? true;

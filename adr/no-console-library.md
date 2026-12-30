@@ -10,7 +10,7 @@ production dependency, `nikic/php-parser`.
 Arkitect reads its arguments itself, and keeps that single dependency.
 
 Each option has one spelling, and an unknown option is an error. So is a second
-command.
+command, and an option given twice.
 
 ## Rejected alternatives
 
@@ -23,4 +23,5 @@ command.
 than what was asked.
 
 **Letting the last command win.** `arkitect check prune-baseline` would rewrite the
-baseline of someone who asked for a check.
+baseline of someone who asked for a check. The last of two `--config` would do
+the same with the config.
