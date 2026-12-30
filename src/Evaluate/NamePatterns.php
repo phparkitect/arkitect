@@ -27,4 +27,10 @@ final class NamePatterns
 
         return false;
     }
+
+    /** @return list<string> */
+    public function toStrings(): array
+    {
+        return array_map(static fn (NamePattern $pattern) => $pattern->toString(), $this->patterns);
+    }
 }

@@ -199,6 +199,7 @@ Several are combined with and.
 Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
 `NotDependOnTheseClasses`, `NotDependOnTheseFunctions`,
 `DependOnlyOnTheseNamespaces`, `ResideInNamespace`, `HaveNameMatching`,
+`MatchOneOfTheseNames`,
 `HaveAttribute`, `HaveTrait`, `IsA`, `Extend`, `Implement`,
 `IsFinal`, `IsAbstract`, `IsReadonly`. `Extend`, `Implement` and `HaveTrait`
 take a `Depth`: `Transitive` by default, since a class that inherits an
