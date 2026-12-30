@@ -113,15 +113,20 @@ final class ClassCollector
      * into one shape, so the rest of the walk doesn't need to know which
      * kind it's looking at. Returns null for anything that isn't a named
      * class-like declaration (including anonymous classes).
-     *
-     * @psalm-suppress PossiblyNullReference only an anonymous class has no name
      */
     private function declarationOf(Node $node): ?Declaration
     {
-        if ($node instanceof Node\Stmt\Class_ && !$node->isAnonymous() && null !== $node->namespacedName) {
+        if (!$node instanceof Node\Stmt\ClassLike || null === $node->name || null === $node->namespacedName) {
+            return null;
+        }
+
+        $fqcn = $node->namespacedName->toCodeString();
+        $line = $node->name->getStartLine();
+
+        if ($node instanceof Node\Stmt\Class_) {
             return new Declaration(
-                fqcn: $node->namespacedName->toCodeString(),
-                line: $node->name->getStartLine(),
+                fqcn: $fqcn,
+                line: $line,
                 stmts: $node->stmts,
                 // attribute groups on the declaration itself (`#[X] class Foo`) are a
                 // property of $node, not part of $node->stmts — same reason $node's own
@@ -136,10 +141,10 @@ final class ClassCollector
             );
         }
 
-        if ($node instanceof Node\Stmt\Interface_ && null !== $node->namespacedName) {
+        if ($node instanceof Node\Stmt\Interface_) {
             return new Declaration(
-                fqcn: $node->namespacedName->toCodeString(),
-                line: $node->name->getStartLine(),
+                fqcn: $fqcn,
+                line: $line,
                 stmts: $node->stmts,
                 attrGroups: $node->attrGroups,
                 kind: ClassKind::Interface,
@@ -147,20 +152,20 @@ final class ClassCollector
             );
         }
 
-        if ($node instanceof Node\Stmt\Trait_ && null !== $node->namespacedName) {
+        if ($node instanceof Node\Stmt\Trait_) {
             return new Declaration(
-                fqcn: $node->namespacedName->toCodeString(),
-                line: $node->name->getStartLine(),
+                fqcn: $fqcn,
+                line: $line,
                 stmts: $node->stmts,
                 attrGroups: $node->attrGroups,
                 kind: ClassKind::Trait,
             );
         }
 
-        if ($node instanceof Node\Stmt\Enum_ && null !== $node->namespacedName) {
+        if ($node instanceof Node\Stmt\Enum_) {
             return new Declaration(
-                fqcn: $node->namespacedName->toCodeString(),
-                line: $node->name->getStartLine(),
+                fqcn: $fqcn,
+                line: $line,
                 stmts: $node->stmts,
                 attrGroups: $node->attrGroups,
                 kind: ClassKind::Enum,
