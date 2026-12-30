@@ -83,7 +83,9 @@ final class TextReport implements Report
         ksort($groups);
 
         return \sprintf(
-            "! %s declared more than once, so no rule was checked\n%s",
+            "! %s declared more than once, so no rule was checked\n%s\n\n".
+            "Use withDependencies() to exclude a copy that comes from a dependency, ".
+            "or withoutScanning() to exclude a directory that should not be analysed.",
             $this->plural(\count($duplicates), 'class', 'classes'),
             implode("\n\n", $groups)
         );
