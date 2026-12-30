@@ -212,13 +212,8 @@ subtype of itself but not its own ancestor. Both queries match a declared
 parent by name *before* walking into it, so extending a class nobody parsed
 still answers definitively.
 
-**A selector leaves its target out, a constraint lets it through.**
-"Classes that extend X" does not include X, so a rule about the children
-never judges the parent. "Must extend X" passes on X itself, so a base
-class can live beside its children without breaking the rule that asks for
-it. `Implement` works the same way. `IsA` includes its target in both
-places, and `Depth::Direct` asks only what the class declares, so there X
-does not pass.
+`IsA` includes its target both as a selector and as a constraint. `Extend` and
+`Implement` leave it out as selectors and let it through as constraints.
 
 Verified across the boundary that justifies parsing `vendor/` at all:
 `tests/Resolve/ProjectAndVendorTest.php` parses a project-side fixture and
@@ -286,25 +281,10 @@ and each has its own channel:
   reason, and a baseline generated or pruned from one records a project that
   is not this one. A class of the project declared in another file too stops
   it as well, every declaration listed.
-- **Not applicable** — the requirement is impossible for this class.
-  `IsFinal` on an interface asks for an edit the compiler refuses, as it
-  does on traits and on abstract classes. An enum passes instead: it is
-  final without saying so.
-
-  Applicability is **not** determined by `ClassKind`: an abstract class is
-  an ordinary class and still cannot be final, so a design keyed on kinds
-  would have looked complete and quietly missed it. The boundary is *who
-  decides* — the language or the user. "An interface cannot be final" is a
-  fact about PHP; "classes in `App\Legacy` are exempt" is intent and
-  belongs in a selector.
-
-  It is carried, not printed. Someone who writes "domain objects must be
-  final" means the classes and is not surprised the interface beside them
-  was skipped; a count on every run is noise about something they cannot
-  act on, and noise teaches people to ignore output. `RuleResult` keeps the
-  data for a report or a `--verbose`, and surfaces it in the one case where
-  silence misleads: `judgedNothing()`, a rule that matched classes and could
-  judge none.
+- **Not applicable** — the requirement is impossible for this class: see
+  [`adr/impossible-requirements-are-not-violations.md`](adr/impossible-requirements-are-not-violations.md).
+  `RuleResult` keeps the data, and `judgedNothing()` is the one case where the
+  report shows it.
 
 #### Selecting nothing, judging nothing
 
@@ -312,12 +292,6 @@ and each has its own channel:
 a rule that selected nothing is fixed in the `that()`, a rule that could
 judge nothing in the `should()` — and each says so, naming the part of the
 config that has to change rather than the stage that noticed.
-
-The second one prints the `NotApplicableClass` reasons under it. They are
-carried and not printed anywhere else on purpose, since a rule about final
-classes skipping the interface beside them is nothing anyone can act on;
-this is the one case that type names as worth saying, because the language
-facts are the whole explanation of why the rule protects nothing.
 
 #### Patterns
 
@@ -381,38 +355,11 @@ rather than a half-built `Rule`: the incomplete states have their own types,
 and `because()` is the only way to reach a `Rule`, so a rule cannot exist
 without a constraint or without a reason to give when it fails.
 
-And there is no `andShould()`. A rule states **one** requirement, the way a
-good test makes one assertion — two requirements are two rules, each with
-its own reason, which is also what keeps a reason honest. Selectors
-accumulate one at a time through `that()` and `andThat()`.
-
-`except()` takes named classes out of a rule:
-
-```php
-Rule::allClasses()
-    ->except('Arkitect\Parser\ClassParser')
-    ->should(new Constraint\NotDependOnTheseNamespaces(['PhpParser\\']))
-    ->because('only the parser adapter knows which library reads PHP source');
-```
-
-It exists only on `AllClasses`, before anything has narrowed the rule, which
-is the only place the word can be read: after a `that()` it would be read
-against whatever the selectors happen to be, and what it took away would
-depend on the rule it was written in. `RuleDraft` has no `except()`, so the
-ambiguous spelling does not typecheck.
-
-It takes whole class names and nothing else — no patterns, no namespaces.
-That is what makes the step verifiable rather than decorative: a pattern may
-legitimately match nothing, so a pattern that excludes nothing cannot be
-told apart from a typo, while a name no class in the codebase answers to is
-always a mistake. Those names come back on `RuleResult::$missingExclusions`
-and the report prints them beside the two other ways a rule can look like it
-protects something while protecting nothing.
-
-A class is the unit rather than a file because the rule is about classes:
-`allClasses()->except('src/Foo.php')` reads across two levels, and one class
-per file is the norm PSR-4 requires anyway. A file holding several classes
-is named one class at a time, or by its directory.
+Why a rule has one `should()` is in
+[`adr/a-rule-states-one-requirement.md`](adr/a-rule-states-one-requirement.md), and what
+`except()` accepts is in
+[`adr/except-takes-only-class-names.md`](adr/except-takes-only-class-names.md). Names no
+class answers to come back on `RuleResult::$missingExclusions`.
 
 Selectors combine with *and*, so a definite `No` from any of them settles
 the class even when another came back `Unresolved`: the rule is not about
@@ -424,13 +371,8 @@ a constraint could not mean anything for some of the classes picked —
 alongside the violations, the classes it could not decide about, the ones it
 could not judge, and the excluded names nothing answered to.
 
-Direct versus transitive is a `Depth` parameter on `Implement`/`Extend`,
-not a second pair of classes: twin classes are the wart `#516` flags, and
-they multiply as soon as negations arrive. `Depth::Transitive` is the
-default because the alternative is a correctness trap — a class inheriting
-an interface from its parent really does implement it. `Depth::Direct`
-reads the declaration and never consults the graph, so it cannot return
-`Unknown`.
+Direct versus transitive is a `Depth` parameter on `Implement`/`Extend`: see
+[`adr/inheritance-checks-are-transitive-by-default.md`](adr/inheritance-checks-are-transitive-by-default.md).
 
 `Violation` is structured data (fqcn, filePath, line, constraint, detail),
 not a rendered sentence parsed back with `', but '` string matching — the
@@ -830,23 +772,10 @@ taking a target name. `WildcardPattern` normalizes its own string the same way
 without being one, since it carries wildcards, and `NamespacePattern` uses
 `Fqcn` only to find the namespace of the name it is asked about.
 
-**Case is part of the spelling.** PHP ignores it in the names of classes,
-functions and namespaces; rules do not: a name in a config is written as it
-is declared. One mode for every pattern, `HaveNameMatching` included, where
-`*Controller` must not accept `Ordercontroller`. Two lookups do ignore case,
-because they establish what the code refers to rather than compare it with a
-rule: `DeclaredFunctions`, and the runtime behind `InternalClasses` and
+**Case is part of the spelling**: see
+[`adr/names-are-case-sensitive.md`](adr/names-are-case-sensitive.md). Two lookups ignore
+it: `DeclaredFunctions`, and the runtime behind `InternalClasses` and
 `InternalFunctions`.
-
-The cost is a silent miss: PHP runs `DD()`, and a rule forbidding `dd` does
-not see it. Functions are the realistic case, since a class in the wrong
-case usually fails to autoload where file names are case-sensitive. Of
-22,811 dependencies in `vendor/` on names declared there, none differs in
-case from its declaration. Warning about near misses from inside the
-constraints would take a fourth channel in `Outcome` for that. If someone
-does hit it, the cheaper answer is one check per run, beside
-`DuplicateClasses`, comparing the names the project uses with the ones
-declared.
 
 ## Traps found by building it
 
@@ -873,12 +802,6 @@ same way by anyone starting over.
   moment a component is added. `Selector\NotResideInNamespace` says it
   properly, and covers 98 classes where the list covered four namespaces
   somebody remembered.
-- **v1's `except()` took patterns**, matched with `residesInOneOf()`, which
-  tries the FQCN and then every namespace enclosing it. So one argument
-  could mean a class, a namespace or a wildcard, and the three cases were
-  indistinguishable in the config and in the output. Here it takes whole
-  class names, which is what lets a name matching nothing be reported
-  instead of silently excluding nothing.
 
 Two habits came out of these, both cheap and both in `CLAUDE.md`: check a
 rule against real input before enforcing it — the name and line rules were

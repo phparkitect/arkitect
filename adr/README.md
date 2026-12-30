@@ -20,7 +20,12 @@ does not show why it was made.
 ## Rules
 
 - [Selectors and constraints are separate types](selectors-and-constraints-are-separate-types.md)
+- [A rule states one requirement](a-rule-states-one-requirement.md)
 - [Negated checks are classes](negated-checks-are-classes.md)
+- [`except()` takes only class names](except-takes-only-class-names.md)
 - [Namespaces end with a separator](namespaces-end-with-a-separator.md)
 - [`*` never crosses a separator](star-never-crosses-a-separator.md)
+- [Names are case-sensitive](names-are-case-sensitive.md)
+- [Inheritance checks are transitive by default](inheritance-checks-are-transitive-by-default.md)
 - [Undecidable classes are not violations](undecidable-classes-are-not-violations.md)
+- [Impossible requirements are not violations](impossible-requirements-are-not-violations.md)
