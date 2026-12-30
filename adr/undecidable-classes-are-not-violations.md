@@ -3,8 +3,9 @@
 ## Context
 
 Whether a class is a `Contract` can depend on an ancestor that was not among the
-files read, usually because `vendor/` was left out. The honest answer is then
-neither yes nor no.
+files read, usually because `vendor/` was left out. Whether it uses a trait can
+also depend on another trait that was not. The honest answer is then neither yes
+nor no.
 
 ## Decision
 
@@ -12,8 +13,9 @@ A class that could not be checked is reported as such, apart from violations, an
 the run does not pass:
 
 ```
-! could not check 1 class, each inheriting from one that was not among
-  the files read — usually because vendor/ is outside the analysed root
+! could not check 1 class, each inheriting from a class or using a trait
+  that was not among the files read — usually because vendor/ is outside
+  the analysed root
     src/Api/Controller.php:10   cannot be checked against App\Contract
 ```
 
@@ -42,7 +44,8 @@ differently on the two.
 
 ## Consequences
 
-- A project has to let arkitect read the dependencies its classes inherit from.
+- A project has to let arkitect read the dependencies its classes inherit from
+  and the traits they use.
 - Generating a baseline is not always enough to make `check` pass.
 - Classes built into PHP have no source to read, so they are asked of the PHP
   running arkitect. Without that, every custom exception would be undecidable.

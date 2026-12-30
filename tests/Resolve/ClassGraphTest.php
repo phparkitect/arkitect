@@ -363,6 +363,79 @@ final class ClassGraphTest extends TestCase
         self::assertSame(Membership::Unknown, $classGraph->hasAncestor('App\A', 'App\Unrelated'));
     }
 
+    public function test_a_trait_is_used_by_the_class_that_declares_it(): void
+    {
+        $classGraph = new ParsedClassGraph($this->classOf('App\Foo', traits: ['Vendor\Unparsed']));
+
+        self::assertSame(Membership::Yes, $classGraph->usesTrait('App\Foo', 'Vendor\Unparsed'));
+    }
+
+    public function test_a_trait_of_a_parent_is_used_by_its_children(): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\Child', extends: ['App\Base']),
+            $this->classOf('App\Base', traits: ['App\Loggable']),
+        );
+
+        self::assertSame(Membership::Yes, $classGraph->usesTrait('App\Child', 'App\Loggable'));
+    }
+
+    public function test_a_trait_used_by_a_trait_of_a_parent_is_used_by_its_children(): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\Child', extends: ['App\Base']),
+            $this->classOf('App\Base', traits: ['App\Outer']),
+            $this->classOf('App\Outer', traits: ['App\Inner']),
+        );
+
+        self::assertSame(Membership::Yes, $classGraph->usesTrait('App\Child', 'App\Inner'));
+    }
+
+    public function test_a_parent_is_not_a_trait_in_use(): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\Child', extends: ['App\Base']),
+            $this->classOf('App\Base'),
+        );
+
+        self::assertSame(Membership::No, $classGraph->usesTrait('App\Child', 'App\Base'));
+    }
+
+    public function test_a_trait_does_not_use_itself(): void
+    {
+        $classGraph = new ParsedClassGraph($this->classOf('App\Loggable'));
+
+        self::assertSame(Membership::No, $classGraph->usesTrait('App\Loggable', 'App\Loggable'));
+    }
+
+    public function test_an_unparsed_parent_or_trait_makes_another_trait_unknown(): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\Child', extends: ['Vendor\Unparsed']),
+            $this->classOf('App\Foo', traits: ['Vendor\Unparsed']),
+        );
+
+        self::assertSame(Membership::Unknown, $classGraph->usesTrait('App\Child', 'App\Loggable'));
+        self::assertSame(Membership::Unknown, $classGraph->usesTrait('App\Foo', 'App\Loggable'));
+    }
+
+    public function test_an_unparsed_interface_leaves_no_trait_unknown(): void
+    {
+        $classGraph = new ParsedClassGraph($this->classOf('App\Foo', implements: ['Vendor\Unparsed']));
+
+        self::assertSame(Membership::No, $classGraph->usesTrait('App\Foo', 'App\Loggable'));
+    }
+
+    public function test_traits_using_each_other_are_followed_once_around(): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\A', traits: ['App\B']),
+            $this->classOf('App\B', traits: ['App\A']),
+        );
+
+        self::assertSame(Membership::No, $classGraph->usesTrait('App\A', 'App\Unrelated'));
+    }
+
     private static function classOf(string $fqcn, array $extends = [], array $implements = [], array $traits = []): ParsedClass
     {
         return new ParsedClass(

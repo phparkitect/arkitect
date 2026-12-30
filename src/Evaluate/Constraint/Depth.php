@@ -7,7 +7,8 @@ namespace Arkitect\Evaluate\Constraint;
 use Arkitect\Evaluate\Violations;
 
 /**
- * How far up the inheritance chain a relationship check looks.
+ * How far up the inheritance chain a relationship check looks, traits used by
+ * traits included.
  *
  * `Transitive` is the default everywhere it appears: a class that inherits
  * an interface from its parent really does implement it, so answering from

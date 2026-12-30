@@ -14,4 +14,7 @@ interface ClassGraph
 
     /** Follows the `extends` chain only, and is not reflexive. */
     public function hasAncestor(string $fqcn, string $target): Membership;
+
+    /** Counts the traits of its ancestors and those used by other traits, and is not reflexive. */
+    public function usesTrait(string $fqcn, string $trait): Membership;
 }

@@ -8,7 +8,7 @@ use Arkitect\Parser\ParsedClass;
 
 /**
  * A class the run could not decide about, because resolving it needed an
- * ancestor that was never parsed.
+ * ancestor or a trait that was never parsed.
  *
  * Deliberately not a `Violation`. A violation says the code breaks a rule;
  * this says the tool couldn't tell, which is a problem with the input — the
@@ -26,7 +26,7 @@ final class UnresolvedClass
      * report places it where that report needs it — once in a header for a
      * reader, on every entry for a tool that shows one at a time.
      */
-    public const REASON = 'a class it inherits from was not among the files read';
+    public const REASON = 'a class it inherits from, or a trait it uses, was not among the files read';
 
     private function __construct(
         public readonly string $fqcn,
