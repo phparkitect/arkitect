@@ -48,7 +48,7 @@ final class NamespacePatternTest extends TestCase
 
     public function test_a_namespace_without_the_trailing_separator_is_rejected(): void
     {
-        $this->expectExceptionMessage("write 'App\Clock\\\\'");
+        $this->expectExceptionMessage("'App\Clock': namespaces must end with a backslash, as in 'App\Clock\\\\'.");
 
         new NamespacePattern('App\Clock');
     }

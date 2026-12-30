@@ -22,7 +22,7 @@ final class NamespacePattern
         // PHP lets a class and a namespace share a name: the separator is
         // the only thing in the string that says which one is meant
         if (!str_ends_with($value, '\\')) {
-            throw new \InvalidArgumentException(\sprintf("'%s' does not end with a separator, so it could be a class: to name the namespace, write '%s\\\\'.", $value, $value));
+            throw new \InvalidArgumentException(\sprintf("'%s': namespaces must end with a backslash, as in '%s\\\\'.", $value, $value));
         }
     }
 
