@@ -20,6 +20,10 @@ does with classes. `NotDependOnTheseFunctions` forbids particular ones.
 constraint and forgets the second would check too little, in silence. With one
 collection, forgetting to tell them apart checks too much, and that shows.
 
+**Exceptions in `DependOnlyOnTheseNamespaces`, such as `exceptFunctions`.** They
+would let a rule allow `config()`, but no real case asked for them. Listing
+`'config'` among the namespaces is worse: the same string would mean two things.
+
 **Rules about functions.** Rules judge classes only. Nobody has asked for more.
 
 ## Consequences

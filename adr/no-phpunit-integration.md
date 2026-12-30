@@ -15,8 +15,7 @@ it extends a PHPUnit class although PHPUnit is not a dependency.
 **Porting it as it is.** It would carry over something undocumented that may not
 even load.
 
-**Finishing it.** Nobody has asked for it, and it would be a second way to run the
-same rules.
+**Publishing the missing assertion too.** Nobody has asked for it.
 
 ## Consequences
 

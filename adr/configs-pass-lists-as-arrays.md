@@ -18,8 +18,6 @@ checks the type of each element.
 **Separate arguments.** They have to come last, so a second parameter could never
 be added without breaking configs.
 
-**Accepting both.** Every example would be written differently.
-
 ## Consequences
 
 - `withDependencies()` and `withoutScanning()` still take separate arguments, and

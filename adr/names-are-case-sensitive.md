@@ -18,8 +18,12 @@ function a call reaches, and whether a class or function is internal to PHP.
 **Ignoring case, as PHP does.** `*Controller` would accept `Ordercontroller`, which
 is just what a naming rule is there to catch.
 
-**Ignoring it only for names without wildcards.** The same string would be compared
-in two ways depending on the rule.
+**Ignoring it for dependencies and namespaces, and not for naming rules.** There
+would be two behaviours to remember instead of one, for a case that hardly ever
+happens.
+
+**A warning when a name matches except for its case.** Every constraint would need
+one more kind of result to report it.
 
 ## Consequences
 

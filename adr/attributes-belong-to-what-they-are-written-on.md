@@ -13,8 +13,8 @@ is a dependency of the class, like any other name, and nothing more.
 
 ## Rejected alternatives
 
-**Counting the attributes of members too, as 1.x does.** A rule about controllers
-marked with `#[AsController]` would also select classes that are not. PHP keeps
+**Counting the attributes of members too, as 1.x does.** A rule against deprecated
+controllers would report a controller with one deprecated method. PHP keeps
 them apart as well: `ReflectionClass::getAttributes()` does not return those of a
 method.
 

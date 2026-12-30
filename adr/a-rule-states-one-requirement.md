@@ -16,8 +16,8 @@ more precisely what the rule is about.
 
 ## Rejected alternatives
 
-**`andShould()`.** One reason would have to explain two requirements, and a
-violation would not say which of the two decisions it breaks.
+**`andShould()`, as in 1.x.** One sentence that explains two unrelated requirements
+explains neither. A good test makes one assertion for the same reason.
 
 **An optional reason.** The report would have nothing to say about why the rule
 exists.

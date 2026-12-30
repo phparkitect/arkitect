@@ -16,13 +16,12 @@ What does carry over is what 1.x learned about PHP: its parser's test cases are 
 
 ## Rejected alternatives
 
-**A compatibility layer.** It cannot tell whether an old expression is a selector or
-a constraint, which is the very thing that changed.
-
-**Old and new code side by side during the rewrite.** Two implementations to keep
-correct, and an intermediate state to design and then throw away.
+**A compatibility layer.** The change is in the contract itself, one type that became
+two and a different `evaluate()`, and a layer on top cannot hide that.
 
 ## Consequences
 
 - Upgrading takes work, on the config and on every custom expression.
-- The `Architecture` builder and `debug:expression` are not in 2.0.
+- The `Architecture` builder is not in 2.0.
+- Neither is `debug:expression`, which was awkward to use: it waits for someone to
+  ask for it.

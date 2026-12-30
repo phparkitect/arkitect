@@ -22,7 +22,8 @@ declarations in the same file are deliberate.
 the last, and none of them says so. The answer would depend on an order nobody
 chose.
 
-**Stopping at every duplicate.** Most are in dependencies and harmless.
+**Stopping at every duplicate.** It was tried: a polyfill anywhere under `vendor/`
+was enough to make a project impossible to check, arkitect included.
 
 ## Consequences
 

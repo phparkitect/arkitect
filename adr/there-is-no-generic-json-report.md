@@ -20,6 +20,9 @@ to a failed job.
 **A `json` format.** The name promises something any tool can read. GitHub, for
 one, reads SARIF and its own workflow commands, so it would be a file nothing reads.
 
+**`json` as the name of the GitLab format.** Someone on GitHub would choose it and
+get a file that is ignored without a word.
+
 **Different severities.** Arkitect only says whether the run passed, and a scale
 would be made up.
 

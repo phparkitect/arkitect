@@ -25,10 +25,11 @@ A name that no class answers to is reported.
 excludes nothing could not be told from a typo. To leave out a namespace or a
 directory there are `NotResideInNamespace` and `NotResideInDirectory`.
 
-**`except()` after a `that()`.** It could be read as an exception to the selectors
-or to the whole rule.
+**`except()` after a `that()`, with class names or with a selector.** What it means
+would depend on the rule it is written in.
 
-**File paths.** The rule is about classes, so its exceptions are classes too.
+**File paths.** "All classes except this file" does not read well: the rule is about
+classes, so its exceptions are classes too.
 
 ## Consequences
 

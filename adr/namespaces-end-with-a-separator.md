@@ -28,8 +28,14 @@ its name, so the string is not ambiguous for arkitect. It is for whoever writes
 it: `DependOnlyOnTheseNamespaces(['App\Clock'])` looks like it allows the class,
 and was accepted without allowing it.
 
-**No separator, matching both.** One string would mean two things, and a rule
-must mean one.
+**No separator, matching both.** Rules used to do this:
+`ResideInNamespace('App\Domain')` also selected the class `App\Domain`, which is
+declared in `App`. A rule about namespaces has to read its argument as a namespace.
+
+**An optional separator in namespaces, and an error in class names.** It saves the
+awkward `\\`, which PHP itself never needs when naming a namespace, and leaves 1.x
+configs as they are. But `DependOnlyOnTheseNamespaces(['App\Clock'])` would still be
+accepted. Being clear is worth one more character.
 
 ## Consequences
 
