@@ -7,7 +7,7 @@ namespace Arkitect\Parser;
 /**
  * The PHP version the *analysed* project targets, which is not the one
  * running arkitect: a project on 8.0 is analysed as 8.0 by a tool that
- * needs 8.5 to run.
+ * needs 8.1 to run.
  */
 enum TargetPhpVersion: string
 {

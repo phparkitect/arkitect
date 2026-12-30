@@ -94,8 +94,9 @@ report an enum nobody can fix. The same principle governs names, below.
 declaration's own; one written on a method is in `$dependencies` like any
 other name and nowhere else. v1 answers both, which is what makes
 `HaveAttribute('Entity')` true of a class whose *method* carries it — nobody
-asked for that: #263 added the rule when only declarations were collected,
-and #444/#461 widened collection to close a dependency gap, taking the rule
+asked for that: #263 added the rule to say "every class with
+`#[AsController]` has a name ending in `Controller`", when only declarations
+were collected, and #444/#461 widened collection to close a dependency gap, taking the rule
 with it because `addAttribute()` files an attribute under both lists. PHP
 keeps them apart too: `ReflectionClass::getAttributes()` does not return a
 method's, and an attribute on the wrong target is an `Error` the moment
@@ -387,7 +388,8 @@ and each has its own channel:
   listed.
 - **Not applicable** — the requirement is impossible for this class.
   `IsFinal` on an interface asks for an edit the compiler refuses, as it
-  does on traits and enums, and on abstract classes.
+  does on traits and on abstract classes. An enum passes instead: it is
+  final without saying so.
 
   Applicability is **not** determined by `ClassKind`: an abstract class is
   an ordinary class and still cannot be final, so a design keyed on kinds
@@ -640,8 +642,7 @@ honest trade-off of the default: the same `phparkitect.php` parses
 differently depending on which PHP runs it, which is exactly the case
 `#650` says to pin explicitly. `#650` also moves `target-php-version` and
 the baseline path out of CLI flags into the config, leaving the CLI only
-bootstrap (`--config`, `--autoload`) and one-off overrides (`--format`,
-`--stop-on-failure`, `--skip-baseline`).
+what says how to run: `--config`, `--format` and `--skip-baseline`.
 
 **Parse scope and check scope are not the same scope.** `vendor/` *must* be
 parsed or inheritance cannot be resolved; it *must not* be checked, or a
@@ -1066,10 +1067,12 @@ same way by anyone starting over.
   stopped that reaching a report as `src/Foo.php:-1`.
 - **Enums are final** but cannot say so, and recording the keyword's absence
   made every "must be final" rule report an enum nobody can fix.
-- **v1 allowed more than it looked.** In `DependOnlyOnTheseNamespaces` it
-  skipped a dependency whenever the class sat anywhere beneath the
-  dependency's namespace, silently permitting every parent namespace. Here
-  only the class's own namespace is implicit.
+- **An implicit permission has to be the smallest one.** Up to 1.3.0,
+  `DependsOnlyOnTheseNamespaces` skipped a dependency whenever the class sat
+  anywhere beneath the dependency's namespace, silently permitting every
+  parent namespace (`#675`). Here parents are reported, but what is beneath
+  the class's own namespace is still permitted without being listed
+  (`#735`).
 - **`that()` only narrows**, so for a while "everything except
   `Arkitect\Parser`" could not be said and the rule about php-parser listed
   the other namespaces by hand — a list that goes quietly out of date the
@@ -1110,7 +1113,7 @@ explained where it belongs.
   `Implement(string $target, Depth $depth)` shows. Internal collections use
   typed variadics instead, so PHP checks the element type rather than a
   `list<X>` docblock and a hand-written loop.
-- 2.0 requires PHP `^8.5` to run, independent of `TargetPhpVersion`
+- 2.0 requires PHP `^8.1` to run, independent of `TargetPhpVersion`
   (8.0–8.5), which is what the *analysed* project targets — the same
   distinction PHPStan, Psalm and Rector make.
 
