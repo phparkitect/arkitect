@@ -122,6 +122,19 @@ final class ConsoleTest extends TestCase
         self::assertSame(1, $this->arkitect('check', '--skip-baseline')[0]);
     }
 
+    public function test_a_second_command_is_a_usage_error_and_runs_neither(): void
+    {
+        $this->write('src/Order.php', "<?php\nnamespace App;\nclass Order {}\n");
+        $this->write('arch.php', $this->config());
+
+        [$code, $out, $err] = $this->arkitect('check', 'generate-baseline');
+
+        self::assertSame(2, $code);
+        self::assertSame('', $out);
+        self::assertStringContainsString('"check" and "generate-baseline"', $err);
+        self::assertFileDoesNotExist($this->root.'/'.Config::DEFAULT_BASELINE);
+    }
+
     public function test_a_missing_config_is_a_usage_error_not_a_crash(): void
     {
         [$code, , $err] = $this->arkitect('check');

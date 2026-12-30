@@ -62,6 +62,28 @@ Two ways it breaks, both caught in review rather than in the writing:
   reader wrote: a rule that could judge none of its classes is a
   `should()` that cannot mean anything for them.
 
+What a message quotes from the analysed code is spelled as it is there: a
+function is `connect()`, with its parentheses.
+
+## A message quotes what was written, then says the rule
+
+When what the user wrote breaks a rule of how things are written, the
+message is their text as they typed it, the rule, and the right spelling
+as an example: `"-h": options start with two dashes, like --help.`,
+`'App\A': namespaces must end with a backslash, as in 'App\A\\'.`
+Without the quote the reader has to find the culprit in a long command
+line or a CI log; without the example they have to work out the fix.
+
+Two ways it breaks:
+
+- Classifying the input with a word the rule then takes back.
+  `Unknown option "-h". Options start with two dashes` calls `-h` an
+  option and then says it is not one. The quote alone says which text is
+  meant; a label on it adds a claim that has to be true.
+- Walking the reader through the deduction. `'App\A\' ends with a
+  separator, so it is a namespace` explains what whoever typed the
+  separator already meant.
+
 ## Clearer beats shorter
 
 Nobody should have to learn this tool to use it, and explicit beats
