@@ -140,6 +140,17 @@ final class ConsoleTest extends TestCase
         self::assertStringContainsString('has to return a Config', $err);
     }
 
+    public function test_a_mistake_while_loading_the_config_is_a_usage_error(): void
+    {
+        $this->write('arch.php', "<?php\n\nreturn new \\Arkitect\\ClassSet();\n");
+
+        [$code, , $err] = $this->arkitect('check');
+
+        self::assertSame(2, $code);
+        self::assertStringContainsString('Could not load config', $err);
+        self::assertStringContainsString('arch.php:3', $err);
+    }
+
     public function test_help_asks_for_nothing_and_exits_clean(): void
     {
         [$code, $out] = $this->arkitect('--help');

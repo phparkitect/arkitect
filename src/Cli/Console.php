@@ -163,7 +163,15 @@ final class Console
             throw new \RuntimeException(\sprintf('No config at "%s". Point --config at one, or write it there.', $path));
         }
 
-        $config = require $path;
+        try {
+            $config = require $path;
+        } catch (\Throwable $e) {
+            throw new \RuntimeException(
+                \sprintf('Could not load config "%s": %s in %s:%d', $path, $e->getMessage(), $e->getFile(), $e->getLine()),
+                0,
+                $e
+            );
+        }
 
         if (!$config instanceof Config) {
             throw new \RuntimeException(\sprintf('"%s" has to return a Config, and returned %s.', $path, get_debug_type($config)));
