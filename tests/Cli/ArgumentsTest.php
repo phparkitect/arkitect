@@ -57,10 +57,6 @@ final class ArgumentsTest extends TestCase
         $this->parse('chekc');
     }
 
-    /**
-     * The baseline commands write a file, so letting the last command win
-     * would change the baseline of someone who asked for a check.
-     */
     public function test_a_second_command_is_refused_and_both_are_named(): void
     {
         $this->expectException(\InvalidArgumentException::class);
