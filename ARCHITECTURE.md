@@ -1,10 +1,11 @@
 # PHPArkitect 2.0 — architecture PoC
 
 A working record for the `v2-poc1` branch, written so the branch could be
-rebuilt from nothing: the decisions, the reasons that are not recoverable
+rebuilt from nothing: how the pieces fit, the reasons that are not recoverable
 from the code, and the traps that cost time to find. Not a spec, and not a
-history — when this branch merges its content dissolves into `docs/` and
-into issues, and this file does not survive the merge.
+history — the decisions are in [`adr/`](adr/README.md), one file each, and when
+this branch merges the rest dissolves into `docs/` and into issues: this file does
+not survive the merge.
 
 Everything here is present tense and describes what is true now. Where a
 decision reversed an earlier one, only the outcome is recorded; the path is
@@ -90,31 +91,17 @@ enum. This is language knowledge and needs no runtime call, and the
 alternative is worse — recording `false` makes every "must be final" rule
 report an enum nobody can fix. The same principle governs names, below.
 
-**An attribute belongs to what it is written on.** `$attributes` holds the
-declaration's own; one written on a method is in `$dependencies` like any
-other name and nowhere else. v1 answers both, which is what makes
-`HaveAttribute('Entity')` true of a class whose *method* carries it — nobody
-asked for that: #263 added the rule to say "every class with
-`#[AsController]` has a name ending in `Controller`", when only declarations
-were collected, and #444/#461 widened collection to close a dependency gap, taking the rule
-with it because `addAttribute()` files an attribute under both lists. PHP
-keeps them apart too: `ReflectionClass::getAttributes()` does not return a
-method's, and an attribute on the wrong target is an `Error` the moment
-anyone instantiates it.
+Why `$attributes` holds only the declaration's own is in
+[`adr/attributes-belong-to-what-they-are-written-on.md`](adr/attributes-belong-to-what-they-are-written-on.md).
 
 **Hard constraint: zero runtime calls in this stage.** No `class_exists`,
-no `ReflectionClass`, no `is_a()`. This is what v1's
-`ClassDescriptionBuilder::isPhpCoreClass()` violates — it makes parse
-output depend on which extensions happen to be loaded on the machine
-running it, the "cache that is occasionally wrong" the philosophy rules
-out. That filter lives in `Resolve\InternalClasses` and
-`Resolve\InternalFunctions` instead, outside the cached stage.
+no `ReflectionClass`, no `is_a()`, and the question whether a name is internal
+to PHP lives in `Resolve\InternalClasses` and `Resolve\InternalFunctions`,
+outside the cached stage. Why is in
+[`adr/inheritance-is-read-from-source.md`](adr/inheritance-is-read-from-source.md).
 
-`vendor/` runs through the identical pipeline, no special-casing. This is
-required for inheritance resolution to be correct at all: a project class
-extending a vendor class needs that class's own ancestors. Caching is a
-secondary benefit — vendor does not change between runs, so its hit rate
-is effectively 100% after the first.
+`vendor/` runs through the identical pipeline, no special-casing. It does not
+change between runs, so its cache hit rate is effectively 100% after the first.
 
 **Cache key**: file path + content hash + target-php-version + annotation
 flag + arkitect version. Not mtime: validation cost is negligible even at
@@ -145,25 +132,8 @@ Docblocks carry types PHP does not: `@var`, `@param`, `@return` and
 read, and each name is reported at the line of its own tag rather than at
 the first line of the docblock it sits in.
 
-A name is taken only where the file determines it: fully qualified after a
-leading `\`, or with a first segment the file imports — which is what
-resolves `@Assert\NotBlank` through `use ... as Assert`. A short name with
-no matching import is left alone, and not resolved into the file's own
-namespace the way v1 does it and the way PHP does it for code.
-
-Three reasons, measured on `vendor/` rather than argued. Resolving would add
-8,320 references, of which 6,845 — 83% — name nothing that exists:
-`PhpParser\string`, `PhpParser\int`, `PhpParser\Builder\this`. Getting them
-back out takes the keyword list this rule makes unnecessary, and no list can
-be complete, because `@template` names a type per class (44 in `vendor/`:
-`T`, `TRejected`, `TFixerInputConfig`) that only its author knows. And the
-1,454 real ones cannot change a verdict: a name resolved in the file's own
-namespace lands in the namespace of the class that wrote it, where no
-"depends only on" or "nothing outside" rule can be tripped by it.
-
-The open case is a *multi-segment* short name — `@param Sub\Thing` written
-inside `App\Domain` — which lands below the class's namespace rather than in
-it, and could cross a boundary. Reopen this when a real one shows up.
+Which names are taken is in
+[`adr/docblock-names-need-an-import.md`](adr/docblock-names-need-an-import.md).
 
 There is no keyword list for code either, and never was: only a
 `Node\Name\FullyQualified` becomes a dependency, so `int` and `array` fall
@@ -182,20 +152,13 @@ errors, and 1,198 type references found that the code alone does not state
 glob written where a type goes — and it stays wrong rather than being
 special-cased, until a real case makes that ratio worth code.
 
-v1's `parseCustomAnnotations` switch has no equivalent yet: annotations are
-always read.
-
 #### Function calls
 
-Calling a function is a dependency like any other: `config()` inside
-`App\Domain` ties the domain to a framework without a type to show for it.
-`ParsedClass::$dependencies` therefore holds both kinds, `ClassDependency`
-and `FunctionDependency`, in one collection. A constraint that walks it
-covers functions without its author having to think of them, and the ones
-named after a kind narrow with `instanceof`: forgetting to narrow checks too
-much, where two collections would have made forgetting check too little.
-"Class" in these names means anything `ParsedClass` can be, interfaces,
-traits and enums included.
+Why they are dependencies like any other is in
+[`adr/function-calls-are-dependencies.md`](adr/function-calls-are-dependencies.md).
+`ParsedClass::$dependencies` holds both kinds, `ClassDependency` and
+`FunctionDependency`. "Class" in these names means anything `ParsedClass` can
+be, interfaces, traits and enums included.
 
 A call written without a namespace inside one, and not imported, is the
 function of that namespace if it exists and the global one otherwise. That
@@ -203,20 +166,11 @@ takes every declaration in the project, so `ClassParser` leaves it open and
 `RepositoryParser` settles it once all files are read. A function declared
 where nothing was parsed reads as the global one.
 
-A function internal to PHP is always allowed by `DependOnlyOnTheseNamespaces`,
-as an internal class is. A polyfill is internal or not depending on the PHP
-running arkitect, which is what internal means.
+A polyfill is internal or not depending on the PHP running arkitect, which is
+what internal means.
 
 Measured on `vendor/`, 2,620 classes: 11,161 calls by name, 10,930 of them
-to internal functions, leaving 231 next to 24,971 class dependencies. Not
-collected: calls through a variable (225), which name nothing, callables
-written as strings, and constants.
-
-A function is something a class depends on, never something a rule judges:
-`Rule::allClasses()` selects classes. If `App\Domain\total()` calls
-`config()`, no rule reports it, and a class calling `total()` depends only
-on its own namespace. Closing that takes rules about functions, which
-nothing has asked for.
+to internal functions, leaving 231 next to 24,971 class dependencies.
 
 Property hooks (8.4) needed no special handling — the per-node dispatch and
 generic recursion already do the right thing, confirmed by tests rather than
@@ -232,23 +186,11 @@ In memory, per run, not cached: linking, not parsing — no file I/O, no AST.
 
 `ClassGraph` is the interface: `isA()` and `hasAncestor()`, each answering
 `Membership::Yes|No|Unknown`. `ParsedClassGraph` is the one implementation,
-an index over the parsed set. If an ancestor cannot be found anywhere, the
-graph says so rather than silently resolving to `false` — which is what
-v1's `is_a($fqcn, $allowed, true)` does when the class is not autoloadable.
+an index over the parsed set. Why it is parsed data and not reflection is in
+[`adr/inheritance-is-read-from-source.md`](adr/inheritance-is-read-from-source.md).
 
-This is what replaces the reflection-based approach `#582` proposed:
-`IsA`/`Implement`/`Extend` are graph queries over parsed data, not runtime
-calls (`#169`). Reflection was rejected as *the answer* because it
-reintroduces a runtime dependency and is not reliably cacheable. One narrow
-question survives, because parsed data cannot answer it even in principle:
-
-**Internal classes.** A class compiled into PHP — `RuntimeException`,
-`ArrayObject`, equally `PDO` — has no source file, so it can never be in
-the parsed set however much is parsed. Treating that dead end as unknown
-made every descendant of one unanswerable: `App\MyEx extends
-\RuntimeException` came back `Unknown` for *every* target, which is every
-custom exception in every project. So when a name is missing from the
-parsed set, `ClassGraph` asks `Resolve\InternalClasses`:
+**Internal classes.** When a name is missing from the parsed set, `ClassGraph`
+asks `Resolve\InternalClasses`:
 
 - internal ancestor, user-defined target → **`No`**, definitively. An
   internal class only inherits from other internal ones, since no C
@@ -270,13 +212,8 @@ subtype of itself but not its own ancestor. Both queries match a declared
 parent by name *before* walking into it, so extending a class nobody parsed
 still answers definitively.
 
-**A selector leaves its target out, a constraint lets it through.**
-"Classes that extend X" does not include X, so a rule about the children
-never judges the parent. "Must extend X" passes on X itself, so a base
-class can live beside its children without breaking the rule that asks for
-it. `Implement` works the same way. `IsA` includes its target in both
-places, and `Depth::Direct` asks only what the class declares, so there X
-does not pass.
+`IsA` includes its target both as a selector and as a constraint. `Extend` and
+`Implement` leave it out as selectors and let it through as constraints.
 
 Verified across the boundary that justifies parsing `vendor/` at all:
 `tests/Resolve/ProjectAndVendorTest.php` parses a project-side fixture and
@@ -299,31 +236,12 @@ extend a class nor implement an interface. Conflicts between trait methods
 are invisible here: the graph holds no methods, and no rule asks about
 them.
 
-**A name declared more than once has the parents of every declaration**, so
-the order files are read in changes no answer. It is what dependencies
-already do: a class used inside an `if` counts whatever the condition says.
-Most duplicates in one project are exactly that — a polyfill, or two
-branches of one `if` that extend different classes depending on the PHP or
-the library installed — and reading the source cannot tell which one PHP
-would load. Between two branches of an `if`, PHPStan and Psalm take the
-first declaration and Deptrac the last, and none of them says so.
-
-What it costs: "must implement C" passes when only one declaration does,
-and a selector picks the class. The case where that is wrong is a composer
-project nested in another, whose two versions of a library are not
-alternatives. With `tools/psalm/vendor` installed, 541 names are declared
-more than once here and 5 of them disagree on their parents, 3 of those
-between two versions of `symfony/console`. Keeping the two projects apart
-is the project-structure port's job.
-
-The run stops only when a name is declared in several files and at least one
-belongs to the project: a copied file nobody renamed, or a class that
-`vendor/` declares too. PHP loads one of them, and rules would judge the
-others as well. Duplicates among dependencies are not the reader's to fix,
-and several declarations in one file are deliberate. A project that keeps
-two such files on purpose, stubs or fixtures, names their directory in
-`withDependencies()`, or in `withoutScanning()` when nothing needs to resolve
-through them.
+**A name declared more than once has the parents of every declaration**: see
+[`adr/every-declaration-of-a-name-counts.md`](adr/every-declaration-of-a-name-counts.md). With
+`tools/psalm/vendor` installed, 541 names are declared more than once here and 5
+of them disagree on their parents, 3 of those between two versions of
+`symfony/console`. Keeping the two projects apart is the project-structure
+port's job.
 
 ### 3. Evaluate — two contracts, not one
 
@@ -348,25 +266,8 @@ which is what lets `Violations` be immutable. `ClassGraph` is a parameter
 and not a constructor dependency, because the config builds constraints
 before anything has been parsed.
 
-**Selectors and constraints are separate classes**, not one class
-implementing both interfaces, even where they share a name
-(`ResideInNamespace` exists in both namespaces). Two reasons, both load
-bearing:
-
-- A constraint is strictly richer than a predicate.
-  `DependOnlyOnTheseNamespaces` reports one violation per offending
-  dependency, each on its own line, and no boolean expresses that. The type
-  system now rejects `that(new DependOnlyOnTheseNamespaces(...))`, which v1
-  accepted and did something incoherent with.
-- The same question gets different answers in the two positions. An
-  unresolvable ancestor chain is recorded per class by a constraint; for a
-  selector it decides nothing, so `matches()` returns a `Selection` rather
-  than a bool. One shared class would have forced one answer.
-
-The duplicated names cost nothing: both `ResideInNamespace` classes
-delegate to the same `NamespacePattern`, so the logic lives once. Nothing under
-`Evaluate\Selector` references `Violation`, which `phparkitect.php` checks as a
-rule rather than leaving as an intention.
+Why they are two types, even where a selector and a constraint share a name, is
+in [`adr/selectors-and-constraints-are-separate-types.md`](adr/selectors-and-constraints-are-separate-types.md).
 
 #### Three outcomes, not two
 
@@ -374,107 +275,30 @@ A violation claims the code breaks a rule. Two other things are not that,
 and each has its own channel:
 
 - **Unresolved** — the tool could not decide, because an ancestor was never
-  parsed. A gap in our input, not a fault in the code. Folding it into
-  violations had a concrete cost: the baseline keys on violations, so a
-  resolution failure could be accepted once and hidden forever, freezing a
-  broken parse scope into the project's accepted state. `isConclusive()` is
-  false whenever anything went unresolved, whatever the violation count.
-  Collected rather than thrown: one undecidable class must not cost the
-  report on the other five hundred. A file that could not be parsed is the
-  opposite case and stops the run before any rule is checked — a rule over
-  a partial parse can pass for the wrong reason, and a baseline generated or
-  pruned from one records a project that is not this one. A class of the
-  project declared in another file too stops it as well, every declaration
-  listed.
-- **Not applicable** — the requirement is impossible for this class.
-  `IsFinal` on an interface asks for an edit the compiler refuses, as it
-  does on traits and on abstract classes. An enum passes instead: it is
-  final without saying so.
+  parsed: see [`adr/undecidable-classes-are-not-violations.md`](adr/undecidable-classes-are-not-violations.md). A
+  file that could not be parsed is the opposite case and stops the run before
+  any rule is checked — a rule over a partial parse can pass for the wrong
+  reason, and a baseline generated or pruned from one records a project that
+  is not this one. A class of the project declared in another file too stops
+  it as well, every declaration listed.
+- **Not applicable** — the requirement is impossible for this class: see
+  [`adr/impossible-requirements-are-not-violations.md`](adr/impossible-requirements-are-not-violations.md).
+  `RuleResult` keeps the data, and `judgedNothing()` is the one case where the
+  report shows it.
 
-  Applicability is **not** determined by `ClassKind`: an abstract class is
-  an ordinary class and still cannot be final, so a design keyed on kinds
-  would have looked complete and quietly missed it. The boundary is *who
-  decides* — the language or the user. "An interface cannot be final" is a
-  fact about PHP; "classes in `App\Legacy` are exempt" is intent and
-  belongs in a selector.
-
-  It is carried, not printed. Someone who writes "domain objects must be
-  final" means the classes and is not surprised the interface beside them
-  was skipped; a count on every run is noise about something they cannot
-  act on, and noise teaches people to ignore output. `RuleResult` keeps the
-  data for a report or a `--verbose`, and surfaces it in the one case where
-  silence misleads: `judgedNothing()`, a rule that matched classes and could
-  judge none.
-
-#### `appliesTo()` does not exist
-
-It was never one problem. It meant "excluded from the selector" in `that()`
-and "constraint vacuously holds" in `should()` because a single type
-occupied both positions and the method had to work out at runtime which one
-it was in. Two positions with two types removes the ambiguity instead of
-settling it, so the method is not built. Its two halves are answered
-separately: **scope** by `Selector` plus `RuleResult::$checked`, and
-**applicability** by the third `Outcome` channel above.
+#### Selecting nothing, judging nothing
 
 `matchedNothing()` and `judgedNothing()` are deliberately separate signals:
 a rule that selected nothing is fixed in the `that()`, a rule that could
 judge nothing in the `should()` — and each says so, naming the part of the
 config that has to change rather than the stage that noticed.
 
-The second one prints the `NotApplicableClass` reasons under it. They are
-carried and not printed anywhere else on purpose, since a rule about final
-classes skipping the interface beside them is nothing anyone can act on;
-this is the one case that type names as worth saying, because the language
-facts are the whole explanation of why the rule protects nothing.
-
-#### Negation is a class, not a decorator
-
-A negated check is a class named for what it does, like
-`Selector\NotResideInNamespace`. There is no `Not` combinator, on either
-side, and there will not be one.
-
-On selectors a decorator would in fact work: a selector answers
-`Yes|No|Unresolved` and produces neither prose nor identity, so negating it
-is swapping two of three. It is rejected there for uniformity, not because
-it is hard — users would otherwise learn two ways to negate depending on
-which half of a rule they are writing.
-
-On constraints it does not work at all. A satisfied constraint produces
-nothing, so a decorator has no message and no `key` to build the violation
-it now has to report; and `DependOnlyOnTheseNamespaces` reports one
-violation per offending dependency, each on its own line, which negates to
-a single violation about the class — a different shape, losing what made it
-useful. Making that work needs a narrower contract with two phrasings per
-constraint, composed keys, and a rule that negating `Unknown` stays
-`Unknown`: a small language for saying "not", in exchange for a word.
-
-**Which negated classes exist is decided one at a time, by someone asking.**
-Full symmetry would negate every check, and each class nobody asked for is
-a name in autocomplete with nothing behind it. Waiting is free because the
-remedy is additive: there is no registry of known checks, so a class added
-in 2.1 breaks no config written for 2.0. The decorator would not have been
-free that way, which is why its half of this is settled now and the
-inventory is not.
-
-One constraint on the name, learned from `NotDependOnTheseNamespaces` and
-`DependOnlyOnTheseNamespaces`, which look like negations of each other and
-are not: a negated class is written only when its name says without
-ambiguity what it reports. When the name cannot, that is the signal the
-capability is missing rather than badly named — a known limitation over an
-ambiguous one.
-
 #### Patterns
 
-One grammar, written the way path globs already are: `*` stands for part of
-a single segment and never crosses a separator, and `**`, as a whole
-segment, stands for any number of segments, none included. v1 used the same
-`*` for opposite things — `fnmatch` on namespaces, where it crossed `\`, and
-Symfony's `Glob` on paths, where it stops at `/` — so `App\*\Domain` and
-`src/*/Domain` looked alike and meant different depths. The path meaning is
-the one kept because it can say both: with a `*` that crosses separators,
-"exactly one level down" cannot be written at all.
+Namespaces, names and directories share one grammar, in
+[`adr/star-never-crosses-a-separator.md`](adr/star-never-crosses-a-separator.md).
 
-`DirectoryPattern` takes this same grammar with `/` as the separator, in a
+`DirectoryPattern` takes that grammar with `/` as the separator, in a
 class of its own because only the grammar is shared. A path is not a
 name: `.` and `-` are ordinary characters in it, a separator at the end is
 optional where a namespace requires it, and "the thing that
@@ -490,10 +314,6 @@ spells is a directory, `contains()` asks which directory a file sits in, and
 a pattern naming a file in full is a directory nothing is written inside. A
 name saying "path" invited exactly that reading.
 
-`?` is not a wildcard. Nothing asks for it, and it is rejected rather than
-read literally, so a pattern carried over from a v1 config fails when it is
-built instead of quietly matching nothing.
-
 A name and a namespace are different things, so each has its own pattern.
 `NamePattern` has only `matches()`: the pattern is the name, wildcards
 aside. `NamespacePattern` has only `contains()`: the name is declared in
@@ -502,16 +322,9 @@ the namespace written, or beneath it. The grammar they share lives in
 namespace holds a `NamespacePattern`, so its argument is always read as one:
 `ResideInNamespace('App\Domain\\')` does not select the class `App\Domain`.
 
-**A namespace is written with a separator at the end, a class or function
-name without.** PHP lets a class and a namespace share a name, and a rule is
-built before anything is parsed, so the separator is what says which one is
-meant. Each pattern rejects the other's spelling, so
-`DependOnlyOnTheseNamespaces(['App\Clock'])` and
-`NotDependOnTheseClasses(['App\Domain\\'])` are both errors. Inside quotes PHP
-needs the last separator doubled, since `\'` would escape the quote.
-
-It follows that `App\*\` contains the classes of `App`'s sub-namespaces and
-not the ones declared in `App` itself; `App\` says both.
+Why the two are spelled differently, a namespace with a separator at the end
+and a name without, is in
+[`adr/namespaces-end-with-a-separator.md`](adr/namespaces-end-with-a-separator.md).
 
 `NotDependOnTheseClasses` is the rule for what a namespace rule can no longer
 express, forbidding particular classes. Our own config uses it to keep
@@ -542,38 +355,11 @@ rather than a half-built `Rule`: the incomplete states have their own types,
 and `because()` is the only way to reach a `Rule`, so a rule cannot exist
 without a constraint or without a reason to give when it fails.
 
-And there is no `andShould()`. A rule states **one** requirement, the way a
-good test makes one assertion — two requirements are two rules, each with
-its own reason, which is also what keeps a reason honest. Selectors
-accumulate one at a time through `that()` and `andThat()`.
-
-`except()` takes named classes out of a rule:
-
-```php
-Rule::allClasses()
-    ->except('Arkitect\Parser\ClassParser')
-    ->should(new Constraint\NotDependOnTheseNamespaces(['PhpParser\\']))
-    ->because('only the parser adapter knows which library reads PHP source');
-```
-
-It exists only on `AllClasses`, before anything has narrowed the rule, which
-is the only place the word can be read: after a `that()` it would be read
-against whatever the selectors happen to be, and what it took away would
-depend on the rule it was written in. `RuleDraft` has no `except()`, so the
-ambiguous spelling does not typecheck.
-
-It takes whole class names and nothing else — no patterns, no namespaces.
-That is what makes the step verifiable rather than decorative: a pattern may
-legitimately match nothing, so a pattern that excludes nothing cannot be
-told apart from a typo, while a name no class in the codebase answers to is
-always a mistake. Those names come back on `RuleResult::$missingExclusions`
-and the report prints them beside the two other ways a rule can look like it
-protects something while protecting nothing.
-
-A class is the unit rather than a file because the rule is about classes:
-`allClasses()->except('src/Foo.php')` reads across two levels, and one class
-per file is the norm PSR-4 requires anyway. A file holding several classes
-is named one class at a time, or by its directory.
+Why a rule has one `should()` is in
+[`adr/a-rule-states-one-requirement.md`](adr/a-rule-states-one-requirement.md), and what
+`except()` accepts is in
+[`adr/except-takes-only-class-names.md`](adr/except-takes-only-class-names.md). Names no
+class answers to come back on `RuleResult::$missingExclusions`.
 
 Selectors combine with *and*, so a definite `No` from any of them settles
 the class even when another came back `Unresolved`: the rule is not about
@@ -585,13 +371,8 @@ a constraint could not mean anything for some of the classes picked —
 alongside the violations, the classes it could not decide about, the ones it
 could not judge, and the excluded names nothing answered to.
 
-Direct versus transitive is a `Depth` parameter on `Implement`/`Extend`,
-not a second pair of classes: twin classes are the wart `#516` flags, and
-they multiply as soon as negations arrive. `Depth::Transitive` is the
-default because the alternative is a correctness trap — a class inheriting
-an interface from its parent really does implement it. `Depth::Direct`
-reads the declaration and never consults the graph, so it cannot return
-`Unknown`.
+Direct versus transitive is a `Depth` parameter on `Implement`/`Extend`: see
+[`adr/inheritance-checks-are-transitive-by-default.md`](adr/inheritance-checks-are-transitive-by-default.md).
 
 `Violation` is structured data (fqcn, filePath, line, constraint, detail),
 not a rendered sentence parsed back with `', but '` string matching — the
@@ -603,13 +384,8 @@ class's own declaration line.
 Explicitly **not** part of this rewrite: `Not`/`And`/`Or` composable
 decorators replacing the `Not*`/`IsNot*` twin classes
 (`#516`/`#394`/`#395`/`#387`). A returning `evaluate()` makes them
-technically possible, which is not on its own a reason. Why it is a class
-on both sides, and why which ones exist is decided one at a time, is under
-*Negation is a class, not a decorator* above.
-
-Note that `DependOnlyOnTheseNamespaces` and `NotDependOnTheseNamespaces`
-are *not* negations of each other — one lists what is permitted and forbids
-the rest, the other lists what is forbidden and says nothing about the rest.
+technically possible, which is not on its own a reason. Why a negated check
+is a class is in [`adr/negated-checks-are-classes.md`](adr/negated-checks-are-classes.md).
 
 ### 4. Config, Check and Report
 
@@ -620,9 +396,9 @@ return Config::create(__DIR__)
 ```
 
 The root is a constructor argument and everything optional is fluent, which
-makes a config file show at a glance what has to be given. It is never
-inferred from the working directory or from where the config file sits: a
-run has to mean the same thing wherever it was started from.
+makes a config file show at a glance what has to be given. What goes in the
+config and what on the command line is in
+[`adr/the-config-says-what-to-check.md`](adr/the-config-says-what-to-check.md).
 
 `Config` is immutable, with private fields and a private constructor: each
 `with*` builds a new one, and what it carries over is named rather than
@@ -642,24 +418,11 @@ nothing at all.
 `TargetPhpVersion` is a backed enum — it always was one in disguise, a
 const array of valid values and a constructor checking membership. Unset,
 it defaults to the interpreter running arkitect; a PHP newer than any case
-fails with a message saying to pin the version rather than guessing. The
-honest trade-off of the default: the same `phparkitect.php` parses
-differently depending on which PHP runs it, which is exactly the case
-`#650` says to pin explicitly. `#650` also moves `target-php-version` and
-the baseline path out of CLI flags into the config, leaving the CLI only
-what says how to run: `--config`, `--format` and `--skip-baseline`.
+fails with a message saying to pin the version rather than guessing.
 
-**Parse scope and check scope are not the same scope.** `vendor/` *must* be
-parsed or inheritance cannot be resolved; it *must not* be checked, or a
-config that forgets a namespace selector reports thousands of violations in
-code its author cannot change. Namespace filtering via `that()` was never
-enough on its own: selectors narrow what a rule is about, they are not a
-substitute for knowing whose code it is.
-
-`Config::$dependencies` is where the line is drawn: the directories holding
-code the project did not write, `vendor` by default. What rules may judge is
-everything parsed minus those; what names resolve against is everything
-parsed. Against this repo the two differ by roughly 2,600 classes.
+**Parse scope and check scope are not the same scope**: see
+[`adr/dependencies-are-parsed-but-not-checked.md`](adr/dependencies-are-parsed-but-not-checked.md). Against
+this repo the two differ by roughly 2,600 classes.
 
 The two views are built side by side in `Check`, not held together by an
 object. There was a `Codebase` for that and it earned nothing: `Rule::check(
@@ -672,27 +435,13 @@ caller. What is declared is a `DirectoryPatterns`, a list of the
 same thing here as it does in a rule. That these directories hold
 dependencies is said by the name `Config` gives them, not by a type.
 
-A pattern is anchored at the root, which makes `vendor` the project's own
-and not a nested one. A monorepo package's vendor, or composer-bin-plugin's,
-is `Config::dependencies('vendor', 'packages/*/vendor')` — the declaration
-replaces the default rather than adding to it, so the list in a config reads
-as the whole answer and can be checked against the tree. The default does
-not find a nested vendor on its own, and three real layouts need the
-declaration: a monorepo's per-package vendor, composer-bin-plugin's
-`vendor-bin/*/vendor`, and a renamed `config.vendor-dir`.
+A pattern is anchored at the root, which makes `vendor` the project's own and
+not a nested one. Three real layouts need `withDependencies()`: a monorepo's
+per-package vendor, composer-bin-plugin's `vendor-bin/*/vendor`, and a renamed
+`config.vendor-dir`.
 
-**What is not read at all** is `Config::withoutScanning()`, kept apart from
-the dependencies because the two mean opposite things for inheritance: a
-dependency is in the graph and not judged, an unscanned file is not in the
-graph, so an ancestor declared there comes back `Unknown`. It exists for
-files whose presence stops the run — a fixture that fails to parse on
-purpose — and that is an intention no project file states, so it is
-declared whatever a manifest could tell us. Nothing is left out by default:
-`build` or `var/cache` are some projects' conventions, and skipping them
-unasked would hide real code in the others.
-
-`RepositoryParser` applies it, before reading a file, so it holds whichever
-`FileRepository` is behind it. The directory is still walked.
+`RepositoryParser` applies `withoutScanning()`, before reading a file, so it
+holds whichever `FileRepository` is behind it. The directory is still walked.
 
 `Command\Check` orchestrates — parse, split what is judged from what
 resolves, one `check()` per rule, collect — taking the parser injected and
@@ -700,47 +449,11 @@ resolves, one `check()` per rule, collect — taking the parser injected and
 where files come from nor where results go. `isClean()` is on the result,
 because whether a run passed is not presentation.
 
-No `ClassSet`: its job is split between the root scan,
-`Config::$dependencies`, and per-rule selectors. Filtering is namespace-based
-(`Selector\ResideInOneOfTheseNamespaces`). For the rare case where directory
-and namespace disagree — generated code, monorepo packages, legacy trees —
-the answer is `Selector\ResideInDirectory` and `Selector\NotResideInDirectory`,
-which select on the file's path relative to the root. Together they are the
-one thing v1's `ClassSet` could express that namespace selectors cannot:
-`packages/*/src` is one rule over every package in a monorepo whatever
-namespace each publishes, and `NotResideInDirectory('src/Generated')` is v1's
-`excludePath()` — `that()` only narrows, so a rule about everything but one
-tree cannot be written by naming the rest.
+The PHPUnit integration is not carried over: see
+[`adr/no-phpunit-integration.md`](adr/no-phpunit-integration.md).
 
-The closure-config form is removed rather than kept as an alternative:
-accepting both means every tutorial shows a different shape (*one way to do
-each thing*), and it removes the footgun where a `phparkitect.php` builds
-`$rules` and forgets `$config->add()` — a silent green today. The
-`Architecture`/`RuleBuilders` DSL is dropped too, which was already the
-deprecation direction pre-2.0.
-
-The PHPUnit integration is not carried over. v1 ships one class for it,
-`PHPUnit\ArchRuleCheckerConstraintAdapter`, and three things are true of it
-at once: the README and every page under `docs/` mention PHPUnit zero
-times, the ergonomic part users would actually write —
-`assertArchRule()`, on an `ArchRuleTestCase` base class — lives under
-`tests/E2E/` and was never published, and the class extends
-`PHPUnit\Framework\Constraint\Constraint` while `phpunit/phpunit` sits in
-`require-dev`, so a shipped type inherits from one the package does not
-depend on. Its own docblock says as much, under a
-`@psalm-suppress UndefinedClass`.
-
-So what would be ported is an undocumented surface whose usable half is
-missing and whose base class may not exist at runtime. A rule asserted in a
-test suite is `Rule::check()` against a parsed set, which this codebase does
-in 43 places; the day someone asks for the assertion wrapper, it is a few
-lines over a contract that no longer needs a suppression to compile.
-
-**Migration policy**: 2.0 is a hard break. No compatibility shim for
-third-party expression authors and no soft-deprecation window within 2.0 —
-the contract changes (`Expression` split into `Selector` and `Constraint`,
-`evaluate()`'s signature) are what a shim cannot paper over. v1 keeps being
-maintained in parallel.
+**Migration policy**: 2.0 is a hard break, see
+[`adr/no-compatibility-with-1x.md`](adr/no-compatibility-with-1x.md).
 
 #### Report
 
@@ -812,18 +525,11 @@ Two formats, `--format=text` and `--format=gitlab`, and an unknown name is
 a usage error rather than an empty report.
 
 `GitlabReport` writes GitLab's Code Quality report: one JSON array, the
-CodeClimate format reduced to the fields GitLab reads. It is named for
-GitLab because that is what it is. v1 also shipped a `json` format, a
-home-grown shape nested by class with a total, advertised in the README as
-suitable for GitHub Actions and SonarQube — while omitting the file path
-entirely, so a consumer could not locate a single violation. That one is
-not carried over, and the name is not reused: GitHub reads SARIF for code
-scanning and workflow commands for inline annotations, so a `json` format
-would send someone there away with a file nothing reads. The tools that
-serve both CIs ship two formats rather than one. A `github` format is a
-third thing, the day someone asks for it.
+CodeClimate format reduced to the fields GitLab reads. Why it is named for
+GitLab, and there is no `json`, is in
+[`adr/there-is-no-generic-json-report.md`](adr/there-is-no-generic-json-report.md).
 
-Three choices the format forces, which the text report never had to make:
+Two choices the format forces, which the text report never had to make:
 
 - **`check_name` is the constraint's class name**, naming the check and
   never the finding, so it is the same string across every occurrence and
@@ -838,42 +544,12 @@ Three choices the format forces, which the text report never had to make:
   referenced twice on one line (`function load(Db $db): Db`) gives two
   identical entries, left as they are: GitLab groups them, and the two
   formats have to agree on the count.
-- **One severity for every entry.** The tool makes one judgement,
-  `isClean()`, and a scale it does not have would be invented here.
-
-Parsing errors and unresolved classes are entries too. They make the run
-exit non-zero, so a report leaving them out would show a clean merge request
-for a failed run — and `location.path` is the one thing a reviewer needs to
-act on them.
-
 #### Baseline
 
 The violations a project has decided to live with, so arkitect can be
-adopted without fixing everything first. What decides whether it is any
-good is what identifies a violation across runs, and v1 answers that twice
-badly: it keys on the line number — so much so that it ships an opt-in
-setting to ignore line numbers, a trap you have to learn about before you
-can turn it off — and on the rendered error string.
-
-Identity here is the class, the constraint, and the constraint's own `key`:
-the name the violation is about beyond the class — the forbidden
-dependency, the interface not implemented, the namespace expected. It comes
-from the rule's parameters and never from the message, so rewording a
-message cannot invalidate a baseline in the wild. `Violation::createAt()`
-fills it from the `TypeReference` it already had.
-
-An identity is **counted**, not just recorded. A class referencing a
-forbidden name three times has three violations with one identity, and a
-baseline that only knew the identity would cover the fourth added next
-month. Each entry accepts one occurrence, written as a repeated line in the
-file rather than a `count` field, so a diff still reads one violation per
-line. Which of several identical violations counts as the new one is
-arbitrary; how many are new is not.
-
-**Everything stored is compared**, which is what keeps the file honest: no
-line, no path, no message, nothing that can go stale without meaning
-anything. Entries are sorted, since the file is committed and read in
-diffs.
+adopted without fixing everything first. What identifies a violation across runs
+is in [`adr/the-baseline-ignores-lines-and-messages.md`](adr/the-baseline-ignores-lines-and-messages.md).
+Entries are sorted, since the file is committed and read in diffs.
 
 Two commands, both running the check with any existing baseline ignored —
 reading the current one would hide from them exactly the violations they
@@ -928,18 +604,8 @@ holds no decision of its own, and it is the composition root — everything
 concrete is built there. A rule in `phparkitect.php` keeps that honest: nothing
 outside `Arkitect\Cli` may depend on it.
 
-The CLI is not a port. The port on the driving side is the commands' own
-API, and an interface between them and their only caller would be ceremony.
-
-**No console library.** `getopt()` looks like the middle ground and is
-unusable: it stops at the first non-option argument, so
-`arkitect check --config=x` returns no options at all, silently. That
-leaves a dependency or thirty lines, and thirty lines is what three
-commands and two flags need — arkitect keeps a single production
-dependency. Two behaviours come from writing it: one accepted spelling
-rather than four synonyms, and an unknown flag is an error rather than an
-option quietly ignored, since a mistyped `--skpi-baseline` should not run
-something other than what was asked.
+Why the arguments are read by hand is in
+[`adr/no-console-library.md`](adr/no-console-library.md).
 
 Surface: `check` (the default), `generate-baseline`, `prune-baseline`;
 `--config=`, `--format=`, `--skip-baseline`, `--help`.
@@ -952,19 +618,6 @@ and its constructor arguments as strings, so running it meant knowing the
 inside of the tool; and what it printed — the classes a constraint does not
 flag — is what a selector answers in 2.0. It waits for someone to ask for
 it, and for a shape that is not that one.
-
-Two of v1's ways to point at a baseline are gone, and together: `check
---use-baseline=PATH`, and the optional path after `generate-baseline` and
-`prune-baseline`. v1 needs them as a pair — the argument writes a baseline
-somewhere unusual and the option is how a later `check` finds it again.
-Keep only the argument and it writes a file nothing will read; keep only the
-option and there is no way to make the file. So either both come over or
-neither does, and neither is the answer: between a path in the config and
-the conventional name, every project already has one spelling, and a third
-and fourth would be two more ways to say the same thing in a tool whose
-stated aim is one way to do each thing. Someone whose baseline lives
-somewhere unusual writes it in the config, which is the file that says what
-the run is about.
 
 Loading `phparkitect.php` is `require` of a user file that returns a
 `Config` — arbitrary code execution, and inherently "how the user talks to
@@ -995,11 +648,8 @@ anyway, one seam at a time, each for a reason of its own:
 - **`Report`** — how results leave. A machine-readable format is a known
   requirement, which is what makes the interface more than speculation.
 
-What this is *not*: a `Domain/` directory. The tree groups by component
-(`Parser`, `Resolve`, `Evaluate`, `Report`), and layering it as well would
-put two organizing principles in one tree while nesting every name a level
-deeper. The boundary such a directory would document is already *checked*
-by rules in `phparkitect.php`, which a directory cannot do.
+Why there is no `Domain/` directory is in
+[`adr/code-is-grouped-by-component.md`](adr/code-is-grouped-by-component.md).
 
 `Command/` holds `Check`, `GenerateBaseline` and `PruneBaseline`, singular
 like `Constraint/` and `Selector/` beside it.
@@ -1030,40 +680,16 @@ taking a target name. `WildcardPattern` normalizes its own string the same way
 without being one, since it carries wildcards, and `NamespacePattern` uses
 `Fqcn` only to find the namespace of the name it is asked about.
 
-**Case is part of the spelling.** PHP ignores it in the names of classes,
-functions and namespaces; rules do not: a name in a config is written as it
-is declared. One mode for every pattern, `HaveNameMatching` included, where
-`*Controller` must not accept `Ordercontroller`. Two lookups do ignore case,
-because they establish what the code refers to rather than compare it with a
-rule: `DeclaredFunctions`, and the runtime behind `InternalClasses` and
+**Case is part of the spelling**: see
+[`adr/names-are-case-sensitive.md`](adr/names-are-case-sensitive.md). Two lookups ignore
+it: `DeclaredFunctions`, and the runtime behind `InternalClasses` and
 `InternalFunctions`.
-
-The cost is a silent miss: PHP runs `DD()`, and a rule forbidding `dd` does
-not see it. Functions are the realistic case, since a class in the wrong
-case usually fails to autoload where file names are case-sensitive. Of
-22,811 dependencies in `vendor/` on names declared there, none differs in
-case from its declaration. Warning about near misses from inside the
-constraints would take a fourth channel in `Outcome` for that. If someone
-does hit it, the cheaper answer is one check per run, beside
-`DuplicateClasses`, comparing the names the project uses with the ones
-declared.
 
 ## Traps found by building it
 
 The parts that cost real time to discover, and would be rediscovered the
 same way by anyone starting over.
 
-- **Internal classes make everything unanswerable.** Before the inference
-  in stage 2, every class descending from `\RuntimeException` — every
-  custom exception in every project — answered `Unknown` for every query.
-  A rule that treats `Unknown` as a violation then fires on ordinary code.
-- **A pattern must mean one thing.** v1 gave wildcard patterns to `fnmatch`
-  against the whole name and dropped the "anything beneath it" half that
-  wildcard-free patterns get, so `App\*\Domain` silently matched nothing;
-  and its `*` crossed namespace separators while the same `*` in a path did
-  not. Here there is one grammar, the rule chooses between a name and a
-  namespace, and a pattern is validated when constructed rather than
-  halfway through a run.
 - **A leading separator fails in the worst direction.**
   `IsA('\App\Contract')` matched nothing stored, so every class in a
   codebase that satisfied the rule was reported as violating it;
@@ -1084,12 +710,6 @@ same way by anyone starting over.
   moment a component is added. `Selector\NotResideInNamespace` says it
   properly, and covers 98 classes where the list covered four namespaces
   somebody remembered.
-- **v1's `except()` took patterns**, matched with `residesInOneOf()`, which
-  tries the FQCN and then every namespace enclosing it. So one argument
-  could mean a class, a namespace or a wildcard, and the three cases were
-  indistinguishable in the config and in the output. Here it takes whole
-  class names, which is what lets a name matching nothing be reported
-  instead of silently excluding nothing.
 
 Two habits came out of these, both cheap and both in `CLAUDE.md`: check a
 rule against real input before enforcing it — the name and line rules were
@@ -1099,25 +719,11 @@ trusting that it passes.
 
 ## Non-negotiables
 
-The handful that must survive any reshaping. Everything else above is
-explained where it belongs.
+The handful that must survive any reshaping and has no file of its own in
+`adr/`.
 
-- Parsing makes zero runtime calls, so its output is identical everywhere
-  and can be cached. Asking whether a class or function is internal is the
-  one scoped exception and lives outside parsing. Internal means internal to the PHP running
-  arkitect, extensions included: that is the definition, not a defect.
-- Inheritance resolves over parsed data, never over reflection — except the
-  narrow "is this internal", which parsed data cannot answer at all.
-- "Could not determine" is never a violation, and never silent.
 - Every violation carries `file:line`.
-- Checking nothing and finding nothing must look different.
-- `vendor/` is parsed and not checked.
-- Multi-value constructors take `array` and not a splat **in the classes a
-  user writes in a config** (`#599`) — that is where v1's inconsistency
-  lives, and where a second argument would otherwise be blocked, as
-  `Implement(string $target, Depth $depth)` shows. Internal collections use
-  typed variadics instead, so PHP checks the element type rather than a
-  `list<X>` docblock and a hand-written loop.
+- Checking nothing and finding nothing must look different (`#698`).
 - 2.0 requires PHP `^8.1` to run, independent of `TargetPhpVersion`
   (8.0–8.5), which is what the *analysed* project targets — the same
   distinction PHPStan, Psalm and Rector make.

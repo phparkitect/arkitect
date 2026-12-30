@@ -67,10 +67,12 @@ each case either matching 1.x or asserting where 2.0 diverges and why.
 
 - `docs/philosophy.md` — the principles the tool is judged against. The
   place to start when you are about to decide something.
-- `ARCHITECTURE.md` — the working record of this branch: the decisions,
-  the reasons that are not recoverable from the code, and the traps that
-  cost time to find. Check it before re-opening a question. It dissolves
-  into `docs/` and issues when the branch merges.
+- `adr/` — the decisions in force and why, one file each. Check it before
+  re-opening a question.
+- `ARCHITECTURE.md` — the working record of this branch: how the pieces
+  fit, the reasons that are not recoverable from the code, and the traps
+  that cost time to find. It dissolves into `docs/` and issues when the
+  branch merges.
 - `CLAUDE.md` — the conventions that outlive it: naming, types over
   annotations, how messages are worded.
 
