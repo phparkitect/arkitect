@@ -464,6 +464,22 @@ final class ParserTest extends TestCase
         self::assertStringContainsString('@Assert\NotBlank', $class->docBlocks[0]);
     }
 
+    public function test_class_docblock_annotations_are_dependencies(): void
+    {
+        $class = $this->onlyClassOf(<<<'PHP'
+            <?php
+            namespace App;
+            use Doctrine\ORM\Mapping as ORM;
+
+            /** @ORM\Entity */
+            class Order
+            {
+            }
+            PHP);
+
+        self::assertSame(['Doctrine\ORM\Mapping\Entity'], $this->dependencyNames($class));
+    }
+
     public function test_anonymous_class_dependencies_attach_to_the_enclosing_class(): void
     {
         $class = $this->onlyClassOf(<<<'PHP'
