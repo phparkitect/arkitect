@@ -184,8 +184,8 @@ all ParsedClass (project + vendor) → ClassGraph → Membership
 
 In memory, per run, not cached: linking, not parsing — no file I/O, no AST.
 
-`ClassGraph` is the interface: `isA()` and `hasAncestor()`, each answering
-`Membership::Yes|No|Unknown`. `ParsedClassGraph` is the one implementation,
+`ClassGraph` is the interface: `isA()`, `hasAncestor()` and `usesTrait()`, each
+answering `Membership::Yes|No|Unknown`. `ParsedClassGraph` is the one implementation,
 an index over the parsed set. Why it is parsed data and not reflection is in
 [`adr/inheritance-is-read-from-source.md`](adr/inheritance-is-read-from-source.md).
 
@@ -213,7 +213,8 @@ parent by name *before* walking into it, so extending a class nobody parsed
 still answers definitively.
 
 `IsA` includes its target both as a selector and as a constraint. `Extend` and
-`Implement` leave it out as selectors and let it through as constraints.
+`Implement` leave it out as selectors and let it through as constraints, as
+`HaveTrait` does.
 
 Verified across the boundary that justifies parsing `vendor/` at all:
 `tests/Resolve/ProjectAndVendorTest.php` parses a project-side fixture and
@@ -230,13 +231,16 @@ cycle adds nothing to the answer: it is `No` when every parent is known,
 `Unknown` when one is not. Where two paths meet, a `Yes` on either wins,
 and an `Unknown` on either is never reported as a `No`.
 
-**Traits are not parents.** Using one makes a class no subtype of it, and a
-trait nobody parsed leaves nothing unknown, since a trait can neither
-extend a class nor implement an interface. Conflicts between trait methods
+**Traits are not parents.** Using one makes a class no subtype of it, and to
+`isA()` and `hasAncestor()` a trait nobody parsed leaves nothing unknown, since
+a trait can neither extend a class nor implement an interface. `usesTrait()` is
+the question about them: it follows parents and traits, answers `Yes` only for a
+trait, and is `Unknown` when either was not parsed. Interfaces are left out of
+it, since they cannot use one. Conflicts between trait methods
 are invisible here: the graph holds no methods, and no rule asks about
 them.
 
-**A name declared more than once has the parents of every declaration**: see
+**A name declared more than once has the parents and the traits of every declaration**: see
 [`adr/every-declaration-of-a-name-counts.md`](adr/every-declaration-of-a-name-counts.md). With
 `tools/psalm/vendor` installed, 541 names are declared more than once here and 5
 of them disagree on their parents, 3 of those between two versions of
@@ -274,8 +278,8 @@ in [`adr/selectors-and-constraints-are-separate-types.md`](adr/selectors-and-con
 A violation claims the code breaks a rule. Two other things are not that,
 and each has its own channel:
 
-- **Unresolved** — the tool could not decide, because an ancestor was never
-  parsed: see [`adr/undecidable-classes-are-not-violations.md`](adr/undecidable-classes-are-not-violations.md). A
+- **Unresolved** — the tool could not decide, because an ancestor or a trait was
+  never parsed: see [`adr/undecidable-classes-are-not-violations.md`](adr/undecidable-classes-are-not-violations.md). A
   file that could not be parsed is the opposite case and stops the run before
   any rule is checked — a rule over a partial parse can pass for the wrong
   reason, and a baseline generated or pruned from one records a project that
@@ -371,7 +375,8 @@ a constraint could not mean anything for some of the classes picked —
 alongside the violations, the classes it could not decide about, the ones it
 could not judge, and the excluded names nothing answered to.
 
-Direct versus transitive is a `Depth` parameter on `Implement`/`Extend`: see
+Direct versus transitive is a `Depth` parameter on `Implement`, `Extend` and
+`HaveTrait`: see
 [`adr/inheritance-checks-are-transitive-by-default.md`](adr/inheritance-checks-are-transitive-by-default.md).
 
 `Violation` is structured data (fqcn, filePath, line, constraint, detail),
@@ -471,8 +476,9 @@ the format is for, and a clean run is one line.
     Evaluate/Selector/Extend.php:22   depends on Arkitect\Parser\Fqcn
     Evaluate/Selector/IsA.php:21      depends on Arkitect\Parser\Fqcn
 
-! could not check 1 class, each inheriting from one that was not among
-  the files read — usually because vendor/ is outside the analysed root
+! could not check 1 class, each inheriting from a class or using a trait
+  that was not among the files read — usually because vendor/ is outside
+  the analysed root
     src/Api/Controller.php:10   cannot be checked against App\Contract
 
 ! "everything is final" matched 2 classes its should() cannot apply to

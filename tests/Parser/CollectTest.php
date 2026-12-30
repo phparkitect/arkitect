@@ -99,6 +99,28 @@ final class CollectTest extends TestCase
         self::assertSame(['App\Loggable'], $this->names($class->dependencies));
     }
 
+    public function test_a_trait_used_by_an_anonymous_class_is_only_a_dependency_of_the_enclosing_one(): void
+    {
+        $result = (new ClassParser())->parse(<<<'PHP'
+            <?php
+            namespace App;
+
+            class Foo
+            {
+                use Own;
+
+                public function make(): object
+                {
+                    return new class { use Loggable; };
+                }
+            }
+            PHP, 'test.php', TargetPhpVersion::create('8.5'));
+
+        $class = $result->classes[0];
+        self::assertSame(['App\Own'], $this->names($class->traits));
+        self::assertSame(['App\Own', 'App\Loggable'], $this->names($class->dependencies));
+    }
+
     public function test_interface_enum_and_trait_are_collected_and_flagged(): void
     {
         $result = (new ClassParser())->parse(<<<'PHP'

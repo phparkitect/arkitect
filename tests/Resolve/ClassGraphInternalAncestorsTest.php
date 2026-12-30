@@ -80,4 +80,12 @@ final class ClassGraphInternalAncestorsTest extends TestCase
 
         self::assertSame(Membership::No, $graph->hasAncestor('App\MyList', 'Countable'));
     }
+
+    public function test_an_internal_ancestor_uses_no_trait(): void
+    {
+        $graph = new ParsedClassGraph(ParsedClassFixture::create('App\MyEx', extends: ['RuntimeException']));
+
+        self::assertSame(Membership::No, $graph->usesTrait('App\MyEx', 'App\Loggable'));
+        self::assertSame(Membership::No, $graph->usesTrait('App\MyEx', 'Exception'));
+    }
 }

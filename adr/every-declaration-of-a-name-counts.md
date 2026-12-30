@@ -8,8 +8,8 @@ on an installed library. The source does not say which one PHP would load.
 
 ## Decision
 
-A name declared more than once has the parents of all its declarations, so the
-order files are read in changes no answer.
+A name declared more than once has the parents and the traits of all its
+declarations, so the order files are read in changes no answer.
 
 The run stops, listing every declaration, only when the name is in several files
 and at least one belongs to the project. That is usually a copied file nobody

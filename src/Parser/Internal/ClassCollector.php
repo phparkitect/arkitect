@@ -70,7 +70,6 @@ final class ClassCollector
             if (null !== $declaration) {
                 $docComment = $node->getDocComment();
                 $ownDocBlock = null !== $docComment ? [$docComment->getText()] : [];
-                $traits = $this->collectTraits($declaration->stmts);
 
                 $classes[] = new ParsedClass(
                     fqcn: $declaration->fqcn,
@@ -79,12 +78,12 @@ final class ClassCollector
                     kind: $declaration->kind,
                     extends: new TypeReferences(...$declaration->extends),
                     implements: new TypeReferences(...$declaration->implements),
-                    traits: new TypeReferences(...$traits),
+                    traits: new TypeReferences(...$this->traitsIn($declaration->stmts)),
                     dependencies: new Dependencies(
                         ...$this->toDependencies([
                             ...$declaration->extends,
                             ...$declaration->implements,
-                            ...$traits,
+                            ...$this->collectTraits($declaration->stmts),
                             ...$this->collectTypeReferences($declaration->attrGroups),
                             ...$this->collectTypeReferences($declaration->stmts),
                             ...$this->collectDocBlockReferences($declaration->stmts, $imports),
@@ -330,6 +329,27 @@ final class ClassCollector
         }
 
         return [];
+    }
+
+    /**
+     * The traits of the declaration alone: one used by an anonymous class in
+     * a method is only a dependency.
+     *
+     * @param list<Node> $stmts
+     *
+     * @return list<TypeReference>
+     */
+    private function traitsIn(array $stmts): array
+    {
+        $names = [];
+
+        foreach ($stmts as $stmt) {
+            if ($stmt instanceof Node\Stmt\TraitUse) {
+                array_push($names, ...$stmt->traits);
+            }
+        }
+
+        return $this->namesToReferences($names);
     }
 
     /**

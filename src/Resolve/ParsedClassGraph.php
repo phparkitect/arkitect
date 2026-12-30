@@ -12,8 +12,8 @@ use Arkitect\Parser\ParsedClass;
  * source to parse. That is the only reach for the runtime, and keeping it in
  * an implementation is why the questions live in an interface.
  *
- * A name declared more than once has the parents of every declaration, so
- * the order they were read in changes nothing.
+ * A name declared more than once has the parents and the traits of every
+ * declaration, so the order they were read in changes nothing.
  */
 final class ParsedClassGraph implements ClassGraph
 {
@@ -23,6 +23,9 @@ final class ParsedClassGraph implements ClassGraph
     /** @var array<string, array<string, true>> the names each class extends or implements */
     private array $parents = [];
 
+    /** @var array<string, array<string, true>> the traits each class uses */
+    private array $traits = [];
+
     private readonly InternalClasses $internal;
 
     public function __construct(ParsedClass ...$classes)
@@ -30,6 +33,7 @@ final class ParsedClassGraph implements ClassGraph
         foreach ($classes as $class) {
             $this->extended[$class->fqcn] ??= [];
             $this->parents[$class->fqcn] ??= [];
+            $this->traits[$class->fqcn] ??= [];
 
             foreach ($class->extends as $parent) {
                 $this->extended[$class->fqcn][$parent->name] = true;
@@ -38,6 +42,10 @@ final class ParsedClassGraph implements ClassGraph
 
             foreach ($class->implements as $parent) {
                 $this->parents[$class->fqcn][$parent->name] = true;
+            }
+
+            foreach ($class->traits as $trait) {
+                $this->traits[$class->fqcn][$trait->name] = true;
             }
         }
 
@@ -51,7 +59,7 @@ final class ParsedClassGraph implements ClassGraph
         }
 
         /** @psalm-suppress ArgumentTypeCoercion a target that no class answers to is a No, which is what is_a returns */
-        return $this->follow($this->parents, $fqcn, $target, static fn (string $f, string $t) => is_a($f, $t, true));
+        return $this->follow($this->parents, [], $fqcn, $target, static fn (string $f, string $t) => is_a($f, $t, true));
     }
 
     /**
@@ -62,24 +70,31 @@ final class ParsedClassGraph implements ClassGraph
      */
     public function hasAncestor(string $fqcn, string $target): Membership
     {
-        return $this->follow($this->extended, $fqcn, $target, self::extendsChainOf(...));
+        return $this->follow($this->extended, [], $fqcn, $target, self::extendsChainOf(...));
+    }
+
+    /** A parent leads to its traits without being one. No internal class uses a trait. */
+    public function usesTrait(string $fqcn, string $trait): Membership
+    {
+        return $this->follow($this->traits, $this->extended, $fqcn, $trait, static fn () => false);
     }
 
     /**
      * Visits each name once: PHP refuses an inheritance cycle, but only when
      * it loads the class, so parsed source can contain one.
      *
-     * @param array<string, array<string, true>> $parents
+     * @param array<string, array<string, true>> $matches     the names that answer Yes when one is the target
+     * @param array<string, array<string, true>> $passThrough the names followed without being an answer
      * @param callable(string, string): bool     $reaches
      */
-    private function follow(array $parents, string $fqcn, string $target, callable $reaches): Membership
+    private function follow(array $matches, array $passThrough, string $fqcn, string $target, callable $reaches): Membership
     {
         $seen = [$fqcn => true];
         $toVisit = [$fqcn];
         $anyUnknown = false;
 
         while (null !== $name = array_pop($toVisit)) {
-            if (!isset($parents[$name])) {
+            if (!isset($matches[$name])) {
                 $result = $this->outsideTheParsedSet($name, $target, $reaches);
 
                 if (Membership::Yes === $result) {
@@ -91,13 +106,13 @@ final class ParsedClassGraph implements ClassGraph
                 continue;
             }
 
-            if (isset($parents[$name][$target])) {
+            if (isset($matches[$name][$target])) {
                 return Membership::Yes;
             }
 
-            foreach (array_diff_key($parents[$name], $seen) as $parent => $_) {
-                $seen[$parent] = true;
-                $toVisit[] = $parent;
+            foreach (array_diff_key($matches[$name] + ($passThrough[$name] ?? []), $seen) as $next => $_) {
+                $seen[$next] = true;
+                $toVisit[] = $next;
             }
         }
 

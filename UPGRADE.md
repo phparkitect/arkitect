@@ -74,6 +74,29 @@ final class UserController
 `HaveAttribute('Deprecated')` was true of this class on 1.x, and is not any more.
 The attribute is also given as a full class name, without wildcards.
 
+### `HaveTrait` also counts inherited traits
+
+A trait used by a parent class, or by another trait, now counts:
+
+```php
+abstract class FeatureTestCase
+{
+    use DatabaseTransactions;
+}
+
+final class CheckoutTest extends FeatureTestCase {}
+```
+
+`HaveTrait` with `DatabaseTransactions` reported `CheckoutTest` on 1.x, and does
+not any more. To look only at what the class itself declares, pass
+`Depth::Direct`:
+
+```php
+new Constraint\HaveTrait('Illuminate\Foundation\Testing\DatabaseTransactions', Constraint\Depth::Direct)
+```
+
+The trait is also given as a full class name, without wildcards.
+
 ## 1.3.0
 
 ### `--ignore-baseline-linenumbers` is deprecated

@@ -199,11 +199,12 @@ Several are combined with and.
 Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
 `NotDependOnTheseClasses`, `NotDependOnTheseFunctions`,
 `DependOnlyOnTheseNamespaces`, `ResideInNamespace`, `HaveNameMatching`,
-`HaveAttribute`, `IsA`, `Extend`, `Implement`,
-`IsFinal`, `IsAbstract`, `IsReadonly`. `Extend` and `Implement` take a
-`Depth`: `Transitive` by default, since a class that inherits an interface
-from its parent really does implement it, and `Direct` for a rule about
-the declaration itself. `HaveAttribute`, in both lists, looks only at the
+`HaveAttribute`, `HaveTrait`, `IsA`, `Extend`, `Implement`,
+`IsFinal`, `IsAbstract`, `IsReadonly`. `Extend`, `Implement` and `HaveTrait`
+take a `Depth`: `Transitive` by default, since a class that inherits an
+interface from its parent really does implement it, and `Direct` for a rule
+about the declaration itself. For `HaveTrait`, `Transitive` also counts the
+traits used by other traits. `HaveAttribute`, in both lists, looks only at the
 attributes written on the class: not at those on its members, nor at those
 of its parents.
 
