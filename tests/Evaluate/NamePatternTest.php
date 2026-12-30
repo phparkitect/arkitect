@@ -71,7 +71,7 @@ final class NamePatternTest extends TestCase
 
     public function test_a_question_mark_is_not_a_wildcard(): void
     {
-        $this->expectExceptionMessage("'App\V?\Thing': only letters, digits, _ \\ and the wildcards * and ** are allowed, as in App\*\Domain.");
+        $this->expectExceptionMessage("'App\V?\Thing': names are written with letters, digits, _ \\ and the wildcards * and **, as in App\*\Domain.");
 
         new NamePattern('App\V?\Thing');
     }

@@ -28,7 +28,7 @@ final class WildcardPattern
         $this->value = str_starts_with($name, '\\') ? substr($name, 1) : $name;
 
         if (1 !== preg_match(self::ALLOWED, $this->value)) {
-            throw new \InvalidArgumentException(\sprintf("'%s': only letters, digits, _ \\ and the wildcards * and ** are allowed, as in App\\*\\Domain.", $value));
+            throw new \InvalidArgumentException(\sprintf("'%s': names are written with letters, digits, _ \\ and the wildcards * and **, as in App\\*\\Domain.", $value));
         }
 
         $segments = explode('\\', $this->value);

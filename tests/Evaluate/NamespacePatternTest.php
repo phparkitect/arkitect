@@ -55,7 +55,7 @@ final class NamespacePatternTest extends TestCase
 
     public function test_the_separator_alone_is_not_a_namespace(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage("'\\': names are written with ");
 
         new NamespacePattern('\\');
     }

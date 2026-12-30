@@ -30,7 +30,7 @@ enum TargetPhpVersion: string
     /**
      * What the interpreter running arkitect happens to be. A PHP newer than
      * any case here fails rather than guessing, and says what to do about
-     * it — the user never typed this version, so "invalid" would be a lie.
+     * it — the user never typed this version, so there is no text of theirs to quote.
      */
     public static function current(): self
     {

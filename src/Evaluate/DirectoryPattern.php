@@ -36,7 +36,7 @@ final class DirectoryPattern
         $this->value = trim($value, '/');
 
         if (1 !== preg_match(self::ALLOWED, $this->value)) {
-            throw new \InvalidArgumentException(\sprintf("'%s': only letters, digits, _ . - / and the wildcards * and ** are allowed, as in src/*/Domain.", $value));
+            throw new \InvalidArgumentException(\sprintf("'%s': directories are written with letters, digits, _ . - / and the wildcards * and **, as in src/*/Domain.", $value));
         }
 
         $segments = explode('/', $this->value);

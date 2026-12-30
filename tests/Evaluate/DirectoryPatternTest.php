@@ -74,7 +74,7 @@ final class DirectoryPatternTest extends TestCase
 
     public function test_a_regex_is_rejected(): void
     {
-        $this->expectExceptionMessage("'src/(Domain|Infra)': only letters, digits, _ . - / and the wildcards * and ** are allowed, as in src/*/Domain.");
+        $this->expectExceptionMessage("'src/(Domain|Infra)': directories are written with letters, digits, _ . - / and the wildcards * and **, as in src/*/Domain.");
 
         new DirectoryPattern('src/(Domain|Infra)');
     }
@@ -95,7 +95,7 @@ final class DirectoryPatternTest extends TestCase
 
     public function test_an_empty_pattern_is_rejected(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage("'/': directories are written with ");
 
         new DirectoryPattern('/');
     }
