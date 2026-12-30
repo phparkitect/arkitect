@@ -247,7 +247,9 @@ final class TextReportTest extends TestCase
             "    src/Invoice.php:4  App\\Invoice\n".
             "\n".
             "    lib/Order.php:5  App\\Order\n".
-            '    src/Order.php:3  App\\Order',
+            "    src/Order.php:3  App\\Order\n".
+            "\n".
+            'Use withDependencies() to exclude a copy that comes from a dependency, or withoutScanning() to exclude a directory that should not be analysed.',
             $report
         );
     }
