@@ -350,7 +350,7 @@ and not a constructor dependency, because the config builds constraints
 before anything has been parsed.
 
 Why they are two types, even where a selector and a constraint share a name, is
-in [`adr/selectors-and-constraints.md`](adr/selectors-and-constraints.md).
+in [`adr/selectors-and-constraints-are-separate-types.md`](adr/selectors-and-constraints-are-separate-types.md).
 
 #### Three outcomes, not two
 
@@ -358,7 +358,7 @@ A violation claims the code breaks a rule. Two other things are not that,
 and each has its own channel:
 
 - **Unresolved** — the tool could not decide, because an ancestor was never
-  parsed: see [`adr/undecidable-classes.md`](adr/undecidable-classes.md). A
+  parsed: see [`adr/undecidable-classes-are-not-violations.md`](adr/undecidable-classes-are-not-violations.md). A
   file that could not be parsed is the opposite case and stops the run before
   any rule is checked — a rule over a partial parse can pass for the wrong
   reason, and a baseline generated or pruned from one records a project that
@@ -400,7 +400,7 @@ facts are the whole explanation of why the rule protects nothing.
 #### Patterns
 
 Namespaces, names and directories share one grammar, in
-[`adr/wildcards.md`](adr/wildcards.md).
+[`adr/star-never-crosses-a-separator.md`](adr/star-never-crosses-a-separator.md).
 
 `DirectoryPattern` takes that grammar with `/` as the separator, in a
 class of its own because only the grammar is shared. A path is not a
@@ -428,7 +428,7 @@ namespace holds a `NamespacePattern`, so its argument is always read as one:
 
 Why the two are spelled differently, a namespace with a separator at the end
 and a name without, is in
-[`adr/namespace-separator.md`](adr/namespace-separator.md).
+[`adr/namespaces-end-with-a-separator.md`](adr/namespaces-end-with-a-separator.md).
 
 `NotDependOnTheseClasses` is the rule for what a namespace rule can no longer
 express, forbidding particular classes. Our own config uses it to keep
@@ -521,7 +521,7 @@ Explicitly **not** part of this rewrite: `Not`/`And`/`Or` composable
 decorators replacing the `Not*`/`IsNot*` twin classes
 (`#516`/`#394`/`#395`/`#387`). A returning `evaluate()` makes them
 technically possible, which is not on its own a reason. Why a negated check
-is a class is in [`adr/negated-checks.md`](adr/negated-checks.md).
+is a class is in [`adr/negated-checks-are-classes.md`](adr/negated-checks-are-classes.md).
 
 Note that `DependOnlyOnTheseNamespaces` and `NotDependOnTheseNamespaces`
 are *not* negations of each other — one lists what is permitted and forbids

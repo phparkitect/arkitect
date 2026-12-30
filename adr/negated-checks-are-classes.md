@@ -1,4 +1,4 @@
-# Negated checks
+# Negated checks are classes
 
 ## Context
 

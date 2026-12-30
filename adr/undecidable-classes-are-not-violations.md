@@ -1,4 +1,4 @@
-# Undecidable classes
+# Undecidable classes are not violations
 
 ## Context
 

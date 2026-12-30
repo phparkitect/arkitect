@@ -1,4 +1,4 @@
-# Wildcards
+# `*` never crosses a separator
 
 ## Context
 

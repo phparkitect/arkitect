@@ -1,4 +1,4 @@
-# Selectors and constraints
+# Selectors and constraints are separate types
 
 ## Context
 

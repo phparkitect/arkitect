@@ -1,4 +1,4 @@
-# Namespace separator
+# Namespaces end with a separator
 
 ## Context
 
