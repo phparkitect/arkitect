@@ -32,9 +32,12 @@ final class MatchOneOfTheseNamesTest extends TestCase
         self::assertCount(1, $this->violations(['*Controller', '*Action'], 'App\ControllerSupport\Order'));
     }
 
-    public function test_an_empty_list_matches_no_name(): void
+    public function test_an_empty_list_is_rejected(): void
     {
-        self::assertCount(1, $this->violations([], 'App\Http\UserController'));
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage("MatchOneOfTheseNames([]): give at least one pattern, as in ['*Controller', '*Action'].");
+
+        new MatchOneOfTheseNames([]);
     }
 
     public function test_the_order_of_the_patterns_does_not_change_the_identity_of_a_violation(): void

@@ -18,6 +18,10 @@ final class MatchOneOfTheseNames implements Constraint
     /** @param list<string> $patterns */
     public function __construct(array $patterns)
     {
+        if ([] === $patterns) {
+            throw new \InvalidArgumentException("MatchOneOfTheseNames([]): give at least one pattern, as in ['*Controller', '*Action'].");
+        }
+
         $this->patterns = new NamePatterns(...$patterns);
     }
 
