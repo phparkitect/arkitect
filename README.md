@@ -48,6 +48,8 @@ PHPArkitect reports every violation with the class name, the broken rule, and th
 | `andThat()` | Narrows the selector with additional conditions (all must match). |
 | `runOnlyThis()` | Runs only this rule during `check`; useful for debugging. |
 
+For a layered Domain → Application → Infrastructure setup, see the [Clean Architecture guide](docs/clean-architecture.md).
+
 A minimal config file:
 
 ```php
