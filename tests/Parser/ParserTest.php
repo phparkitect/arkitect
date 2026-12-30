@@ -31,6 +31,32 @@ final class ParserTest extends TestCase
         self::assertSame('test.php', $class->filePath);
     }
 
+    /** @dataProvider declarations_below_an_attribute */
+    public function test_the_declaration_line_is_not_the_one_of_an_attribute_above_it(string $declaration): void
+    {
+        $class = $this->onlyClassOf(<<<PHP
+            <?php
+            namespace App;
+
+            #[First]
+            #[
+                Second
+            ]
+            $declaration {}
+            PHP);
+
+        self::assertSame(8, $class->line);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function declarations_below_an_attribute(): iterable
+    {
+        yield 'class' => ['final class Foo'];
+        yield 'interface' => ['interface Foo'];
+        yield 'trait' => ['trait Foo'];
+        yield 'enum' => ['enum Foo'];
+    }
+
     public function test_class_implementing_interface_is_a_dependency(): void
     {
         $class = $this->onlyClassOf(<<<'PHP'
@@ -444,6 +470,22 @@ final class ParserTest extends TestCase
 
         self::assertSame(['App\Infra\AsCommand'], $this->names($class->attributes));
         self::assertSame(['App\Infra\AsCommand'], $this->dependencyNames($class));
+    }
+
+    public function test_a_class_named_in_an_attributes_arguments_is_a_dependency_and_not_an_attribute(): void
+    {
+        $class = $this->onlyClassOf(<<<'PHP'
+            <?php
+            namespace App;
+
+            #[Handles(Order::class, new Options())]
+            class Repo
+            {
+            }
+            PHP);
+
+        self::assertSame(['App\Handles'], $this->names($class->attributes));
+        self::assertSame(['App\Handles', 'App\Order', 'App\Options'], $this->dependencyNames($class));
     }
 
     public function test_docblock_raw_text_is_captured_without_type_resolution(): void

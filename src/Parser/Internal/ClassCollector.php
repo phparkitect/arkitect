@@ -70,12 +70,11 @@ final class ClassCollector
             if (null !== $declaration) {
                 $docComment = $node->getDocComment();
                 $ownDocBlock = null !== $docComment ? [$docComment->getText()] : [];
-                $ownAttributes = $this->collectTypeReferences($declaration->attrGroups);
                 $traits = $this->collectTraits($declaration->stmts);
 
                 $classes[] = new ParsedClass(
                     fqcn: $declaration->fqcn,
-                    line: $node->getStartLine(),
+                    line: $declaration->line,
                     filePath: $filePath,
                     kind: $declaration->kind,
                     extends: new TypeReferences(...$declaration->extends),
@@ -86,13 +85,13 @@ final class ClassCollector
                             ...$declaration->extends,
                             ...$declaration->implements,
                             ...$traits,
-                            ...$ownAttributes,
+                            ...$this->collectTypeReferences($declaration->attrGroups),
                             ...$this->collectTypeReferences($declaration->stmts),
                             ...$this->collectDocBlockReferences($declaration->stmts, $imports),
                         ]),
                         ...$this->collectFunctionCalls($declaration->stmts),
                     ),
-                    attributes: new TypeReferences(...$ownAttributes),
+                    attributes: new TypeReferences(...$this->attributesIn($declaration->attrGroups)),
                     docBlocks: array_merge($ownDocBlock, $this->collectDocBlocks($declaration->stmts)),
                     isFinal: $declaration->isFinal,
                     isReadonly: $declaration->isReadonly,
@@ -117,9 +116,17 @@ final class ClassCollector
      */
     private function declarationOf(Node $node): ?Declaration
     {
-        if ($node instanceof Node\Stmt\Class_ && !$node->isAnonymous() && null !== $node->namespacedName) {
+        if (!$node instanceof Node\Stmt\ClassLike || null === $node->name || null === $node->namespacedName) {
+            return null;
+        }
+
+        $fqcn = $node->namespacedName->toCodeString();
+        $line = $node->name->getStartLine();
+
+        if ($node instanceof Node\Stmt\Class_) {
             return new Declaration(
-                fqcn: $node->namespacedName->toCodeString(),
+                fqcn: $fqcn,
+                line: $line,
                 stmts: $node->stmts,
                 // attribute groups on the declaration itself (`#[X] class Foo`) are a
                 // property of $node, not part of $node->stmts — same reason $node's own
@@ -134,9 +141,10 @@ final class ClassCollector
             );
         }
 
-        if ($node instanceof Node\Stmt\Interface_ && null !== $node->namespacedName) {
+        if ($node instanceof Node\Stmt\Interface_) {
             return new Declaration(
-                fqcn: $node->namespacedName->toCodeString(),
+                fqcn: $fqcn,
+                line: $line,
                 stmts: $node->stmts,
                 attrGroups: $node->attrGroups,
                 kind: ClassKind::Interface,
@@ -144,18 +152,20 @@ final class ClassCollector
             );
         }
 
-        if ($node instanceof Node\Stmt\Trait_ && null !== $node->namespacedName) {
+        if ($node instanceof Node\Stmt\Trait_) {
             return new Declaration(
-                fqcn: $node->namespacedName->toCodeString(),
+                fqcn: $fqcn,
+                line: $line,
                 stmts: $node->stmts,
                 attrGroups: $node->attrGroups,
                 kind: ClassKind::Trait,
             );
         }
 
-        if ($node instanceof Node\Stmt\Enum_ && null !== $node->namespacedName) {
+        if ($node instanceof Node\Stmt\Enum_) {
             return new Declaration(
-                fqcn: $node->namespacedName->toCodeString(),
+                fqcn: $fqcn,
+                line: $line,
                 stmts: $node->stmts,
                 attrGroups: $node->attrGroups,
                 kind: ClassKind::Enum,
@@ -181,6 +191,27 @@ final class ClassCollector
             static fn (Node\Name $name) => new TypeReference($name->toString(), $name->getStartLine()),
             $names
         );
+    }
+
+    /**
+     * The attributes alone: a class named in the arguments of one is only a
+     * dependency.
+     *
+     * @param list<Node\AttributeGroup> $attrGroups
+     *
+     * @return list<TypeReference>
+     */
+    private function attributesIn(array $attrGroups): array
+    {
+        $names = [];
+
+        foreach ($attrGroups as $group) {
+            foreach ($group->attrs as $attribute) {
+                $names[] = $attribute->name;
+            }
+        }
+
+        return $this->namesToReferences($names);
     }
 
     /**

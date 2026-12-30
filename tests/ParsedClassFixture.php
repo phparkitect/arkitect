@@ -18,6 +18,7 @@ final class ParsedClassFixture
      * @param list<string>        $extends
      * @param list<string>        $implements
      * @param list<string>        $traits
+     * @param list<string>        $attributes
      * @param array<string, int>  $dependencies name => the line it is referenced on, since
      *                                          dependency violations are asserted per line;
      *                                          a name ending in () is a function
@@ -34,6 +35,7 @@ final class ParsedClassFixture
         ClassKind $kind = ClassKind::RegularClass,
         int $line = 7,
         string $filePath = 'src/Foo.php',
+        array $attributes = [],
     ): ParsedClass {
         return new ParsedClass(
             fqcn: $fqcn,
@@ -52,7 +54,7 @@ final class ParsedClassFixture
                     array_values($dependencies)
                 )
             ),
-            attributes: new TypeReferences(),
+            attributes: self::references($attributes, $line),
             docBlocks: [],
             isFinal: $isFinal,
             isReadonly: $isReadonly,
