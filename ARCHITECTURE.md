@@ -430,16 +430,10 @@ facts are the whole explanation of why the rule protects nothing.
 
 #### Patterns
 
-One grammar, written the way path globs already are: `*` stands for part of
-a single segment and never crosses a separator, and `**`, as a whole
-segment, stands for any number of segments, none included. v1 used the same
-`*` for opposite things — `fnmatch` on namespaces, where it crossed `\`, and
-Symfony's `Glob` on paths, where it stops at `/` — so `App\*\Domain` and
-`src/*/Domain` looked alike and meant different depths. The path meaning is
-the one kept because it can say both: with a `*` that crosses separators,
-"exactly one level down" cannot be written at all.
+Namespaces, names and directories share one grammar, in
+[`adr/wildcards.md`](adr/wildcards.md).
 
-`DirectoryPattern` takes this same grammar with `/` as the separator, in a
+`DirectoryPattern` takes that grammar with `/` as the separator, in a
 class of its own because only the grammar is shared. A path is not a
 name: `.` and `-` are ordinary characters in it, a separator at the end is
 optional where a namespace requires it, and "the thing that
@@ -454,10 +448,6 @@ The class names say directory rather than path on purpose: what the pattern
 spells is a directory, `contains()` asks which directory a file sits in, and
 a pattern naming a file in full is a directory nothing is written inside. A
 name saying "path" invited exactly that reading.
-
-`?` is not a wildcard. Nothing asks for it, and it is rejected rather than
-read literally, so a pattern carried over from a v1 config fails when it is
-built instead of quietly matching nothing.
 
 A name and a namespace are different things, so each has its own pattern.
 `NamePattern` has only `matches()`: the pattern is the name, wildcards
@@ -1014,13 +1004,6 @@ same way by anyone starting over.
   in stage 2, every class descending from `\RuntimeException` — every
   custom exception in every project — answered `Unknown` for every query.
   A rule that treats `Unknown` as a violation then fires on ordinary code.
-- **A pattern must mean one thing.** v1 gave wildcard patterns to `fnmatch`
-  against the whole name and dropped the "anything beneath it" half that
-  wildcard-free patterns get, so `App\*\Domain` silently matched nothing;
-  and its `*` crossed namespace separators while the same `*` in a path did
-  not. Here there is one grammar, the rule chooses between a name and a
-  namespace, and a pattern is validated when constructed rather than
-  halfway through a run.
 - **A leading separator fails in the worst direction.**
   `IsA('\App\Contract')` matched nothing stored, so every class in a
   codebase that satisfied the rule was reported as violating it;

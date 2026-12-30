@@ -12,3 +12,5 @@ does not show why it was made.
   there is no `Not`
 - [Namespace separator](namespace-separator.md): a namespace ends with `\`, a
   class or function name does not
+- [Wildcards](wildcards.md): `*` stays within one segment, `**` stands for any
+  number of them, in namespaces and directories alike
