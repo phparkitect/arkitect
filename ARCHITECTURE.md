@@ -481,8 +481,9 @@ stripped at both ends rather than at the front only, and "the thing that
 contains this one" is a file's directory where for a class it is its
 namespace — which is also why `NamespacePattern::contains()` has a case
 `DirectoryPattern` cannot have, a class and a namespace being allowed to
-share a name while a file and a directory are not. What repeats is the regex
-building, the cheaper half.
+share a name while a file and a directory are not. The regex building is
+repeated in the two, which costs less than a class that takes the separator
+and the allowed characters as arguments.
 
 The class names say directory rather than path on purpose: what the pattern
 spells is a directory, `contains()` asks which directory a file sits in, and
