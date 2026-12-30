@@ -13,4 +13,8 @@ foreach ([__DIR__.'/../../../autoload.php', __DIR__.'/../vendor/autoload.php'] a
     }
 }
 
+// the project and its vendor/ are held in memory together, and a large one
+// does not fit in PHP's default limit
+ini_set('memory_limit', '-1');
+
 exit((new Console())->run($argv));

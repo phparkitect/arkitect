@@ -251,6 +251,21 @@ final class ConsoleTest extends TestCase
         self::assertStringContainsString('run `bin/arkitect --config='.$this->root.'/arch.php prune-baseline`', $out);
     }
 
+    public function test_the_executable_is_not_stopped_by_the_memory_limit_of_php(): void
+    {
+        $this->write('src/Order.php', "<?php\nnamespace App;\nfinal class Order {}\n");
+        $this->write('arch.php', str_replace('return ', "str_repeat('x', 64 * 1024 * 1024);\n\nreturn ", $this->config()));
+
+        exec(\sprintf(
+            '%s -d memory_limit=32M %s --config=%s 2>&1',
+            escapeshellarg(\PHP_BINARY),
+            escapeshellarg(__DIR__.'/../../bin/arkitect'),
+            escapeshellarg($this->root.'/arch.php')
+        ), $output, $code);
+
+        self::assertSame(0, $code, implode("\n", $output));
+    }
+
     /** @return array{int, string, string} */
     private function arkitect(string ...$arguments): array
     {
