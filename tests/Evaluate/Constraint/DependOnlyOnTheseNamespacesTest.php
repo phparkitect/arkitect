@@ -149,4 +149,13 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
 
         self::assertCount(0, (new DependOnlyOnTheseNamespaces([]))->evaluate($class, new ParsedClassGraph())->violations);
     }
+
+    public function test_a_class_sharing_the_name_of_the_own_namespace_is_outside_it(): void
+    {
+        $class = ParsedClassFixture::create('App\Domain\Order', dependencies: ['App\Domain' => 4, 'App\DomainEvents\Placed' => 5]);
+
+        $violations = (new DependOnlyOnTheseNamespaces([]))->evaluate($class, new ParsedClassGraph())->violations;
+
+        self::assertCount(2, $violations);
+    }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Arkitect\Evaluate\Constraint;
 
-use Arkitect\Evaluate\NamespacePattern;
 use Arkitect\Evaluate\NamespacePatterns;
 use Arkitect\Evaluate\Outcome;
 use Arkitect\Evaluate\Violation;
@@ -55,9 +54,7 @@ final class DependOnlyOnTheseNamespaces implements Constraint
 
         // a class can always reach its own namespace without having to
         // name it in every rule that constrains it
-        $ownNamespace = $class->namespaceName();
-
-        if ('' !== $ownNamespace && (new NamespacePattern($ownNamespace.'\\'))->contains($dependency->name)) {
+        if (str_starts_with($dependency->name, $class->namespaceName().'\\')) {
             return true;
         }
 
