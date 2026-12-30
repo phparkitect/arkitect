@@ -500,14 +500,20 @@ aside. `NamespacePattern` has only `contains()`: the name is declared in
 the namespace written, or beneath it. The grammar they share lives in
 `WildcardPattern`, which no rule uses directly. A rule whose name says
 namespace holds a `NamespacePattern`, so its argument is always read as one:
-`ResideInNamespace('App\Domain')` does not select the class `App\Domain`,
-and `DependOnlyOnTheseNamespaces(['App\Clock'])` does not allow the class
-`App\Clock`. It is not an error either: PHP lets a class and a namespace
-share a name, so the string alone cannot say which was meant, and a rule is
-built before anything is parsed.
+`ResideInNamespace('App\Domain\\')` does not select the class `App\Domain`.
 
-It follows that `App\*` contains the classes of `App`'s sub-namespaces and
-not the ones declared in `App` itself; `App` says both.
+**A namespace is written with a separator at the end, a class or function
+name without.** PHP lets a class and a namespace share a name, and a rule is
+built before anything is parsed, so the separator is what says which one is
+meant. Each pattern rejects the other's spelling:
+`DependOnlyOnTheseNamespaces(['App\Clock'])` is an error rather than a rule
+that quietly does not allow the class, and so is
+`NotDependOnTheseClasses(['App\Domain\\'])`. The price is that PHP needs the
+last separator doubled inside quotes, since `\'` would escape the quote.
+Clarity in the config is worth the extra character.
+
+It follows that `App\*\` contains the classes of `App`'s sub-namespaces and
+not the ones declared in `App` itself; `App\` says both.
 
 `NotDependOnTheseClasses` is the rule for what a namespace rule can no
 longer express, forbidding particular classes. Our own config uses it to keep
@@ -528,7 +534,7 @@ namespace, which has no name to forbid.
 
 ```php
 Rule::allClasses()
-    ->that(new Selector\ResideInNamespace('Arkitect\Evaluate\Selector'))
+    ->that(new Selector\ResideInNamespace('Arkitect\Evaluate\Selector\\'))
     ->should(new Constraint\NotDependOnTheseClasses(['Arkitect\Evaluate\Violation*']))
     ->because('a selector decides what a rule is about and never reports anything');
 ```
@@ -548,7 +554,7 @@ accumulate one at a time through `that()` and `andThat()`.
 ```php
 Rule::allClasses()
     ->except('Arkitect\Parser\ClassParser')
-    ->should(new Constraint\NotDependOnTheseNamespaces(['PhpParser']))
+    ->should(new Constraint\NotDependOnTheseNamespaces(['PhpParser\\']))
     ->because('only the parser adapter knows which library reads PHP source');
 ```
 

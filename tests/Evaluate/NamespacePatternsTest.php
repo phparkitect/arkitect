@@ -11,7 +11,7 @@ final class NamespacePatternsTest extends TestCase
 {
     public function test_a_name_declared_in_any_of_the_namespaces_is_contained(): void
     {
-        $patterns = new NamespacePatterns('App\Domain', 'App\Application');
+        $patterns = new NamespacePatterns('App\Domain\\', 'App\Application\\');
 
         self::assertTrue($patterns->contains('App\Domain\Order'));
         self::assertTrue($patterns->contains('App\Application\PlaceOrder'));

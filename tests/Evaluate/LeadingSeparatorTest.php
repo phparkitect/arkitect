@@ -51,20 +51,20 @@ final class LeadingSeparatorTest extends TestCase
 
         self::assertSame(
             Selector\Selection::Yes,
-            (new Selector\ResideInNamespace('\App\Domain'))->matches($class, new ParsedClassGraph())
+            (new Selector\ResideInNamespace('\App\Domain\\'))->matches($class, new ParsedClassGraph())
         );
     }
 
     public function test_a_pattern_written_with_a_leading_separator_still_matches(): void
     {
-        self::assertTrue((new NamespacePattern('\App\Domain'))->contains('App\Domain\Order'));
+        self::assertTrue((new NamespacePattern('\App\Domain\\'))->contains('App\Domain\Order'));
     }
 
     public function test_a_dependency_namespace_written_with_a_leading_separator_still_matches(): void
     {
         $class = ParsedClassFixture::create('App\Domain\Order', dependencies: ['App\Infra\Db' => 4]);
 
-        $violations = (new Constraint\NotDependOnTheseNamespaces(['\App\Infra']))
+        $violations = (new Constraint\NotDependOnTheseNamespaces(['\App\Infra\\']))
             ->evaluate($class, new ParsedClassGraph())
             ->violations;
 

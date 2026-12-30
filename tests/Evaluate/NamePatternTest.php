@@ -83,6 +83,13 @@ final class NamePatternTest extends TestCase
         new NamePattern('App\Foo**');
     }
 
+    public function test_a_namespace_is_rejected(): void
+    {
+        $this->expectExceptionMessage("'App\Domain\\' ends with a separator, so it is a namespace");
+
+        new NamePattern('App\Domain\\');
+    }
+
     public function test_the_rejection_names_the_offending_pattern(): void
     {
         $this->expectExceptionMessage('App\Domain[0-9]');

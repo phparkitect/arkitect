@@ -31,7 +31,7 @@ final class WildcardPattern
             throw new \InvalidArgumentException(\sprintf("'%s' is not a valid pattern: only * and ** are wildcards.", $value));
         }
 
-        $segments = explode('\\', rtrim($value, '\\'));
+        $segments = explode('\\', $value);
 
         foreach ($segments as $segment) {
             if ('**' !== $segment && str_contains($segment, '**')) {

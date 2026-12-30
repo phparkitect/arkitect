@@ -14,14 +14,14 @@ final class NotResideInOneOfTheseNamespacesTest extends TestCase
 {
     public function test_a_class_in_none_of_them_is_selected(): void
     {
-        $selector = new NotResideInOneOfTheseNamespaces(['App\Domain', 'App\Application']);
+        $selector = new NotResideInOneOfTheseNamespaces(['App\Domain\\', 'App\Application\\']);
 
         self::assertSame(Selection::Yes, $this->select($selector, 'App\Infra\Db'));
     }
 
     public function test_a_class_in_any_of_them_is_not_selected(): void
     {
-        $selector = new NotResideInOneOfTheseNamespaces(['App\Domain', 'App\Application']);
+        $selector = new NotResideInOneOfTheseNamespaces(['App\Domain\\', 'App\Application\\']);
 
         self::assertSame(Selection::No, $this->select($selector, 'App\Domain\Order'));
         self::assertSame(Selection::No, $this->select($selector, 'App\Application\PlaceOrder'));
@@ -29,7 +29,7 @@ final class NotResideInOneOfTheseNamespacesTest extends TestCase
 
     public function test_the_namespaces_keep_the_matching_rules_of_a_single_one(): void
     {
-        $selector = new NotResideInOneOfTheseNamespaces(['App\Domain', 'App\**\Http']);
+        $selector = new NotResideInOneOfTheseNamespaces(['App\Domain\\', 'App\**\Http\\']);
 
         self::assertSame(Selection::No, $this->select($selector, 'App\Modules\Billing\Http\Controller'));
         self::assertSame(Selection::Yes, $this->select($selector, 'App\DomainEvents\Placed'));

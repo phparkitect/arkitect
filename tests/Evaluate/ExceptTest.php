@@ -17,7 +17,7 @@ final class ExceptTest extends TestCase
     {
         $result = Rule::allClasses()
             ->except('App\Domain\Order')
-            ->that(new ResideInNamespace('App\Domain'))
+            ->that(new ResideInNamespace('App\Domain\\'))
             ->should(new IsFinal())
             ->because('domain objects are not meant to be extended')
             ->check([
@@ -102,7 +102,7 @@ final class ExceptTest extends TestCase
     {
         $result = Rule::allClasses()
             ->except('App\Infra\Db')
-            ->that(new ResideInNamespace('App\Domain'))
+            ->that(new ResideInNamespace('App\Domain\\'))
             ->should(new IsFinal())
             ->because('domain objects are not meant to be extended')
             ->check([

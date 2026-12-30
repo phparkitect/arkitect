@@ -12,6 +12,10 @@ final class NamePattern
     public function __construct(string $value)
     {
         $this->pattern = new WildcardPattern($value);
+
+        if (str_ends_with($value, '\\')) {
+            throw new \InvalidArgumentException(\sprintf("'%s' ends with a separator, so it is a namespace: the name of a class or function is expected here.", $value));
+        }
     }
 
     public function matches(string $name): bool

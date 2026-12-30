@@ -30,7 +30,7 @@ final class CheckTest extends TestCase
         $result = $this->check(
             ['src/Order.php' => "<?php\nnamespace App\\Domain;\nfinal class Order {}\n"],
             Rule::allClasses()
-                ->that(new Selector\ResideInNamespace('App\Domain'))
+                ->that(new Selector\ResideInNamespace('App\Domain\\'))
                 ->should(new Constraint\IsFinal())
                 ->because('domain objects are not meant to be extended')
         );
@@ -185,7 +185,7 @@ final class CheckTest extends TestCase
     public function test_one_more_use_of_an_accepted_dependency_is_reported(): void
     {
         $rule = Rule::allClasses()
-            ->should(new Constraint\NotDependOnTheseNamespaces(['App\Infra']))
+            ->should(new Constraint\NotDependOnTheseNamespaces(['App\Infra\\']))
             ->because('the domain does not reach into infrastructure');
         $before = ['src/Order.php' => "<?php\nnamespace App;\nuse App\\Infra\\Db;\nclass Order {\n    function load(Db \$db): Db { return \$db; }\n}\n"];
         $after = ['src/Order.php' => "<?php\nnamespace App;\nuse App\\Infra\\Db;\nclass Order {\n    function load(Db \$db): Db { return \$db; }\n    function save(Db \$db): void {}\n}\n"];

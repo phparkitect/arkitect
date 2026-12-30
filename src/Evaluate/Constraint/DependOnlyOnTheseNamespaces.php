@@ -57,7 +57,7 @@ final class DependOnlyOnTheseNamespaces implements Constraint
         // name it in every rule that constrains it
         $ownNamespace = $class->namespaceName();
 
-        if ('' !== $ownNamespace && (new NamespacePattern($ownNamespace))->contains($dependency->name)) {
+        if ('' !== $ownNamespace && (new NamespacePattern($ownNamespace.'\\'))->contains($dependency->name)) {
             return true;
         }
 
