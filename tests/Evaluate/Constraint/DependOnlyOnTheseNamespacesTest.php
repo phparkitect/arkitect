@@ -75,6 +75,27 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
         self::assertCount(1, $violations);
     }
 
+    public function test_what_is_beneath_the_own_namespace_is_not_implicitly_allowed(): void
+    {
+        $class = ParsedClassFixture::create('App\Kernel', dependencies: ['App\Infra\Db' => 4, 'App\Infra\connect()' => 5]);
+
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Domain\\']))->evaluate($class, new ParsedClassGraph())->violations;
+
+        self::assertSame(
+            ['depends on App\Infra\Db', 'depends on App\Infra\connect()'],
+            array_map(static fn ($v) => $v->detail, iterator_to_array($violations))
+        );
+    }
+
+    public function test_listing_the_own_namespace_allows_what_is_beneath_it(): void
+    {
+        $class = ParsedClassFixture::create('App\Kernel', dependencies: ['App\Infra\Db' => 4]);
+
+        $violations = (new DependOnlyOnTheseNamespaces(['App\\']))->evaluate($class, new ParsedClassGraph())->violations;
+
+        self::assertCount(0, $violations);
+    }
+
     /**
      * Otherwise every rule would have to whitelist the entire standard
      * library before it could be used at all.
@@ -124,6 +145,15 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
         $class = ParsedClassFixture::create('Order', dependencies: ['App\Infra\Db' => 4]);
 
         $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, new ParsedClassGraph())->violations;
+
+        self::assertCount(1, $violations);
+    }
+
+    public function test_a_class_in_the_global_namespace_cannot_reach_the_others_there(): void
+    {
+        $class = ParsedClassFixture::create('Order', dependencies: ['Money' => 4]);
+
+        $violations = (new DependOnlyOnTheseNamespaces([]))->evaluate($class, new ParsedClassGraph())->violations;
 
         self::assertCount(1, $violations);
     }

@@ -707,9 +707,9 @@ same way by anyone starting over.
 - **An implicit permission has to be the smallest one.** Up to 1.3.0,
   `DependsOnlyOnTheseNamespaces` skipped a dependency whenever the class sat
   anywhere beneath the dependency's namespace, silently permitting every
-  parent namespace (`#675`). Here parents are reported, but what is beneath
-  the class's own namespace is still permitted without being listed
-  (`#735`).
+  parent namespace (`#675`). Permitting what is beneath the class's own
+  namespace fails the same way: for a class at the root of a project, that is
+  the whole project. Only the exact namespace is free.
 - **`that()` only narrows**, so for a while "everything except
   `Arkitect\Parser`" could not be said and the rule about php-parser listed
   the other namespaces by hand — a list that goes quietly out of date the
