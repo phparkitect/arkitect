@@ -16,3 +16,5 @@ does not show why it was made.
   number of them, in namespaces and directories alike
 - [Selectors and constraints](selectors-and-constraints.md): what a rule is
   about and what it requires are two types, even when they share a name
+- [Undecidable classes](undecidable-classes.md): a class that could not be
+  checked is not a violation, and the run does not pass

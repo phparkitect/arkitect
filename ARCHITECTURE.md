@@ -358,18 +358,12 @@ A violation claims the code breaks a rule. Two other things are not that,
 and each has its own channel:
 
 - **Unresolved** — the tool could not decide, because an ancestor was never
-  parsed. A gap in our input, not a fault in the code. Folding it into
-  violations had a concrete cost: the baseline keys on violations, so a
-  resolution failure could be accepted once and hidden forever, freezing a
-  broken parse scope into the project's accepted state. `isConclusive()` is
-  false whenever anything went unresolved, whatever the violation count.
-  Collected rather than thrown: one undecidable class must not cost the
-  report on the other five hundred. A file that could not be parsed is the
-  opposite case and stops the run before any rule is checked — a rule over
-  a partial parse can pass for the wrong reason, and a baseline generated or
-  pruned from one records a project that is not this one. A class of the
-  project declared in another file too stops it as well, every declaration
-  listed.
+  parsed: see [`adr/undecidable-classes.md`](adr/undecidable-classes.md). A
+  file that could not be parsed is the opposite case and stops the run before
+  any rule is checked — a rule over a partial parse can pass for the wrong
+  reason, and a baseline generated or pruned from one records a project that
+  is not this one. A class of the project declared in another file too stops
+  it as well, every declaration listed.
 - **Not applicable** — the requirement is impossible for this class.
   `IsFinal` on an interface asks for an edit the compiler refuses, as it
   does on traits and on abstract classes. An enum passes instead: it is
