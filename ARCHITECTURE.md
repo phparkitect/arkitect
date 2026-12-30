@@ -449,28 +449,11 @@ resolves, one `check()` per rule, collect — taking the parser injected and
 where files come from nor where results go. `isClean()` is on the result,
 because whether a run passed is not presentation.
 
-The PHPUnit integration is not carried over. v1 ships one class for it,
-`PHPUnit\ArchRuleCheckerConstraintAdapter`, and three things are true of it
-at once: the README and every page under `docs/` mention PHPUnit zero
-times, the ergonomic part users would actually write —
-`assertArchRule()`, on an `ArchRuleTestCase` base class — lives under
-`tests/E2E/` and was never published, and the class extends
-`PHPUnit\Framework\Constraint\Constraint` while `phpunit/phpunit` sits in
-`require-dev`, so a shipped type inherits from one the package does not
-depend on. Its own docblock says as much, under a
-`@psalm-suppress UndefinedClass`.
+The PHPUnit integration is not carried over: see
+[`adr/no-phpunit-integration.md`](adr/no-phpunit-integration.md).
 
-So what would be ported is an undocumented surface whose usable half is
-missing and whose base class may not exist at runtime. A rule asserted in a
-test suite is `Rule::check()` against a parsed set, which this codebase does
-in 43 places; the day someone asks for the assertion wrapper, it is a few
-lines over a contract that no longer needs a suppression to compile.
-
-**Migration policy**: 2.0 is a hard break. No compatibility shim for
-third-party expression authors and no soft-deprecation window within 2.0 —
-the contract changes (`Expression` split into `Selector` and `Constraint`,
-`evaluate()`'s signature) are what a shim cannot paper over. v1 keeps being
-maintained in parallel.
+**Migration policy**: 2.0 is a hard break, see
+[`adr/no-compatibility-with-1x.md`](adr/no-compatibility-with-1x.md).
 
 #### Report
 
@@ -621,18 +604,8 @@ holds no decision of its own, and it is the composition root — everything
 concrete is built there. A rule in `phparkitect.php` keeps that honest: nothing
 outside `Arkitect\Cli` may depend on it.
 
-The CLI is not a port. The port on the driving side is the commands' own
-API, and an interface between them and their only caller would be ceremony.
-
-**No console library.** `getopt()` looks like the middle ground and is
-unusable: it stops at the first non-option argument, so
-`arkitect check --config=x` returns no options at all, silently. That
-leaves a dependency or thirty lines, and thirty lines is what three
-commands and two flags need — arkitect keeps a single production
-dependency. Two behaviours come from writing it: one accepted spelling
-rather than four synonyms, and an unknown flag is an error rather than an
-option quietly ignored, since a mistyped `--skpi-baseline` should not run
-something other than what was asked.
+Why the arguments are read by hand is in
+[`adr/no-console-library.md`](adr/no-console-library.md).
 
 Surface: `check` (the default), `generate-baseline`, `prune-baseline`;
 `--config=`, `--format=`, `--skip-baseline`, `--help`.
@@ -675,11 +648,8 @@ anyway, one seam at a time, each for a reason of its own:
 - **`Report`** — how results leave. A machine-readable format is a known
   requirement, which is what makes the interface more than speculation.
 
-What this is *not*: a `Domain/` directory. The tree groups by component
-(`Parser`, `Resolve`, `Evaluate`, `Report`), and layering it as well would
-put two organizing principles in one tree while nesting every name a level
-deeper. The boundary such a directory would document is already *checked*
-by rules in `phparkitect.php`, which a directory cannot do.
+Why there is no `Domain/` directory is in
+[`adr/code-is-grouped-by-component.md`](adr/code-is-grouped-by-component.md).
 
 `Command/` holds `Check`, `GenerateBaseline` and `PruneBaseline`, singular
 like `Constraint/` and `Selector/` beside it.
@@ -749,25 +719,11 @@ trusting that it passes.
 
 ## Non-negotiables
 
-The handful that must survive any reshaping. Everything else above is
-explained where it belongs.
+The handful that must survive any reshaping and has no file of its own in
+`adr/`.
 
-- Parsing makes zero runtime calls, so its output is identical everywhere
-  and can be cached. Asking whether a class or function is internal is the
-  one scoped exception and lives outside parsing. Internal means internal to the PHP running
-  arkitect, extensions included: that is the definition, not a defect.
-- Inheritance resolves over parsed data, never over reflection — except the
-  narrow "is this internal", which parsed data cannot answer at all.
-- "Could not determine" is never a violation, and never silent.
 - Every violation carries `file:line`.
-- Checking nothing and finding nothing must look different.
-- `vendor/` is parsed and not checked.
-- Multi-value constructors take `array` and not a splat **in the classes a
-  user writes in a config** (`#599`) — that is where v1's inconsistency
-  lives, and where a second argument would otherwise be blocked, as
-  `Implement(string $target, Depth $depth)` shows. Internal collections use
-  typed variadics instead, so PHP checks the element type rather than a
-  `list<X>` docblock and a hand-written loop.
+- Checking nothing and finding nothing must look different (`#698`).
 - 2.0 requires PHP `^8.1` to run, independent of `TargetPhpVersion`
   (8.0–8.5), which is what the *analysed* project targets — the same
   distinction PHPStan, Psalm and Rector make.

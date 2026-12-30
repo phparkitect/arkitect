@@ -39,3 +39,10 @@ does not show why it was made.
 
 - [The baseline ignores lines and messages](the-baseline-ignores-lines-and-messages.md)
 - [There is no generic JSON report](there-is-no-generic-json-report.md)
+
+## The project
+
+- [No compatibility with 1.x](no-compatibility-with-1x.md)
+- [No PHPUnit integration](no-phpunit-integration.md)
+- [No console library](no-console-library.md)
+- [Code is grouped by component](code-is-grouped-by-component.md)
