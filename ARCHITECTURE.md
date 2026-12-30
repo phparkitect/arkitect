@@ -476,8 +476,8 @@ the one kept because it can say both: with a `*` that crosses separators,
 
 `DirectoryPattern` takes this same grammar with `/` as the separator, in a
 class of its own because only the grammar is shared. A path is not a
-name: `.` and `-` are ordinary characters in it, a leading separator is
-stripped at both ends rather than at the front only, and "the thing that
+name: `.` and `-` are ordinary characters in it, a separator at the end is
+optional where a namespace requires it, and "the thing that
 contains this one" is a file's directory where for a class it is its
 namespace — which is also why `NamespacePattern::contains()` has a case
 `DirectoryPattern` cannot have, a class and a namespace being allowed to
@@ -505,26 +505,24 @@ namespace holds a `NamespacePattern`, so its argument is always read as one:
 **A namespace is written with a separator at the end, a class or function
 name without.** PHP lets a class and a namespace share a name, and a rule is
 built before anything is parsed, so the separator is what says which one is
-meant. Each pattern rejects the other's spelling:
-`DependOnlyOnTheseNamespaces(['App\Clock'])` is an error rather than a rule
-that quietly does not allow the class, and so is
-`NotDependOnTheseClasses(['App\Domain\\'])`. The price is that PHP needs the
-last separator doubled inside quotes, since `\'` would escape the quote.
-Clarity in the config is worth the extra character.
+meant. Each pattern rejects the other's spelling, so
+`DependOnlyOnTheseNamespaces(['App\Clock'])` and
+`NotDependOnTheseClasses(['App\Domain\\'])` are both errors. Inside quotes PHP
+needs the last separator doubled, since `\'` would escape the quote.
 
 It follows that `App\*\` contains the classes of `App`'s sub-namespaces and
 not the ones declared in `App` itself; `App\` says both.
 
-`NotDependOnTheseClasses` is the rule for what a namespace rule can no
-longer express, forbidding particular classes. Our own config uses it to keep
-selectors away from `Violation` and `Violations`: written as a namespace
-rule, that check matches nothing and stays green. Moving the two classes
-into a namespace of their own would have made it expressible too, and is
-the wrong trade: forbidding a dependency on one particular class is an
+`NotDependOnTheseClasses` is the rule for what a namespace rule can no longer
+express, forbidding particular classes. Our own config uses it to keep
+selectors away from `Violation` and `Violations`: a namespace rule rejects
+`Violation*`, and with a separator added it would match nothing. Moving the two
+classes into a namespace of their own would have made it expressible too, and
+is the wrong trade: forbidding a dependency on one particular class is an
 ordinary thing to want, moving a class is an expensive refactoring, and a
-project should not have to reshape its code to fit the tool that checks it.
-It has no selector twin and no `DependOnlyOnTheseClasses`, since nothing
-has asked.
+project should not have to reshape its code to fit the tool that checks it. It
+has no selector twin and no `DependOnlyOnTheseClasses`, since nothing has
+asked.
 
 `NotDependOnTheseFunctions` is the same for functions, and has a use no
 namespace rule can cover at all: `dd()` and `dump()` live in the global

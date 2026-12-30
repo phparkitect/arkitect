@@ -46,10 +46,6 @@ final class NamespacePatternTest extends TestCase
         self::assertTrue((new NamespacePattern('App\*\\'))->contains('App\Http\Kernel'));
     }
 
-    /**
-     * Without the separator the string could as well be a class, and a rule
-     * about namespaces would silently protect nothing.
-     */
     public function test_a_namespace_without_the_trailing_separator_is_rejected(): void
     {
         $this->expectExceptionMessage("write 'App\Clock\\\\'");

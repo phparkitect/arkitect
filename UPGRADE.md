@@ -56,7 +56,8 @@ quotes PHP needs that last separator doubled:
 ```
 
 A namespace without it, or a class name with it, is an error when the config is
-loaded.
+loaded. To forbid particular classes rather than a namespace, use
+`NotDependOnTheseClasses`.
 
 ## 1.3.0
 
