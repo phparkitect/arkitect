@@ -192,16 +192,19 @@ excluding nothing.
 Selectors, in `Evaluate\Selector`: `ResideInNamespace`,
 `NotResideInNamespace`, `ResideInOneOfTheseNamespaces`,
 `NotResideInOneOfTheseNamespaces`, `ResideInDirectory`,
-`NotResideInDirectory`, `HaveNameMatching`, `IsA`, `Extend`,
-`Implement`. Several are combined with and.
+`NotResideInDirectory`, `HaveNameMatching`, `HaveAttribute`, `IsA`,
+`Extend`, `Implement`. Several are combined with and.
 
 Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
 `NotDependOnTheseClasses`, `NotDependOnTheseFunctions`,
-`DependOnlyOnTheseNamespaces`, `ResideInNamespace`, `HaveNameMatching`, `IsA`, `Extend`, `Implement`,
+`DependOnlyOnTheseNamespaces`, `ResideInNamespace`, `HaveNameMatching`,
+`HaveAttribute`, `IsA`, `Extend`, `Implement`,
 `IsFinal`, `IsAbstract`, `IsReadonly`. `Extend` and `Implement` take a
 `Depth`: `Transitive` by default, since a class that inherits an interface
 from its parent really does implement it, and `Direct` for a rule about
-the declaration itself.
+the declaration itself. `HaveAttribute`, in both lists, looks only at the
+attributes written on the class: not at those on its members, nor at those
+of its parents.
 
 Four things to know about the arguments:
 

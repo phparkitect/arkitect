@@ -59,6 +59,21 @@ A namespace without it, or a class name with it, is an error when the config is
 loaded. To forbid particular classes rather than a namespace, use
 `NotDependOnTheseClasses`.
 
+### `HaveAttribute` looks only at the class itself
+
+An attribute on a method, a property or any other member no longer counts:
+
+```php
+final class UserController
+{
+    #[Deprecated]
+    public function show(): void {}
+}
+```
+
+`HaveAttribute('Deprecated')` was true of this class on 1.x, and is not any more.
+The attribute is also given as a full class name, without wildcards.
+
 ## 1.3.0
 
 ### `--ignore-baseline-linenumbers` is deprecated
