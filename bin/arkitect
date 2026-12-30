@@ -5,6 +5,8 @@ declare(strict_types=1);
 
 use Arkitect\Cli\Console;
 
+ini_set('memory_limit', '-1');
+
 foreach ([__DIR__.'/../../../autoload.php', __DIR__.'/../vendor/autoload.php'] as $autoload) {
     if (is_file($autoload)) {
         require $autoload;
