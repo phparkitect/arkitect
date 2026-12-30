@@ -683,8 +683,9 @@ reach a violation reported at `src/Foo.php:-1`.
 `Fqcn` is used by `TypeReference`, by `ParsedClass` (whose `shortName()`
 and `namespaceName()` derive from it), and by every constraint and selector
 taking a target name. `WildcardPattern` normalizes its own string the same way
-without being one, since it carries wildcards, and `NamespacePattern` uses
-`Fqcn` only to find the namespace of the name it is asked about.
+without being one, since it carries wildcards, and drops the separator a
+namespace ends with too. `NamespacePattern` uses `Fqcn` only to find the
+namespace of the name it is asked about.
 
 **Case is part of the spelling**: see
 [`adr/names-are-case-sensitive.md`](adr/names-are-case-sensitive.md). Two lookups ignore

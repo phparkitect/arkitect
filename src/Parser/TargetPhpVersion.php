@@ -24,13 +24,13 @@ enum TargetPhpVersion: string
      */
     public static function create(string $version): self
     {
-        return self::tryFrom($version) ?? throw new \InvalidArgumentException(\sprintf("Invalid target PHP version '%s', expected one of: %s", $version, implode(', ', array_column(self::cases(), 'value'))));
+        return self::tryFrom($version) ?? throw new \InvalidArgumentException(\sprintf("'%s': the target PHP version must be one of %s.", $version, implode(', ', array_column(self::cases(), 'value'))));
     }
 
     /**
      * What the interpreter running arkitect happens to be. A PHP newer than
      * any case here fails rather than guessing, and says what to do about
-     * it — the user never typed this version, so "invalid" would be a lie.
+     * it — the user never typed this version, so there is no text of theirs to quote.
      */
     public static function current(): self
     {

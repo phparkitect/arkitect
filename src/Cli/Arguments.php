@@ -60,7 +60,7 @@ final class Arguments
             $value = $parts[1] ?? null;
 
             if (!\array_key_exists($name, self::OPTIONS)) {
-                throw new \InvalidArgumentException(\sprintf('Unknown option "--%s".', $name));
+                throw new \InvalidArgumentException(\sprintf('"%s": the options are %s.', $argument, implode(', ', self::spelledOptions())));
             }
 
             if (self::OPTIONS[$name] && (null === $value || '' === $value)) {
@@ -91,5 +91,15 @@ final class Arguments
         $value = $this->options[$option] ?? $default;
 
         return true === $value ? $default : $value;
+    }
+
+    /** @return list<string> */
+    private static function spelledOptions(): array
+    {
+        return array_map(
+            static fn (string $name, bool $takesValue) => $takesValue ? "--$name=…" : "--$name",
+            array_keys(self::OPTIONS),
+            self::OPTIONS,
+        );
     }
 }

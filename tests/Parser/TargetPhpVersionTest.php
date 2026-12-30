@@ -21,7 +21,7 @@ final class TargetPhpVersionTest extends TestCase
     public function test_an_unsupported_version_says_what_is_supported(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage("Invalid target PHP version '7.4', expected one of: 8.0, 8.1");
+        $this->expectExceptionMessage("'7.4': the target PHP version must be one of 8.0, 8.1, ");
 
         TargetPhpVersion::create('7.4');
     }

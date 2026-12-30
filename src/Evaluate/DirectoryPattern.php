@@ -33,24 +33,23 @@ final class DirectoryPattern
         // paths from the parser are relative to the root and carry no
         // separator at either end, so the same holds for what they are
         // matched against: '/src/' and 'src' have to be one pattern
-        $value = trim($value, '/');
-        $this->value = $value;
+        $this->value = trim($value, '/');
 
-        if (1 !== preg_match(self::ALLOWED, $value)) {
-            throw new \InvalidArgumentException(\sprintf("'%s' is not a valid directory pattern: only * and ** are wildcards.", $value));
+        if (1 !== preg_match(self::ALLOWED, $this->value)) {
+            throw new \InvalidArgumentException(\sprintf("'%s': directories are written with letters, digits, _ . - / and the wildcards * and **, as in src/*/Domain.", $value));
         }
 
-        $segments = explode('/', $value);
+        $segments = explode('/', $this->value);
 
         foreach ($segments as $segment) {
             if ('**' !== $segment && str_contains($segment, '**')) {
-                throw new \InvalidArgumentException(\sprintf("'%s' is not a valid directory pattern: ** stands for whole segments, as in src/**/Domain.", $value));
+                throw new \InvalidArgumentException(\sprintf("'%s': ** stands for whole segments, as in src/**/Domain.", $value));
             }
 
             // a relative step can never occur in a root-relative path, so a
             // pattern carrying one would match nothing without saying why
             if ('.' === $segment || '..' === $segment) {
-                throw new \InvalidArgumentException(\sprintf("'%s' is not a valid directory pattern: it is matched against paths relative to the project root, which contain no '%s' step.", $value, $segment));
+                throw new \InvalidArgumentException(\sprintf("'%s': directories are written from the project root, without . or .. steps, as in src/Domain.", $value));
             }
         }
 

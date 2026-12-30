@@ -17,7 +17,7 @@ final class NamespacePattern
 
     public function __construct(string $value)
     {
-        $this->pattern = new WildcardPattern(rtrim($value, '\\'));
+        $this->pattern = new WildcardPattern($value);
 
         // PHP lets a class and a namespace share a name: the separator is
         // the only thing in the string that says which one is meant
