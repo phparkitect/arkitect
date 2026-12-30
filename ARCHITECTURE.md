@@ -467,16 +467,9 @@ the namespace written, or beneath it. The grammar they share lives in
 namespace holds a `NamespacePattern`, so its argument is always read as one:
 `ResideInNamespace('App\Domain\\')` does not select the class `App\Domain`.
 
-**A namespace is written with a separator at the end, a class or function
-name without.** PHP lets a class and a namespace share a name, and a rule is
-built before anything is parsed, so the separator is what says which one is
-meant. Each pattern rejects the other's spelling, so
-`DependOnlyOnTheseNamespaces(['App\Clock'])` and
-`NotDependOnTheseClasses(['App\Domain\\'])` are both errors. Inside quotes PHP
-needs the last separator doubled, since `\'` would escape the quote.
-
-It follows that `App\*\` contains the classes of `App`'s sub-namespaces and
-not the ones declared in `App` itself; `App\` says both.
+Why the two are spelled differently, a namespace with a separator at the end
+and a name without, is in
+[`adr/namespace-separator.md`](adr/namespace-separator.md).
 
 `NotDependOnTheseClasses` is the rule for what a namespace rule can no longer
 express, forbidding particular classes. Our own config uses it to keep

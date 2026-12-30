@@ -10,3 +10,5 @@ does not show why it was made.
 
 - [Negated checks](negated-checks.md): a negated check is a class of its own,
   there is no `Not`
+- [Namespace separator](namespace-separator.md): a namespace ends with `\`, a
+  class or function name does not
