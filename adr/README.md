@@ -29,3 +29,8 @@ does not show why it was made.
 - [Inheritance checks are transitive by default](inheritance-checks-are-transitive-by-default.md)
 - [Undecidable classes are not violations](undecidable-classes-are-not-violations.md)
 - [Impossible requirements are not violations](impossible-requirements-are-not-violations.md)
+
+## Config
+
+- [The config says what to check](the-config-says-what-to-check.md)
+- [Configs pass lists as arrays](configs-pass-lists-as-arrays.md)

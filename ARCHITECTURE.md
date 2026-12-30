@@ -396,9 +396,9 @@ return Config::create(__DIR__)
 ```
 
 The root is a constructor argument and everything optional is fluent, which
-makes a config file show at a glance what has to be given. It is never
-inferred from the working directory or from where the config file sits: a
-run has to mean the same thing wherever it was started from.
+makes a config file show at a glance what has to be given. What goes in the
+config and what on the command line is in
+[`adr/the-config-says-what-to-check.md`](adr/the-config-says-what-to-check.md).
 
 `Config` is immutable, with private fields and a private constructor: each
 `with*` builds a new one, and what it carries over is named rather than
@@ -418,12 +418,7 @@ nothing at all.
 `TargetPhpVersion` is a backed enum — it always was one in disguise, a
 const array of valid values and a constructor checking membership. Unset,
 it defaults to the interpreter running arkitect; a PHP newer than any case
-fails with a message saying to pin the version rather than guessing. The
-honest trade-off of the default: the same `phparkitect.php` parses
-differently depending on which PHP runs it, which is exactly the case
-`#650` says to pin explicitly. `#650` also moves `target-php-version` and
-the baseline path out of CLI flags into the config, leaving the CLI only
-what says how to run: `--config`, `--format` and `--skip-baseline`.
+fails with a message saying to pin the version rather than guessing.
 
 **Parse scope and check scope are not the same scope**: see
 [`adr/dependencies-are-parsed-but-not-checked.md`](adr/dependencies-are-parsed-but-not-checked.md). Against
@@ -453,13 +448,6 @@ resolves, one `check()` per rule, collect — taking the parser injected and
 `Config` as its argument, and returning a `CheckResult`. It knows neither
 where files come from nor where results go. `isClean()` is on the result,
 because whether a run passed is not presentation.
-
-The closure-config form is removed rather than kept as an alternative:
-accepting both means every tutorial shows a different shape (*one way to do
-each thing*), and it removes the footgun where a `phparkitect.php` builds
-`$rules` and forgets `$config->add()` — a silent green today. The
-`Architecture`/`RuleBuilders` DSL is dropped too, which was already the
-deprecation direction pre-2.0.
 
 The PHPUnit integration is not carried over. v1 ships one class for it,
 `PHPUnit\ArchRuleCheckerConstraintAdapter`, and three things are true of it
@@ -694,19 +682,6 @@ and its constructor arguments as strings, so running it meant knowing the
 inside of the tool; and what it printed — the classes a constraint does not
 flag — is what a selector answers in 2.0. It waits for someone to ask for
 it, and for a shape that is not that one.
-
-Two of v1's ways to point at a baseline are gone, and together: `check
---use-baseline=PATH`, and the optional path after `generate-baseline` and
-`prune-baseline`. v1 needs them as a pair — the argument writes a baseline
-somewhere unusual and the option is how a later `check` finds it again.
-Keep only the argument and it writes a file nothing will read; keep only the
-option and there is no way to make the file. So either both come over or
-neither does, and neither is the answer: between a path in the config and
-the conventional name, every project already has one spelling, and a third
-and fourth would be two more ways to say the same thing in a tool whose
-stated aim is one way to do each thing. Someone whose baseline lives
-somewhere unusual writes it in the config, which is the file that says what
-the run is about.
 
 Loading `phparkitect.php` is `require` of a user file that returns a
 `Config` — arbitrary code execution, and inherently "how the user talks to
