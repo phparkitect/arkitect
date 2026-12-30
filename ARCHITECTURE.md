@@ -523,10 +523,6 @@ decorators replacing the `Not*`/`IsNot*` twin classes
 technically possible, which is not on its own a reason. Why a negated check
 is a class is in [`adr/negated-checks-are-classes.md`](adr/negated-checks-are-classes.md).
 
-Note that `DependOnlyOnTheseNamespaces` and `NotDependOnTheseNamespaces`
-are *not* negations of each other — one lists what is permitted and forbids
-the rest, the other lists what is forbidden and says nothing about the rest.
-
 ### 4. Config, Check and Report
 
 ```php
