@@ -3,8 +3,9 @@
 A working record for the `v2-poc1` branch, written so the branch could be
 rebuilt from nothing: the decisions, the reasons that are not recoverable
 from the code, and the traps that cost time to find. Not a spec, and not a
-history — when this branch merges its content dissolves into `docs/` and
-into issues, and this file does not survive the merge.
+history — its decisions are moving to `adr/`, one file each, and when this
+branch merges the rest dissolves into `docs/` and into issues: this file does
+not survive the merge.
 
 Everything here is present tense and describes what is true now. Where a
 decision reversed an earlier one, only the outcome is recorded; the path is
@@ -427,42 +428,6 @@ classes skipping the interface beside them is nothing anyone can act on;
 this is the one case that type names as worth saying, because the language
 facts are the whole explanation of why the rule protects nothing.
 
-#### Negation is a class, not a decorator
-
-A negated check is a class named for what it does, like
-`Selector\NotResideInNamespace`. There is no `Not` combinator, on either
-side, and there will not be one.
-
-On selectors a decorator would in fact work: a selector answers
-`Yes|No|Unresolved` and produces neither prose nor identity, so negating it
-is swapping two of three. It is rejected there for uniformity, not because
-it is hard — users would otherwise learn two ways to negate depending on
-which half of a rule they are writing.
-
-On constraints it does not work at all. A satisfied constraint produces
-nothing, so a decorator has no message and no `key` to build the violation
-it now has to report; and `DependOnlyOnTheseNamespaces` reports one
-violation per offending dependency, each on its own line, which negates to
-a single violation about the class — a different shape, losing what made it
-useful. Making that work needs a narrower contract with two phrasings per
-constraint, composed keys, and a rule that negating `Unknown` stays
-`Unknown`: a small language for saying "not", in exchange for a word.
-
-**Which negated classes exist is decided one at a time, by someone asking.**
-Full symmetry would negate every check, and each class nobody asked for is
-a name in autocomplete with nothing behind it. Waiting is free because the
-remedy is additive: there is no registry of known checks, so a class added
-in 2.1 breaks no config written for 2.0. The decorator would not have been
-free that way, which is why its half of this is settled now and the
-inventory is not.
-
-One constraint on the name, learned from `NotDependOnTheseNamespaces` and
-`DependOnlyOnTheseNamespaces`, which look like negations of each other and
-are not: a negated class is written only when its name says without
-ambiguity what it reports. When the name cannot, that is the signal the
-capability is missing rather than badly named — a known limitation over an
-ambiguous one.
-
 #### Patterns
 
 One grammar, written the way path globs already are: `*` stands for part of
@@ -603,9 +568,8 @@ class's own declaration line.
 Explicitly **not** part of this rewrite: `Not`/`And`/`Or` composable
 decorators replacing the `Not*`/`IsNot*` twin classes
 (`#516`/`#394`/`#395`/`#387`). A returning `evaluate()` makes them
-technically possible, which is not on its own a reason. Why it is a class
-on both sides, and why which ones exist is decided one at a time, is under
-*Negation is a class, not a decorator* above.
+technically possible, which is not on its own a reason. Why a negated check
+is a class is in [`adr/negated-checks.md`](adr/negated-checks.md).
 
 Note that `DependOnlyOnTheseNamespaces` and `NotDependOnTheseNamespaces`
 are *not* negations of each other — one lists what is permitted and forbids

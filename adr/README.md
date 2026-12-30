@@ -1,0 +1,12 @@
+# Architecture decisions
+
+Each file is a decision in force and the reasons for it. When a decision
+changes, its file is updated in the same pull request that changes the
+behaviour, and what was chosen before joins the rejected alternatives. The
+history is in git.
+
+A decision belongs here when someone could reasonably reopen it and the code
+does not show why it was made.
+
+- [Negated checks](negated-checks.md): a negated check is a class of its own,
+  there is no `Not`
