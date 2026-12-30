@@ -474,16 +474,15 @@ Symfony's `Glob` on paths, where it stops at `/` — so `App\*\Domain` and
 the one kept because it can say both: with a `*` that crosses separators,
 "exactly one level down" cannot be written at all.
 
-`DirectoryPattern` takes this same grammar with `/` as the separator. One
-grammar, two classes, because only the grammar is shared. A path is not a
+`DirectoryPattern` takes this same grammar with `/` as the separator, in a
+class of its own because only the grammar is shared. A path is not a
 name: `.` and `-` are ordinary characters in it, a leading separator is
 stripped at both ends rather than at the front only, and "the thing that
 contains this one" is a file's directory where for a class it is its
 namespace — which is also why `NamespacePattern::contains()` has a case
 `DirectoryPattern` cannot have, a class and a namespace being allowed to
 share a name while a file and a directory are not. What repeats is the regex
-building, the cheaper half; the day a third kind of pattern appears, that is
-when the shared half is worth extracting.
+building, the cheaper half.
 
 The class names say directory rather than path on purpose: what the pattern
 spells is a directory, `contains()` asks which directory a file sits in, and
@@ -494,11 +493,12 @@ name saying "path" invited exactly that reading.
 read literally, so a pattern carried over from a v1 config fails when it is
 built instead of quietly matching nothing.
 
-A pattern answers one of two questions, and the rule decides which.
-`matches()` is about a name: the pattern is the name, wildcards aside.
-`contains()` is about a namespace: the name is declared in the namespace
-written, or beneath it. A rule whose name says namespace only ever asks
-`contains()`, so its argument is always read as a namespace:
+A name and a namespace are different things, so each has its own pattern.
+`NamePattern` has only `matches()`: the pattern is the name, wildcards
+aside. `NamespacePattern` has only `contains()`: the name is declared in
+the namespace written, or beneath it. The grammar they share lives in
+`WildcardPattern`, which no rule uses directly. A rule whose name says
+namespace holds a `NamespacePattern`, so its argument is always read as one:
 `ResideInNamespace('App\Domain')` does not select the class `App\Domain`,
 and `DependOnlyOnTheseNamespaces(['App\Clock'])` does not allow the class
 `App\Clock`. It is not an error either: PHP lets a class and a namespace
@@ -1021,9 +1021,9 @@ reach a violation reported at `src/Foo.php:-1`.
 
 `Fqcn` is used by `TypeReference`, by `ParsedClass` (whose `shortName()`
 and `namespaceName()` derive from it), and by every constraint and selector
-taking a target name. `NamespacePattern` normalizes its own string the same way
-without being one, since it carries wildcards, and uses `Fqcn` only to find
-the namespace of the name it is asked about.
+taking a target name. `WildcardPattern` normalizes its own string the same way
+without being one, since it carries wildcards, and `NamespacePattern` uses
+`Fqcn` only to find the namespace of the name it is asked about.
 
 **Case is part of the spelling.** PHP ignores it in the names of classes,
 functions and namespaces; rules do not: a name in a config is written as it

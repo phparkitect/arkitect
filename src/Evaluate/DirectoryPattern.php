@@ -7,7 +7,7 @@ namespace Arkitect\Evaluate;
 /**
  * A directory, written relative to the project root with `/` and matched
  * against the file paths the parser produces. The wildcards are the ones
- * `NamespacePattern` uses — `*` stands for part of one segment and never
+ * `WildcardPattern` uses — `*` stands for part of one segment and never
  * crosses a separator, `**` written as a whole segment stands for any
  * number of segments, none included — so a rule reads the same whether it
  * talks about namespaces or directories.
@@ -16,7 +16,7 @@ namespace Arkitect\Evaluate;
  * directory a path sits in, so a pattern spelling a file out in full is a
  * directory nothing is ever written inside.
  *
- * Separate from `NamespacePattern` because a path is not a name: it carries
+ * Separate from `WildcardPattern` because a path is not a name: it carries
  * an extension, `.` and `-` are ordinary characters in it, and its
  * separator is `/`.
  */

@@ -17,18 +17,6 @@ final class NamespacePatterns
         ));
     }
 
-    /** Whether the name is the one written in any of the patterns. */
-    public function matches(string $name): bool
-    {
-        foreach ($this->patterns as $pattern) {
-            if ($pattern->matches($name)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /** Whether the name is declared in any of the namespaces, or beneath it. */
     public function contains(string $name): bool
     {

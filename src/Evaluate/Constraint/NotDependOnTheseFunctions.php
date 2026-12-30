@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect\Evaluate\Constraint;
 
-use Arkitect\Evaluate\NamespacePatterns;
+use Arkitect\Evaluate\NamePatterns;
 use Arkitect\Evaluate\Outcome;
 use Arkitect\Evaluate\Violation;
 use Arkitect\Evaluate\Violations;
@@ -18,12 +18,12 @@ use Arkitect\Resolve\ClassGraph;
  */
 final class NotDependOnTheseFunctions implements Constraint
 {
-    private readonly NamespacePatterns $forbidden;
+    private readonly NamePatterns $forbidden;
 
     /** @param list<string> $functions */
     public function __construct(array $functions)
     {
-        $this->forbidden = new NamespacePatterns(...$functions);
+        $this->forbidden = new NamePatterns(...$functions);
     }
 
     public function evaluate(ParsedClass $class, ClassGraph $classGraph): Outcome
