@@ -449,7 +449,7 @@ constraint, composed keys, and a rule that negating `Unknown` stays
 `Unknown`: a small language for saying "not", in exchange for a word.
 
 **Which negated classes exist is decided one at a time, by someone asking.**
-Full symmetry would be 13 more classes today, and every one nobody writes is
+Full symmetry would negate every check, and each class nobody asked for is
 a name in autocomplete with nothing behind it. Waiting is free because the
 remedy is additive: there is no registry of known checks, so a class added
 in 2.1 breaks no config written for 2.0. The decorator would not have been
