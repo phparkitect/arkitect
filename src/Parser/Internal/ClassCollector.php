@@ -87,6 +87,7 @@ final class ClassCollector
                             ...$declaration->implements,
                             ...$traits,
                             ...$ownAttributes,
+                            ...$this->docBlockTypesOf($node, $imports),
                             ...$this->collectTypeReferences($declaration->stmts),
                             ...$this->collectDocBlockReferences($declaration->stmts, $imports),
                         ]),
