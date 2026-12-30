@@ -14,7 +14,7 @@ final class NamePattern
         $this->pattern = new WildcardPattern($value);
 
         if (str_ends_with($value, '\\')) {
-            throw new \InvalidArgumentException(\sprintf("'%s' ends with a separator, so it is a namespace: a class or function is expected here, written without it.", $value));
+            throw new \InvalidArgumentException(\sprintf("'%s' is a namespace: a class or function is expected here.", $value));
         }
     }
 
