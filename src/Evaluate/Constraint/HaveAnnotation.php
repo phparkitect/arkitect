@@ -49,7 +49,7 @@ final class HaveAnnotation implements Constraint
     private function isIn(string $docBlock): bool
     {
         $opening = '^[\h\/*]*';
-        $nameGoesOn = ':?'.self::NAME_CHARACTER.'|\\\\';
+        $nameGoesOn = '[:.]?'.self::NAME_CHARACTER.'|\\\\';
 
         return 1 === preg_match('/'.$opening.preg_quote($this->annotation, '/').'(?!'.$nameGoesOn.')/m', $docBlock);
     }

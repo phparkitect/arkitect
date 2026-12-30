@@ -29,6 +29,7 @@ final class HaveAnnotationTest extends TestCase
         yield 'among others' => ["/**\n * An order.\n *\n * @final\n * @psalm-immutable\n * @api\n */"];
         yield 'followed by text' => ["/**\n * @psalm-immutable because events never change\n */"];
         yield 'followed by punctuation' => ["/**\n * @psalm-immutable: events never change\n */"];
+        yield 'at the end of a sentence' => ["/**\n * @psalm-immutable.\n */"];
         yield 'followed by arguments' => ["/**\n * @psalm-immutable(strict=true)\n */"];
         yield 'with Windows line endings' => ["/**\r\n * @psalm-immutable\r\n */"];
         yield 'without the leading stars' => ["/**\n  @psalm-immutable\n */"];
@@ -50,6 +51,7 @@ final class HaveAnnotationTest extends TestCase
         yield 'no docblock' => [null];
         yield 'a longer name' => ['/** @psalm-immutable-strict */'];
         yield 'a longer name with a colon' => ['/** @psalm-immutable:strict */'];
+        yield 'a longer name with a dot' => ['/** @psalm-immutable.strict */'];
         yield 'a class name' => ['/** @psalm-immutable\Strict */'];
         yield 'a different case' => ['/** @Psalm-Immutable */'];
         yield 'mentioned in the text' => ["/**\n * Not yet @psalm-immutable.\n */"];
