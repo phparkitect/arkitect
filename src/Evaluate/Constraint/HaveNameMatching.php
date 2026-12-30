@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect\Evaluate\Constraint;
 
-use Arkitect\Evaluate\NamespacePattern;
+use Arkitect\Evaluate\NamePattern;
 use Arkitect\Evaluate\Outcome;
 use Arkitect\Evaluate\Violation;
 use Arkitect\Evaluate\Violations;
@@ -13,11 +13,11 @@ use Arkitect\Resolve\ClassGraph;
 
 final class HaveNameMatching implements Constraint
 {
-    private readonly NamespacePattern $pattern;
+    private readonly NamePattern $pattern;
 
     public function __construct(string $pattern)
     {
-        $this->pattern = new NamespacePattern($pattern);
+        $this->pattern = new NamePattern($pattern);
     }
 
     public function evaluate(ParsedClass $class, ClassGraph $classGraph): Outcome

@@ -34,7 +34,7 @@ final class TextReportTest extends TestCase
 
         $report = $this->render($classes, [
             Rule::allClasses()
-                ->that(new Selector\ResideInNamespace('App\Domain'))
+                ->that(new Selector\ResideInNamespace('App\Domain\\'))
                 ->should(new Constraint\IsFinal())
                 ->because('domain objects are not meant to be extended'),
         ]);
@@ -73,7 +73,7 @@ final class TextReportTest extends TestCase
         $class = ParsedClassFixture::create('App\A', dependencies: ['App\Infra\Http' => 10, 'App\Infra\Db' => 7], filePath: 'src/A.php');
 
         $report = $this->render([$class], [
-            Rule::allClasses()->should(new Constraint\NotDependOnTheseNamespaces(['App\Infra']))->because('reasons'),
+            Rule::allClasses()->should(new Constraint\NotDependOnTheseNamespaces(['App\Infra\\']))->because('reasons'),
         ]);
 
         preg_match_all('/src\/\w+\.php:\d+/', $report, $matches);
@@ -143,7 +143,7 @@ final class TextReportTest extends TestCase
     {
         $report = $this->render([ParsedClassFixture::create('App\Order', isFinal: true)], [
             Rule::allClasses()
-                ->that(new Selector\ResideInNamespace('App\Nowhere'))
+                ->that(new Selector\ResideInNamespace('App\Nowhere\\'))
                 ->should(new Constraint\IsFinal())
                 ->because('nothing lives here'),
         ]);

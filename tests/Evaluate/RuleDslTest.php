@@ -17,7 +17,7 @@ final class RuleDslTest extends TestCase
     public function test_a_rule_reads_as_a_sentence(): void
     {
         $rule = Rule::allClasses()
-            ->that(new ResideInNamespace('App\Domain'))
+            ->that(new ResideInNamespace('App\Domain\\'))
             ->should(new IsFinal())
             ->because('domain objects are not meant to be extended');
 
@@ -37,7 +37,7 @@ final class RuleDslTest extends TestCase
     public function test_and_that_narrows_the_selection(): void
     {
         $rule = Rule::allClasses()
-            ->that(new ResideInNamespace('App\Domain'))
+            ->that(new ResideInNamespace('App\Domain\\'))
             ->andThat(new HaveNameMatching('*Order'))
             ->should(new IsFinal())
             ->because('reasons');

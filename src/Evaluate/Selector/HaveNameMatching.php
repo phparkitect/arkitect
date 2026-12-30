@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Arkitect\Evaluate\Selector;
 
-use Arkitect\Evaluate\NamespacePattern;
+use Arkitect\Evaluate\NamePattern;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Resolve\ClassGraph;
 
 final class HaveNameMatching implements Selector
 {
-    private readonly NamespacePattern $pattern;
+    private readonly NamePattern $pattern;
 
     public function __construct(string $pattern)
     {
-        $this->pattern = new NamespacePattern($pattern);
+        $this->pattern = new NamePattern($pattern);
     }
 
     public function matches(ParsedClass $class, ClassGraph $classGraph): Selection

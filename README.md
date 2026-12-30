@@ -102,8 +102,8 @@ use Arkitect\Evaluate\Selector;
 
 return Config::create(__DIR__)->add([
     Rule::allClasses()
-        ->that(new Selector\ResideInNamespace('App\Domain'))
-        ->should(new Constraint\NotDependOnTheseNamespaces(['App\Infra']))
+        ->that(new Selector\ResideInNamespace('App\Domain\\'))
+        ->should(new Constraint\NotDependOnTheseNamespaces(['App\Infra\\']))
         ->because('the domain does not know how it is stored'),
 ]);
 ```
@@ -189,8 +189,9 @@ excluding nothing.
 
 Selectors, in `Evaluate\Selector`: `ResideInNamespace`,
 `NotResideInNamespace`, `ResideInOneOfTheseNamespaces`,
-`ResideInDirectory`, `NotResideInDirectory`, `HaveNameMatching`, `IsA`,
-`Extend`, `Implement`. Several are combined with and.
+`NotResideInOneOfTheseNamespaces`, `ResideInDirectory`,
+`NotResideInDirectory`, `HaveNameMatching`, `IsA`, `Extend`,
+`Implement`. Several are combined with and.
 
 Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
 `NotDependOnTheseClasses`, `NotDependOnTheseFunctions`,
@@ -200,16 +201,20 @@ Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
 from its parent really does implement it, and `Direct` for a rule about
 the declaration itself.
 
-Three things to know about the arguments:
+Four things to know about the arguments:
 
 - Class names are fully qualified and carry no leading separator. A `\` in
   front is normalized away rather than rejected, because it is what people
   write when copying from code.
+- A namespace ends with a separator, a class or function name does not, so a
+  config says which one it means. PHP needs that last separator doubled
+  inside quotes: `'App\Domain\\'`. Either one in the other's place is an
+  error.
 - `*` stands for part of one segment and never crosses a separator; `**`,
   written as a whole segment, stands for any number of segments. Nothing
   else is a wildcard, and an invalid pattern fails when constructed.
 - A namespace pattern selects what is declared beneath it, so the class
-  `App\Domain` is not in the namespace `App\Domain`. A directory pattern
+  `App\Domain` is not in the namespace `App\Domain\`. A directory pattern
   names a directory and never a file.
 
 Multi-value constructors in the classes a config writes take an `array`,

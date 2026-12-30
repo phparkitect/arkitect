@@ -84,7 +84,7 @@ final class GitlabReportTest extends TestCase
     public function test_the_fingerprint_survives_the_line_moving(): void
     {
         $rule = Rule::allClasses()
-            ->should(new Constraint\NotDependOnTheseNamespaces(['App\Infra']))
+            ->should(new Constraint\NotDependOnTheseNamespaces(['App\Infra\\']))
             ->because('reasons');
 
         $before = $this->entries(
@@ -110,7 +110,7 @@ final class GitlabReportTest extends TestCase
     {
         $entries = $this->entries(
             [ParsedClassFixture::create('App\Order', dependencies: ['App\Infra\Db' => 9, 'App\Infra\Http' => 14])],
-            [Rule::allClasses()->should(new Constraint\NotDependOnTheseNamespaces(['App\Infra']))->because('reasons')]
+            [Rule::allClasses()->should(new Constraint\NotDependOnTheseNamespaces(['App\Infra\\']))->because('reasons')]
         );
 
         self::assertCount(2, $entries);

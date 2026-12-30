@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect\Evaluate\Constraint;
 
-use Arkitect\Evaluate\NamespacePattern;
+use Arkitect\Evaluate\NamePatterns;
 use Arkitect\Evaluate\Outcome;
 use Arkitect\Evaluate\Violation;
 use Arkitect\Evaluate\Violations;
@@ -18,13 +18,12 @@ use Arkitect\Resolve\ClassGraph;
  */
 final class NotDependOnTheseClasses implements Constraint
 {
-    /** @var list<NamespacePattern> */
-    private readonly array $forbidden;
+    private readonly NamePatterns $forbidden;
 
     /** @param list<string> $classes */
     public function __construct(array $classes)
     {
-        $this->forbidden = array_map(static fn (string $c) => new NamespacePattern($c), $classes);
+        $this->forbidden = new NamePatterns(...$classes);
     }
 
     public function evaluate(ParsedClass $class, ClassGraph $classGraph): Outcome
@@ -32,7 +31,7 @@ final class NotDependOnTheseClasses implements Constraint
         $violations = [];
 
         foreach ($class->dependencies as $dependency) {
-            if (!$dependency instanceof ClassDependency || !$this->isForbidden($dependency->name)) {
+            if (!$dependency instanceof ClassDependency || !$this->forbidden->matches($dependency->name)) {
                 continue;
             }
 
@@ -45,16 +44,5 @@ final class NotDependOnTheseClasses implements Constraint
         }
 
         return new Outcome(new Violations(...$violations));
-    }
-
-    private function isForbidden(string $dependency): bool
-    {
-        foreach ($this->forbidden as $pattern) {
-            if ($pattern->matches($dependency)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

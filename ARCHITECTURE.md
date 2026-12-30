@@ -449,7 +449,7 @@ constraint, composed keys, and a rule that negating `Unknown` stays
 `Unknown`: a small language for saying "not", in exchange for a word.
 
 **Which negated classes exist is decided one at a time, by someone asking.**
-Full symmetry would be 14 more classes today, and every one nobody writes is
+Full symmetry would negate every check, and each class nobody asked for is
 a name in autocomplete with nothing behind it. Waiting is free because the
 remedy is additive: there is no registry of known checks, so a class added
 in 2.1 breaks no config written for 2.0. The decorator would not have been
@@ -474,16 +474,16 @@ Symfony's `Glob` on paths, where it stops at `/` — so `App\*\Domain` and
 the one kept because it can say both: with a `*` that crosses separators,
 "exactly one level down" cannot be written at all.
 
-`DirectoryPattern` takes this same grammar with `/` as the separator. One
-grammar, two classes, because only the grammar is shared. A path is not a
-name: `.` and `-` are ordinary characters in it, a leading separator is
-stripped at both ends rather than at the front only, and "the thing that
+`DirectoryPattern` takes this same grammar with `/` as the separator, in a
+class of its own because only the grammar is shared. A path is not a
+name: `.` and `-` are ordinary characters in it, a separator at the end is
+optional where a namespace requires it, and "the thing that
 contains this one" is a file's directory where for a class it is its
 namespace — which is also why `NamespacePattern::contains()` has a case
 `DirectoryPattern` cannot have, a class and a namespace being allowed to
-share a name while a file and a directory are not. What repeats is the regex
-building, the cheaper half; the day a third kind of pattern appears, that is
-when the shared half is worth extracting.
+share a name while a file and a directory are not. The regex building is
+repeated in the two, which costs less than a class that takes the separator
+and the allowed characters as arguments.
 
 The class names say directory rather than path on purpose: what the pattern
 spells is a directory, `contains()` asks which directory a file sits in, and
@@ -494,30 +494,35 @@ name saying "path" invited exactly that reading.
 read literally, so a pattern carried over from a v1 config fails when it is
 built instead of quietly matching nothing.
 
-A pattern answers one of two questions, and the rule decides which.
-`matches()` is about a name: the pattern is the name, wildcards aside.
-`contains()` is about a namespace: the name is declared in the namespace
-written, or beneath it. A rule whose name says namespace only ever asks
-`contains()`, so its argument is always read as a namespace:
-`ResideInNamespace('App\Domain')` does not select the class `App\Domain`,
-and `DependOnlyOnTheseNamespaces(['App\Clock'])` does not allow the class
-`App\Clock`. It is not an error either: PHP lets a class and a namespace
-share a name, so the string alone cannot say which was meant, and a rule is
-built before anything is parsed.
+A name and a namespace are different things, so each has its own pattern.
+`NamePattern` has only `matches()`: the pattern is the name, wildcards
+aside. `NamespacePattern` has only `contains()`: the name is declared in
+the namespace written, or beneath it. The grammar they share lives in
+`WildcardPattern`, which no rule uses directly. A rule whose name says
+namespace holds a `NamespacePattern`, so its argument is always read as one:
+`ResideInNamespace('App\Domain\\')` does not select the class `App\Domain`.
 
-It follows that `App\*` contains the classes of `App`'s sub-namespaces and
-not the ones declared in `App` itself; `App` says both.
+**A namespace is written with a separator at the end, a class or function
+name without.** PHP lets a class and a namespace share a name, and a rule is
+built before anything is parsed, so the separator is what says which one is
+meant. Each pattern rejects the other's spelling, so
+`DependOnlyOnTheseNamespaces(['App\Clock'])` and
+`NotDependOnTheseClasses(['App\Domain\\'])` are both errors. Inside quotes PHP
+needs the last separator doubled, since `\'` would escape the quote.
 
-`NotDependOnTheseClasses` is the rule for what a namespace rule can no
-longer express, forbidding particular classes. Our own config uses it to keep
-selectors away from `Violation` and `Violations`: written as a namespace
-rule, that check matches nothing and stays green. Moving the two classes
-into a namespace of their own would have made it expressible too, and is
-the wrong trade: forbidding a dependency on one particular class is an
+It follows that `App\*\` contains the classes of `App`'s sub-namespaces and
+not the ones declared in `App` itself; `App\` says both.
+
+`NotDependOnTheseClasses` is the rule for what a namespace rule can no longer
+express, forbidding particular classes. Our own config uses it to keep
+selectors away from `Violation` and `Violations`: a namespace rule rejects
+`Violation*`, and with a separator added it would match nothing. Moving the two
+classes into a namespace of their own would have made it expressible too, and
+is the wrong trade: forbidding a dependency on one particular class is an
 ordinary thing to want, moving a class is an expensive refactoring, and a
-project should not have to reshape its code to fit the tool that checks it.
-It has no selector twin and no `DependOnlyOnTheseClasses`, since nothing
-has asked.
+project should not have to reshape its code to fit the tool that checks it. It
+has no selector twin and no `DependOnlyOnTheseClasses`, since nothing has
+asked.
 
 `NotDependOnTheseFunctions` is the same for functions, and has a use no
 namespace rule can cover at all: `dd()` and `dump()` live in the global
@@ -527,7 +532,7 @@ namespace, which has no name to forbid.
 
 ```php
 Rule::allClasses()
-    ->that(new Selector\ResideInNamespace('Arkitect\Evaluate\Selector'))
+    ->that(new Selector\ResideInNamespace('Arkitect\Evaluate\Selector\\'))
     ->should(new Constraint\NotDependOnTheseClasses(['Arkitect\Evaluate\Violation*']))
     ->because('a selector decides what a rule is about and never reports anything');
 ```
@@ -547,7 +552,7 @@ accumulate one at a time through `that()` and `andThat()`.
 ```php
 Rule::allClasses()
     ->except('Arkitect\Parser\ClassParser')
-    ->should(new Constraint\NotDependOnTheseNamespaces(['PhpParser']))
+    ->should(new Constraint\NotDependOnTheseNamespaces(['PhpParser\\']))
     ->because('only the parser adapter knows which library reads PHP source');
 ```
 
@@ -1021,9 +1026,9 @@ reach a violation reported at `src/Foo.php:-1`.
 
 `Fqcn` is used by `TypeReference`, by `ParsedClass` (whose `shortName()`
 and `namespaceName()` derive from it), and by every constraint and selector
-taking a target name. `NamespacePattern` normalizes its own string the same way
-without being one, since it carries wildcards, and uses `Fqcn` only to find
-the namespace of the name it is asked about.
+taking a target name. `WildcardPattern` normalizes its own string the same way
+without being one, since it carries wildcards, and `NamespacePattern` uses
+`Fqcn` only to find the namespace of the name it is asked about.
 
 **Case is part of the spelling.** PHP ignores it in the names of classes,
 functions and namespaces; rules do not: a name in a config is written as it

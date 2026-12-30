@@ -13,43 +13,43 @@ return Config::create(__DIR__)
     ->withoutScanning('.claude/worktrees')
     ->add([
         Rule::allClasses()
-            ->that(new Selector\ResideInNamespace('Arkitect\Parser'))
-            ->should(new Constraint\NotDependOnTheseNamespaces(['Arkitect\Resolve', 'Arkitect\Evaluate']))
+            ->that(new Selector\ResideInNamespace('Arkitect\Parser\\'))
+            ->should(new Constraint\NotDependOnTheseNamespaces(['Arkitect\Resolve\\', 'Arkitect\Evaluate\\']))
             ->because('parsing is the first stage and cannot know what comes after it'),
 
         Rule::allClasses()
-            ->that(new Selector\ResideInNamespace('Arkitect\Resolve'))
-            ->should(new Constraint\NotDependOnTheseNamespaces(['Arkitect\Evaluate']))
+            ->that(new Selector\ResideInNamespace('Arkitect\Resolve\\'))
+            ->should(new Constraint\NotDependOnTheseNamespaces(['Arkitect\Evaluate\\']))
             ->because('resolving answers questions about types, not about rules'),
 
         Rule::allClasses()
-            ->that(new Selector\ResideInNamespace('Arkitect\Evaluate'))
-            ->should(new Constraint\NotDependOnTheseNamespaces(['Arkitect\FileSystem']))
+            ->that(new Selector\ResideInNamespace('Arkitect\Evaluate\\'))
+            ->should(new Constraint\NotDependOnTheseNamespaces(['Arkitect\FileSystem\\']))
             ->because('reading files is the parser\'s job, and it is already done by now'),
 
         Rule::allClasses()
             ->that(new Selector\ResideInOneOfTheseNamespaces([
-                'Arkitect\Evaluate',
-                'Arkitect\Command',
-                'Arkitect\Parser',
-                'Arkitect\Resolve',
-                'Arkitect\Report',
+                'Arkitect\Evaluate\\',
+                'Arkitect\Command\\',
+                'Arkitect\Parser\\',
+                'Arkitect\Resolve\\',
+                'Arkitect\Report\\',
             ]))
-            ->should(new Constraint\NotDependOnTheseNamespaces(['Arkitect\Cli']))
+            ->should(new Constraint\NotDependOnTheseNamespaces(['Arkitect\Cli\\']))
             ->because('the terminal drives the application, and nothing drives the terminal'),
 
         Rule::allClasses()
-            ->that(new Selector\ResideInNamespace('Arkitect\Evaluate\Selector'))
+            ->that(new Selector\ResideInNamespace('Arkitect\Evaluate\Selector\\'))
             ->should(new Constraint\NotDependOnTheseClasses(['Arkitect\Evaluate\Violation*']))
             ->because('a selector decides what a rule is about and never reports anything'),
 
         Rule::allClasses()
-            ->that(new Selector\NotResideInNamespace('Arkitect\Parser'))
-            ->should(new Constraint\NotDependOnTheseNamespaces(['PhpParser']))
+            ->that(new Selector\NotResideInNamespace('Arkitect\Parser\\'))
+            ->should(new Constraint\NotDependOnTheseNamespaces(['PhpParser\\']))
             ->because('only the parser adapter knows which library reads PHP source'),
 
         Rule::allClasses()
-            ->that(new Selector\ResideInNamespace('Arkitect\Evaluate'))
-            ->should(new Constraint\NotDependOnTheseNamespaces(['Arkitect\Report']))
+            ->that(new Selector\ResideInNamespace('Arkitect\Evaluate\\'))
+            ->should(new Constraint\NotDependOnTheseNamespaces(['Arkitect\Report\\']))
             ->because('the rules do not know who will print their results'),
     ]);

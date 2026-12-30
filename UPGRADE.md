@@ -39,10 +39,25 @@ To forbid particular functions there is a new constraint:
 
 ```php
 Rule::allClasses()
-    ->that(new Selector\ResideInNamespace('App'))
+    ->that(new Selector\ResideInNamespace('App\\'))
     ->should(new Constraint\NotDependOnTheseFunctions(['dd', 'dump']))
     ->because('debug code must not reach production');
 ```
+
+### Namespaces are written with a separator at the end
+
+PHP lets a class and a namespace share a name, so a rule now says which one it
+means: a namespace ends with `\`, a class or function name does not. Inside
+quotes PHP needs that last separator doubled:
+
+```diff
+- new ResideInOneOfTheseNamespaces('App\Domain', 'App\Application')
++ new Selector\ResideInOneOfTheseNamespaces(['App\Domain\\', 'App\Application\\'])
+```
+
+A namespace without it, or a class name with it, is an error when the config is
+loaded. To forbid particular classes rather than a namespace, use
+`NotDependOnTheseClasses`.
 
 ## 1.3.0
 
