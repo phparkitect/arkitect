@@ -91,31 +91,17 @@ enum. This is language knowledge and needs no runtime call, and the
 alternative is worse — recording `false` makes every "must be final" rule
 report an enum nobody can fix. The same principle governs names, below.
 
-**An attribute belongs to what it is written on.** `$attributes` holds the
-declaration's own; one written on a method is in `$dependencies` like any
-other name and nowhere else. v1 answers both, which is what makes
-`HaveAttribute('Entity')` true of a class whose *method* carries it — nobody
-asked for that: #263 added the rule to say "every class with
-`#[AsController]` has a name ending in `Controller`", when only declarations
-were collected, and #444/#461 widened collection to close a dependency gap, taking the rule
-with it because `addAttribute()` files an attribute under both lists. PHP
-keeps them apart too: `ReflectionClass::getAttributes()` does not return a
-method's, and an attribute on the wrong target is an `Error` the moment
-anyone instantiates it.
+Why `$attributes` holds only the declaration's own is in
+[`adr/attributes-belong-to-what-they-are-written-on.md`](adr/attributes-belong-to-what-they-are-written-on.md).
 
 **Hard constraint: zero runtime calls in this stage.** No `class_exists`,
-no `ReflectionClass`, no `is_a()`. This is what v1's
-`ClassDescriptionBuilder::isPhpCoreClass()` violates — it makes parse
-output depend on which extensions happen to be loaded on the machine
-running it, the "cache that is occasionally wrong" the philosophy rules
-out. That filter lives in `Resolve\InternalClasses` and
-`Resolve\InternalFunctions` instead, outside the cached stage.
+no `ReflectionClass`, no `is_a()`, and the question whether a name is internal
+to PHP lives in `Resolve\InternalClasses` and `Resolve\InternalFunctions`,
+outside the cached stage. Why is in
+[`adr/inheritance-is-read-from-source.md`](adr/inheritance-is-read-from-source.md).
 
-`vendor/` runs through the identical pipeline, no special-casing. This is
-required for inheritance resolution to be correct at all: a project class
-extending a vendor class needs that class's own ancestors. Caching is a
-secondary benefit — vendor does not change between runs, so its hit rate
-is effectively 100% after the first.
+`vendor/` runs through the identical pipeline, no special-casing. It does not
+change between runs, so its cache hit rate is effectively 100% after the first.
 
 **Cache key**: file path + content hash + target-php-version + annotation
 flag + arkitect version. Not mtime: validation cost is negligible even at
@@ -146,25 +132,8 @@ Docblocks carry types PHP does not: `@var`, `@param`, `@return` and
 read, and each name is reported at the line of its own tag rather than at
 the first line of the docblock it sits in.
 
-A name is taken only where the file determines it: fully qualified after a
-leading `\`, or with a first segment the file imports — which is what
-resolves `@Assert\NotBlank` through `use ... as Assert`. A short name with
-no matching import is left alone, and not resolved into the file's own
-namespace the way v1 does it and the way PHP does it for code.
-
-Three reasons, measured on `vendor/` rather than argued. Resolving would add
-8,320 references, of which 6,845 — 83% — name nothing that exists:
-`PhpParser\string`, `PhpParser\int`, `PhpParser\Builder\this`. Getting them
-back out takes the keyword list this rule makes unnecessary, and no list can
-be complete, because `@template` names a type per class (44 in `vendor/`:
-`T`, `TRejected`, `TFixerInputConfig`) that only its author knows. And the
-1,454 real ones cannot change a verdict: a name resolved in the file's own
-namespace lands in the namespace of the class that wrote it, where no
-"depends only on" or "nothing outside" rule can be tripped by it.
-
-The open case is a *multi-segment* short name — `@param Sub\Thing` written
-inside `App\Domain` — which lands below the class's namespace rather than in
-it, and could cross a boundary. Reopen this when a real one shows up.
+Which names are taken is in
+[`adr/docblock-names-need-an-import.md`](adr/docblock-names-need-an-import.md).
 
 There is no keyword list for code either, and never was: only a
 `Node\Name\FullyQualified` becomes a dependency, so `int` and `array` fall
@@ -183,20 +152,13 @@ errors, and 1,198 type references found that the code alone does not state
 glob written where a type goes — and it stays wrong rather than being
 special-cased, until a real case makes that ratio worth code.
 
-v1's `parseCustomAnnotations` switch has no equivalent yet: annotations are
-always read.
-
 #### Function calls
 
-Calling a function is a dependency like any other: `config()` inside
-`App\Domain` ties the domain to a framework without a type to show for it.
-`ParsedClass::$dependencies` therefore holds both kinds, `ClassDependency`
-and `FunctionDependency`, in one collection. A constraint that walks it
-covers functions without its author having to think of them, and the ones
-named after a kind narrow with `instanceof`: forgetting to narrow checks too
-much, where two collections would have made forgetting check too little.
-"Class" in these names means anything `ParsedClass` can be, interfaces,
-traits and enums included.
+Why they are dependencies like any other is in
+[`adr/function-calls-are-dependencies.md`](adr/function-calls-are-dependencies.md).
+`ParsedClass::$dependencies` holds both kinds, `ClassDependency` and
+`FunctionDependency`. "Class" in these names means anything `ParsedClass` can
+be, interfaces, traits and enums included.
 
 A call written without a namespace inside one, and not imported, is the
 function of that namespace if it exists and the global one otherwise. That
@@ -204,20 +166,11 @@ takes every declaration in the project, so `ClassParser` leaves it open and
 `RepositoryParser` settles it once all files are read. A function declared
 where nothing was parsed reads as the global one.
 
-A function internal to PHP is always allowed by `DependOnlyOnTheseNamespaces`,
-as an internal class is. A polyfill is internal or not depending on the PHP
-running arkitect, which is what internal means.
+A polyfill is internal or not depending on the PHP running arkitect, which is
+what internal means.
 
 Measured on `vendor/`, 2,620 classes: 11,161 calls by name, 10,930 of them
-to internal functions, leaving 231 next to 24,971 class dependencies. Not
-collected: calls through a variable (225), which name nothing, callables
-written as strings, and constants.
-
-A function is something a class depends on, never something a rule judges:
-`Rule::allClasses()` selects classes. If `App\Domain\total()` calls
-`config()`, no rule reports it, and a class calling `total()` depends only
-on its own namespace. Closing that takes rules about functions, which
-nothing has asked for.
+to internal functions, leaving 231 next to 24,971 class dependencies.
 
 Property hooks (8.4) needed no special handling — the per-node dispatch and
 generic recursion already do the right thing, confirmed by tests rather than
@@ -233,23 +186,11 @@ In memory, per run, not cached: linking, not parsing — no file I/O, no AST.
 
 `ClassGraph` is the interface: `isA()` and `hasAncestor()`, each answering
 `Membership::Yes|No|Unknown`. `ParsedClassGraph` is the one implementation,
-an index over the parsed set. If an ancestor cannot be found anywhere, the
-graph says so rather than silently resolving to `false` — which is what
-v1's `is_a($fqcn, $allowed, true)` does when the class is not autoloadable.
+an index over the parsed set. Why it is parsed data and not reflection is in
+[`adr/inheritance-is-read-from-source.md`](adr/inheritance-is-read-from-source.md).
 
-This is what replaces the reflection-based approach `#582` proposed:
-`IsA`/`Implement`/`Extend` are graph queries over parsed data, not runtime
-calls (`#169`). Reflection was rejected as *the answer* because it
-reintroduces a runtime dependency and is not reliably cacheable. One narrow
-question survives, because parsed data cannot answer it even in principle:
-
-**Internal classes.** A class compiled into PHP — `RuntimeException`,
-`ArrayObject`, equally `PDO` — has no source file, so it can never be in
-the parsed set however much is parsed. Treating that dead end as unknown
-made every descendant of one unanswerable: `App\MyEx extends
-\RuntimeException` came back `Unknown` for *every* target, which is every
-custom exception in every project. So when a name is missing from the
-parsed set, `ClassGraph` asks `Resolve\InternalClasses`:
+**Internal classes.** When a name is missing from the parsed set, `ClassGraph`
+asks `Resolve\InternalClasses`:
 
 - internal ancestor, user-defined target → **`No`**, definitively. An
   internal class only inherits from other internal ones, since no C
@@ -300,31 +241,12 @@ extend a class nor implement an interface. Conflicts between trait methods
 are invisible here: the graph holds no methods, and no rule asks about
 them.
 
-**A name declared more than once has the parents of every declaration**, so
-the order files are read in changes no answer. It is what dependencies
-already do: a class used inside an `if` counts whatever the condition says.
-Most duplicates in one project are exactly that — a polyfill, or two
-branches of one `if` that extend different classes depending on the PHP or
-the library installed — and reading the source cannot tell which one PHP
-would load. Between two branches of an `if`, PHPStan and Psalm take the
-first declaration and Deptrac the last, and none of them says so.
-
-What it costs: "must implement C" passes when only one declaration does,
-and a selector picks the class. The case where that is wrong is a composer
-project nested in another, whose two versions of a library are not
-alternatives. With `tools/psalm/vendor` installed, 541 names are declared
-more than once here and 5 of them disagree on their parents, 3 of those
-between two versions of `symfony/console`. Keeping the two projects apart
-is the project-structure port's job.
-
-The run stops only when a name is declared in several files and at least one
-belongs to the project: a copied file nobody renamed, or a class that
-`vendor/` declares too. PHP loads one of them, and rules would judge the
-others as well. Duplicates among dependencies are not the reader's to fix,
-and several declarations in one file are deliberate. A project that keeps
-two such files on purpose, stubs or fixtures, names their directory in
-`withDependencies()`, or in `withoutScanning()` when nothing needs to resolve
-through them.
+**A name declared more than once has the parents of every declaration**: see
+[`adr/every-declaration-of-a-name-counts.md`](adr/every-declaration-of-a-name-counts.md). With
+`tools/psalm/vendor` installed, 541 names are declared more than once here and 5
+of them disagree on their parents, 3 of those between two versions of
+`symfony/console`. Keeping the two projects apart is the project-structure
+port's job.
 
 ### 3. Evaluate — two contracts, not one
 
@@ -561,17 +483,9 @@ differently depending on which PHP runs it, which is exactly the case
 the baseline path out of CLI flags into the config, leaving the CLI only
 what says how to run: `--config`, `--format` and `--skip-baseline`.
 
-**Parse scope and check scope are not the same scope.** `vendor/` *must* be
-parsed or inheritance cannot be resolved; it *must not* be checked, or a
-config that forgets a namespace selector reports thousands of violations in
-code its author cannot change. Namespace filtering via `that()` was never
-enough on its own: selectors narrow what a rule is about, they are not a
-substitute for knowing whose code it is.
-
-`Config::$dependencies` is where the line is drawn: the directories holding
-code the project did not write, `vendor` by default. What rules may judge is
-everything parsed minus those; what names resolve against is everything
-parsed. Against this repo the two differ by roughly 2,600 classes.
+**Parse scope and check scope are not the same scope**: see
+[`adr/dependencies-are-parsed-but-not-checked.md`](adr/dependencies-are-parsed-but-not-checked.md). Against
+this repo the two differ by roughly 2,600 classes.
 
 The two views are built side by side in `Check`, not held together by an
 object. There was a `Codebase` for that and it earned nothing: `Rule::check(
@@ -584,45 +498,19 @@ caller. What is declared is a `DirectoryPatterns`, a list of the
 same thing here as it does in a rule. That these directories hold
 dependencies is said by the name `Config` gives them, not by a type.
 
-A pattern is anchored at the root, which makes `vendor` the project's own
-and not a nested one. A monorepo package's vendor, or composer-bin-plugin's,
-is `Config::dependencies('vendor', 'packages/*/vendor')` — the declaration
-replaces the default rather than adding to it, so the list in a config reads
-as the whole answer and can be checked against the tree. The default does
-not find a nested vendor on its own, and three real layouts need the
-declaration: a monorepo's per-package vendor, composer-bin-plugin's
-`vendor-bin/*/vendor`, and a renamed `config.vendor-dir`.
+A pattern is anchored at the root, which makes `vendor` the project's own and
+not a nested one. Three real layouts need `withDependencies()`: a monorepo's
+per-package vendor, composer-bin-plugin's `vendor-bin/*/vendor`, and a renamed
+`config.vendor-dir`.
 
-**What is not read at all** is `Config::withoutScanning()`, kept apart from
-the dependencies because the two mean opposite things for inheritance: a
-dependency is in the graph and not judged, an unscanned file is not in the
-graph, so an ancestor declared there comes back `Unknown`. It exists for
-files whose presence stops the run — a fixture that fails to parse on
-purpose — and that is an intention no project file states, so it is
-declared whatever a manifest could tell us. Nothing is left out by default:
-`build` or `var/cache` are some projects' conventions, and skipping them
-unasked would hide real code in the others.
-
-`RepositoryParser` applies it, before reading a file, so it holds whichever
-`FileRepository` is behind it. The directory is still walked.
+`RepositoryParser` applies `withoutScanning()`, before reading a file, so it
+holds whichever `FileRepository` is behind it. The directory is still walked.
 
 `Command\Check` orchestrates — parse, split what is judged from what
 resolves, one `check()` per rule, collect — taking the parser injected and
 `Config` as its argument, and returning a `CheckResult`. It knows neither
 where files come from nor where results go. `isClean()` is on the result,
 because whether a run passed is not presentation.
-
-No `ClassSet`: its job is split between the root scan,
-`Config::$dependencies`, and per-rule selectors. Filtering is namespace-based
-(`Selector\ResideInOneOfTheseNamespaces`). For the rare case where directory
-and namespace disagree — generated code, monorepo packages, legacy trees —
-the answer is `Selector\ResideInDirectory` and `Selector\NotResideInDirectory`,
-which select on the file's path relative to the root. Together they are the
-one thing v1's `ClassSet` could express that namespace selectors cannot:
-`packages/*/src` is one rule over every package in a monorepo whatever
-namespace each publishes, and `NotResideInDirectory('src/Generated')` is v1's
-`excludePath()` — `that()` only narrows, so a rule about everything but one
-tree cannot be written by naming the rest.
 
 The closure-config form is removed rather than kept as an alternative:
 accepting both means every tutorial shows a different shape (*one way to do
@@ -965,10 +853,6 @@ declared.
 The parts that cost real time to discover, and would be rediscovered the
 same way by anyone starting over.
 
-- **Internal classes make everything unanswerable.** Before the inference
-  in stage 2, every class descending from `\RuntimeException` — every
-  custom exception in every project — answered `Unknown` for every query.
-  A rule that treats `Unknown` as a violation then fires on ordinary code.
 - **A leading separator fails in the worst direction.**
   `IsA('\App\Contract')` matched nothing stored, so every class in a
   codebase that satisfied the rule was reported as violating it;
