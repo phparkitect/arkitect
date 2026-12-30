@@ -1,10 +1,10 @@
 # PHPArkitect 2.0 — architecture PoC
 
 A working record for the `v2-poc1` branch, written so the branch could be
-rebuilt from nothing: the decisions, the reasons that are not recoverable
+rebuilt from nothing: how the pieces fit, the reasons that are not recoverable
 from the code, and the traps that cost time to find. Not a spec, and not a
-history — its decisions are moving to `adr/`, one file each, and when this
-branch merges the rest dissolves into `docs/` and into issues: this file does
+history — the decisions are in [`adr/`](adr/README.md), one file each, and when
+this branch merges the rest dissolves into `docs/` and into issues: this file does
 not survive the merge.
 
 Everything here is present tense and describes what is true now. Where a

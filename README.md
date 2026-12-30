@@ -69,10 +69,10 @@ each case either matching 1.x or asserting where 2.0 diverges and why.
   place to start when you are about to decide something.
 - `adr/` — the decisions in force and why, one file each. Check it before
   re-opening a question.
-- `ARCHITECTURE.md` — the working record of this branch: the decisions not
-  yet moved to `adr/`, the reasons that are not recoverable from the code,
-  and the traps that cost time to find. It dissolves into `adr/`, `docs/`
-  and issues when the branch merges.
+- `ARCHITECTURE.md` — the working record of this branch: how the pieces
+  fit, the reasons that are not recoverable from the code, and the traps
+  that cost time to find. It dissolves into `docs/` and issues when the
+  branch merges.
 - `CLAUDE.md` — the conventions that outlive it: naming, types over
   annotations, how messages are worded.
 

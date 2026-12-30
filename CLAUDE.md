@@ -4,8 +4,8 @@
 
 `v2-poc1` is a full rewrite: everything in `src/` is new, nothing from
 `main` is kept or run alongside. `ARCHITECTURE.md` is the working record of
-the branch — a record, not a spec, and it dissolves into `adr/`, `docs/` and
-issues when the branch merges. Keep it honest: prose that dates itself
+the branch — a record, not a spec, and it dissolves into `docs/` and issues
+when the branch merges. Keep it honest: prose that dates itself
 ("this replaces X", "we rejected Y") is what rots when the design moves.
 
 `phparkitect.php` is arkitect's own architecture, checked by `make run`: it is
@@ -14,9 +14,9 @@ where the hexagon boundaries are actually enforced.
 ## Decisions
 
 `adr/` holds the decisions in force, one file each, rejected alternatives
-included. Check it before re-opening a decision, and `ARCHITECTURE.md` for the
-ones not moved yet. A change to a decision updates its file in the same pull
-request, and a new decision gets a file and a line in `adr/README.md`.
+included. Check it before re-opening a decision. A change to a decision updates
+its file in the same pull request, and a new decision gets a file and a line in
+`adr/README.md`.
 
 ## Commands
 
