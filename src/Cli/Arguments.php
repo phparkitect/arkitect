@@ -39,7 +39,7 @@ final class Arguments
         foreach ($arguments as $argument) {
             if (!str_starts_with($argument, '--')) {
                 if (str_starts_with($argument, '-')) {
-                    throw new \InvalidArgumentException('Options start with two dashes, like --help.');
+                    throw new \InvalidArgumentException(\sprintf('"%s": options start with two dashes, like --help.', $argument));
                 }
 
                 if (!\in_array($argument, self::COMMANDS, true)) {

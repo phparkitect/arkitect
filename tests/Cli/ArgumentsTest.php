@@ -116,7 +116,7 @@ final class ArgumentsTest extends TestCase
     public function test_a_single_dash_is_an_option_and_not_a_command(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Options start with two dashes, like --help.');
+        $this->expectExceptionMessage('"-h": options start with two dashes, like --help.');
 
         $this->parse('-h');
     }
