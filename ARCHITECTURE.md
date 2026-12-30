@@ -542,18 +542,11 @@ Two formats, `--format=text` and `--format=gitlab`, and an unknown name is
 a usage error rather than an empty report.
 
 `GitlabReport` writes GitLab's Code Quality report: one JSON array, the
-CodeClimate format reduced to the fields GitLab reads. It is named for
-GitLab because that is what it is. v1 also shipped a `json` format, a
-home-grown shape nested by class with a total, advertised in the README as
-suitable for GitHub Actions and SonarQube — while omitting the file path
-entirely, so a consumer could not locate a single violation. That one is
-not carried over, and the name is not reused: GitHub reads SARIF for code
-scanning and workflow commands for inline annotations, so a `json` format
-would send someone there away with a file nothing reads. The tools that
-serve both CIs ship two formats rather than one. A `github` format is a
-third thing, the day someone asks for it.
+CodeClimate format reduced to the fields GitLab reads. Why it is named for
+GitLab, and there is no `json`, is in
+[`adr/there-is-no-generic-json-report.md`](adr/there-is-no-generic-json-report.md).
 
-Three choices the format forces, which the text report never had to make:
+Two choices the format forces, which the text report never had to make:
 
 - **`check_name` is the constraint's class name**, naming the check and
   never the finding, so it is the same string across every occurrence and
@@ -568,42 +561,12 @@ Three choices the format forces, which the text report never had to make:
   referenced twice on one line (`function load(Db $db): Db`) gives two
   identical entries, left as they are: GitLab groups them, and the two
   formats have to agree on the count.
-- **One severity for every entry.** The tool makes one judgement,
-  `isClean()`, and a scale it does not have would be invented here.
-
-Parsing errors and unresolved classes are entries too. They make the run
-exit non-zero, so a report leaving them out would show a clean merge request
-for a failed run — and `location.path` is the one thing a reviewer needs to
-act on them.
-
 #### Baseline
 
 The violations a project has decided to live with, so arkitect can be
-adopted without fixing everything first. What decides whether it is any
-good is what identifies a violation across runs, and v1 answers that twice
-badly: it keys on the line number — so much so that it ships an opt-in
-setting to ignore line numbers, a trap you have to learn about before you
-can turn it off — and on the rendered error string.
-
-Identity here is the class, the constraint, and the constraint's own `key`:
-the name the violation is about beyond the class — the forbidden
-dependency, the interface not implemented, the namespace expected. It comes
-from the rule's parameters and never from the message, so rewording a
-message cannot invalidate a baseline in the wild. `Violation::createAt()`
-fills it from the `TypeReference` it already had.
-
-An identity is **counted**, not just recorded. A class referencing a
-forbidden name three times has three violations with one identity, and a
-baseline that only knew the identity would cover the fourth added next
-month. Each entry accepts one occurrence, written as a repeated line in the
-file rather than a `count` field, so a diff still reads one violation per
-line. Which of several identical violations counts as the new one is
-arbitrary; how many are new is not.
-
-**Everything stored is compared**, which is what keeps the file honest: no
-line, no path, no message, nothing that can go stale without meaning
-anything. Entries are sorted, since the file is committed and read in
-diffs.
+adopted without fixing everything first. What identifies a violation across runs
+is in [`adr/the-baseline-ignores-lines-and-messages.md`](adr/the-baseline-ignores-lines-and-messages.md).
+Entries are sorted, since the file is committed and read in diffs.
 
 Two commands, both running the check with any existing baseline ignored —
 reading the current one would hide from them exactly the violations they

@@ -34,3 +34,8 @@ does not show why it was made.
 
 - [The config says what to check](the-config-says-what-to-check.md)
 - [Configs pass lists as arrays](configs-pass-lists-as-arrays.md)
+
+## Reports and baseline
+
+- [The baseline ignores lines and messages](the-baseline-ignores-lines-and-messages.md)
+- [There is no generic JSON report](there-is-no-generic-json-report.md)
