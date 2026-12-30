@@ -14,7 +14,6 @@ fix:
 psalm:
 	tools/psalm/vendor/bin/psalm
 
-# arkitect checking its own architecture; exits 1 on violations
 run:
 	php bin/arkitect
 
