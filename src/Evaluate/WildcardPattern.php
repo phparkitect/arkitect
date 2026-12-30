@@ -22,20 +22,19 @@ final class WildcardPattern
     public function __construct(string $value)
     {
         // a pattern can't be an Fqcn — it has wildcards — but it is written
-        // against names that never carry a leading separator, so the same
-        // normalization applies or `\App\Domain` would match nothing at all
-        $value = str_starts_with($value, '\\') ? substr($value, 1) : $value;
-        $this->value = $value;
+        // against names that carry no separator at either end, so the same
+        // normalization applies or `\App\Domain\` would match nothing at all
+        $this->value = rtrim(str_starts_with($value, '\\') ? substr($value, 1) : $value, '\\');
 
-        if (1 !== preg_match(self::ALLOWED, $value)) {
-            throw new \InvalidArgumentException(\sprintf("'%s' is not a valid pattern: only * and ** are wildcards.", $value));
+        if (1 !== preg_match(self::ALLOWED, $this->value)) {
+            throw new \InvalidArgumentException(\sprintf("'%s': only letters, digits, _ \\ and the wildcards * and ** are allowed, as in App\\*\\Domain.", $value));
         }
 
-        $segments = explode('\\', $value);
+        $segments = explode('\\', $this->value);
 
         foreach ($segments as $segment) {
             if ('**' !== $segment && str_contains($segment, '**')) {
-                throw new \InvalidArgumentException(\sprintf("'%s' is not a valid pattern: ** stands for whole segments, as in App\\**\\Domain.", $value));
+                throw new \InvalidArgumentException(\sprintf("'%s': ** stands for whole segments, as in App\\**\\Domain.", $value));
             }
         }
 

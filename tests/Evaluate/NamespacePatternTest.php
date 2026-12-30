@@ -60,6 +60,13 @@ final class NamespacePatternTest extends TestCase
         new NamespacePattern('\\');
     }
 
+    public function test_the_rejection_shows_what_was_given_not_what_was_normalized(): void
+    {
+        $this->expectExceptionMessage("'\App\Foo**\\': ");
+
+        new NamespacePattern('\App\Foo**\\');
+    }
+
     public function test_an_invalid_pattern_is_rejected(): void
     {
         $this->expectExceptionMessage('/^App/');

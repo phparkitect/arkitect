@@ -58,7 +58,7 @@ final class FqcnTest extends TestCase
 
     public function test_the_rejection_shows_what_was_given_not_what_was_normalized(): void
     {
-        $this->expectExceptionMessage("'\\\\App\Order' is not a fully qualified class name.");
+        $this->expectExceptionMessage("'\\\\App\Order': class names are letters, digits and _, with one backslash between the parts, as in App\Domain\Order.");
 
         new Fqcn('\\\\App\Order');
     }

@@ -74,21 +74,21 @@ final class DirectoryPatternTest extends TestCase
 
     public function test_a_regex_is_rejected(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage("'src/(Domain|Infra)': only letters, digits, _ . - / and the wildcards * and ** are allowed, as in src/*/Domain.");
 
         new DirectoryPattern('src/(Domain|Infra)');
     }
 
     public function test_a_double_star_sharing_a_segment_is_rejected(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage("'src/**Domain': ** stands for whole segments, as in src/**/Domain.");
 
         new DirectoryPattern('src/**Domain');
     }
 
     public function test_a_relative_step_is_rejected(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage("'../src': directories are written from the project root, without . or .. steps, as in src/Domain.");
 
         new DirectoryPattern('../src');
     }
@@ -98,5 +98,12 @@ final class DirectoryPatternTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
 
         new DirectoryPattern('/');
+    }
+
+    public function test_the_rejection_shows_what_was_given_not_what_was_normalized(): void
+    {
+        $this->expectExceptionMessage("'/src/**Domain/': ");
+
+        new DirectoryPattern('/src/**Domain/');
     }
 }

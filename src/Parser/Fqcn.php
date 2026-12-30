@@ -28,7 +28,7 @@ final class Fqcn
         $normalized = str_starts_with($value, '\\') ? substr($value, 1) : $value;
 
         if (1 !== preg_match(self::VALID, $normalized)) {
-            throw new \InvalidArgumentException(\sprintf("'%s' is not a fully qualified class name.", $value));
+            throw new \InvalidArgumentException(\sprintf("'%s': class names are letters, digits and _, with one backslash between the parts, as in App\\Domain\\Order.", $value));
         }
 
         $this->value = $normalized;

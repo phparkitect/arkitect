@@ -24,7 +24,7 @@ enum TargetPhpVersion: string
      */
     public static function create(string $version): self
     {
-        return self::tryFrom($version) ?? throw new \InvalidArgumentException(\sprintf("Invalid target PHP version '%s', expected one of: %s", $version, implode(', ', array_column(self::cases(), 'value'))));
+        return self::tryFrom($version) ?? throw new \InvalidArgumentException(\sprintf("'%s': the target PHP version must be one of %s.", $version, implode(', ', array_column(self::cases(), 'value'))));
     }
 
     /**

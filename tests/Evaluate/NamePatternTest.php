@@ -71,14 +71,14 @@ final class NamePatternTest extends TestCase
 
     public function test_a_question_mark_is_not_a_wildcard(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage("'App\V?\Thing': only letters, digits, _ \\ and the wildcards * and ** are allowed, as in App\*\Domain.");
 
         new NamePattern('App\V?\Thing');
     }
 
     public function test_a_double_star_inside_a_segment_is_rejected(): void
     {
-        $this->expectExceptionMessage('** stands for whole segments');
+        $this->expectExceptionMessage("'App\Foo**': ** stands for whole segments, as in App\**\Domain.");
 
         new NamePattern('App\Foo**');
     }
@@ -90,10 +90,10 @@ final class NamePatternTest extends TestCase
         new NamePattern('App\Domain\\');
     }
 
-    public function test_the_rejection_names_the_offending_pattern(): void
+    public function test_the_rejection_shows_what_was_given_not_what_was_normalized(): void
     {
-        $this->expectExceptionMessage('App\Domain[0-9]');
+        $this->expectExceptionMessage("'\App\Domain[0-9]': ");
 
-        new NamePattern('App\Domain[0-9]');
+        new NamePattern('\App\Domain[0-9]');
     }
 }
