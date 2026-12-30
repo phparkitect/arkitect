@@ -36,9 +36,9 @@ final class RepositoryParser implements ProjectParser
             }
 
             $result = $parser->parse($content, $relativePath, $version);
-            $classes = [...$classes, ...$result->classes];
-            $functions = [...$functions, ...$result->functions];
-            $errors = [...$errors, ...$result->errors];
+            array_push($classes, ...$result->classes);
+            array_push($functions, ...$result->functions);
+            array_push($errors, ...$result->errors);
         }
 
         $declared = new DeclaredFunctions(...$functions);
