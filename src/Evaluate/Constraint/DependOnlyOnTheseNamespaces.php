@@ -56,7 +56,7 @@ final class DependOnlyOnTheseNamespaces implements Constraint
         return $this->isInOwnNamespace($class, $dependency) || $this->allowed->contains($dependency->name);
     }
 
-    /** What is beneath the namespace is not in it, and the global namespace is nobody's own. */
+    /** The global namespace is nobody's own. */
     private function isInOwnNamespace(ParsedClass $class, Dependency $dependency): bool
     {
         $namespace = (new Fqcn($dependency->name))->namespaceName();
