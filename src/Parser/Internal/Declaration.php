@@ -19,6 +19,8 @@ use PhpParser\Node;
 final class Declaration
 {
     /**
+     * @param int                       $line       where the name is: php-parser starts the node at
+     *                                              its first attribute
      * @param list<Node>                $stmts
      * @param list<Node\AttributeGroup> $attrGroups
      * @param list<TypeReference>       $extends
@@ -26,6 +28,7 @@ final class Declaration
      */
     public function __construct(
         public readonly string $fqcn,
+        public readonly int $line,
         public readonly array $stmts,
         public readonly array $attrGroups,
         public readonly ClassKind $kind,

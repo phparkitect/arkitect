@@ -31,6 +31,32 @@ final class ParserTest extends TestCase
         self::assertSame('test.php', $class->filePath);
     }
 
+    /** @dataProvider declarations_below_an_attribute */
+    public function test_the_declaration_line_is_not_the_one_of_an_attribute_above_it(string $declaration): void
+    {
+        $class = $this->onlyClassOf(<<<PHP
+            <?php
+            namespace App;
+
+            #[First]
+            #[
+                Second
+            ]
+            $declaration {}
+            PHP);
+
+        self::assertSame(8, $class->line);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function declarations_below_an_attribute(): iterable
+    {
+        yield 'class' => ['final class Foo'];
+        yield 'interface' => ['interface Foo'];
+        yield 'trait' => ['trait Foo'];
+        yield 'enum' => ['enum Foo'];
+    }
+
     public function test_class_implementing_interface_is_a_dependency(): void
     {
         $class = $this->onlyClassOf(<<<'PHP'
