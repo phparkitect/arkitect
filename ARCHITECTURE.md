@@ -349,25 +349,8 @@ which is what lets `Violations` be immutable. `ClassGraph` is a parameter
 and not a constructor dependency, because the config builds constraints
 before anything has been parsed.
 
-**Selectors and constraints are separate classes**, not one class
-implementing both interfaces, even where they share a name
-(`ResideInNamespace` exists in both namespaces). Two reasons, both load
-bearing:
-
-- A constraint is strictly richer than a predicate.
-  `DependOnlyOnTheseNamespaces` reports one violation per offending
-  dependency, each on its own line, and no boolean expresses that. The type
-  system now rejects `that(new DependOnlyOnTheseNamespaces(...))`, which v1
-  accepted and did something incoherent with.
-- The same question gets different answers in the two positions. An
-  unresolvable ancestor chain is recorded per class by a constraint; for a
-  selector it decides nothing, so `matches()` returns a `Selection` rather
-  than a bool. One shared class would have forced one answer.
-
-The duplicated names cost nothing: both `ResideInNamespace` classes
-delegate to the same `NamespacePattern`, so the logic lives once. Nothing under
-`Evaluate\Selector` references `Violation`, which `phparkitect.php` checks as a
-rule rather than leaving as an intention.
+Why they are two types, even where a selector and a constraint share a name, is
+in [`adr/selectors-and-constraints.md`](adr/selectors-and-constraints.md).
 
 #### Three outcomes, not two
 
@@ -407,15 +390,7 @@ and each has its own channel:
   silence misleads: `judgedNothing()`, a rule that matched classes and could
   judge none.
 
-#### `appliesTo()` does not exist
-
-It was never one problem. It meant "excluded from the selector" in `that()`
-and "constraint vacuously holds" in `should()` because a single type
-occupied both positions and the method had to work out at runtime which one
-it was in. Two positions with two types removes the ambiguity instead of
-settling it, so the method is not built. Its two halves are answered
-separately: **scope** by `Selector` plus `RuleResult::$checked`, and
-**applicability** by the third `Outcome` channel above.
+#### Selecting nothing, judging nothing
 
 `matchedNothing()` and `judgedNothing()` are deliberately separate signals:
 a rule that selected nothing is fixed in the `that()`, a rule that could

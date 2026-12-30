@@ -14,3 +14,5 @@ does not show why it was made.
   class or function name does not
 - [Wildcards](wildcards.md): `*` stays within one segment, `**` stands for any
   number of them, in namespaces and directories alike
+- [Selectors and constraints](selectors-and-constraints.md): what a rule is
+  about and what it requires are two types, even when they share a name
