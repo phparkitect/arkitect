@@ -48,7 +48,7 @@ final class HaveAnnotation implements Constraint
     /** An annotation opens a line of the docblock: anywhere else it is only mentioned. */
     private function isIn(string $docBlock): bool
     {
-        $opening = '^\h*(?:\/\*)?\**\h*';
+        $opening = '^[\h\/*]*';
         $nameGoesOn = ':?'.self::NAME_CHARACTER.'|\\\\';
 
         return 1 === preg_match('/'.$opening.preg_quote($this->annotation, '/').'(?!'.$nameGoesOn.')/m', $docBlock);
