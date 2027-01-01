@@ -516,8 +516,8 @@ the format is for, and a clean run is one line.
 - **Everything is printed, never truncated** — hiding violations to keep the
   output short is the baseline's job, not the formatter's.
 - **A rule that matched zero classes, or a config with zero rules, does not
-  report success.** Checking nothing and finding nothing have to look
-  different: the `✓` is only there when the run exits `0`.
+  report success**: see
+  [`adr/a-run-that-checks-nothing-fails.md`](adr/a-run-that-checks-nothing-fails.md).
 
 Exit codes: `0` clean, `1` for violations *and* for anything left unchecked
 (unresolved classes, unparsable files, a rule that matched no class, a
@@ -735,7 +735,6 @@ The handful that must survive any reshaping and has no file of its own in
 `adr/`.
 
 - Every violation carries `file:line`.
-- Checking nothing and finding nothing must look different (`#698`).
 - 2.0 requires PHP `^8.1` to run, independent of `TargetPhpVersion`
   (8.0–8.5), which is what the *analysed* project targets — the same
   distinction PHPStan, Psalm and Rector make.
