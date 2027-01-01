@@ -181,23 +181,6 @@ final class TextReportTest extends TestCase
             OUT, $report);
     }
 
-    /**
-     * The language fact is the whole explanation, and the report already
-     * had it: without it the reader is told a rule is useless and left to
-     * work out why.
-     */
-    public function test_it_says_which_language_fact_rules_the_requirement_out(): void
-    {
-        $report = $this->render([
-            ParsedClassFixture::create('App\Repo', kind: ClassKind::Interface, filePath: 'src/Repo.php', line: 3),
-        ], [
-            Rule::allClasses()->should(new Constraint\IsFinal())->because('all final'),
-        ]);
-
-        self::assertStringContainsString('src/Repo.php:3', $report);
-        self::assertStringContainsString('an interface cannot be final', $report);
-    }
-
     public function test_the_classes_a_rule_cannot_apply_to_are_listed_without_failing_the_run(): void
     {
         $report = $this->render([

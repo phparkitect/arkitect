@@ -37,9 +37,9 @@ final class CheckResult
     }
 
     /**
-     * An unresolved class, a rule that matched nothing or could judge
-     * nothing and a config with no rules count against the run: something
-     * went unlooked-at, and a green result would say otherwise.
+     * An unresolved class, a rule that checked nothing and a config with no
+     * rules count against the run: something went unlooked-at, and a green
+     * result would say otherwise.
      */
     public function isClean(): bool
     {
@@ -48,7 +48,7 @@ final class CheckResult
         }
 
         foreach ($this->ruleResults as $result) {
-            if (0 !== \count($result->violations) || !$result->isConclusive() || $result->matchedNothing() || $result->judgedNothing()) {
+            if (0 !== \count($result->violations) || !$result->isConclusive() || 0 === $result->checked) {
                 return false;
             }
         }

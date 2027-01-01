@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Arkitect\Report;
 
 use Arkitect\Command\CheckResult;
-use Arkitect\Evaluate\NotApplicableClasses;
 use Arkitect\Evaluate\RuleResults;
 use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsingErrors;
@@ -144,7 +143,6 @@ final class TextReport implements Report
         );
     }
 
-    /** Only for a rule that checked some of its classes: the others are in `uselessRules()`. */
     private function skippedClasses(RuleResults $results): string
     {
         $groups = [];
@@ -152,18 +150,26 @@ final class TextReport implements Report
         foreach ($results as $result) {
             $skipped = \count($result->notApplicable);
 
-            if (0 === $skipped || $result->judgedNothing()) {
+            if (0 === $skipped) {
                 continue;
             }
 
-            $groups[] = \sprintf(
-                "! \"%s\" cannot apply to %d of the %d classes it selects:\n  narrow its that() to leave %s out\n%s",
-                $result->because,
-                $skipped,
-                $result->selected,
-                1 === $skipped ? 'it' : 'them',
-                $this->reasons($result->notApplicable)
-            );
+            $head = $result->judgedNothing()
+                ? \sprintf('! "%s" checks nothing: its should() cannot apply to any of the classes it selects', $result->because)
+                : \sprintf(
+                    "! \"%s\" cannot apply to %d of the %d classes it selects:\n  narrow its that() to leave %s out",
+                    $result->because,
+                    $skipped,
+                    $result->selected,
+                    1 === $skipped ? 'it' : 'them'
+                );
+
+            $lines = [];
+            foreach ($result->notApplicable as $class) {
+                $lines[] = [\sprintf('%s:%d', $class->filePath, $class->line), $class->detail];
+            }
+
+            $groups[] = $head."\n".$this->aligned($lines);
         }
 
         return implode("\n\n", $groups);
@@ -177,10 +183,9 @@ final class TextReport implements Report
     }
 
     /**
-     * The three ways a rule can look like it protects something while
-     * protecting nothing. Kept loud for that reason, and separate from each
-     * other because each one is fixed somewhere else: the that(), the
-     * should(), the except().
+     * Two ways a rule can look like it protects something while protecting
+     * nothing. Separate from each other because each one is fixed somewhere
+     * else: the that(), the except().
      */
     private function uselessRules(RuleResults $results): string
     {
@@ -197,31 +202,10 @@ final class TextReport implements Report
 
             if ($result->matchedNothing()) {
                 $lines[] = \sprintf('! "%s" matched no classes', $result->because);
-
-                continue;
-            }
-
-            if ($result->judgedNothing()) {
-                $lines[] = \sprintf(
-                    "! \"%s\" checks nothing: its should() cannot apply to any of the classes it selects\n%s",
-                    $result->because,
-                    $this->reasons($result->notApplicable)
-                );
             }
         }
 
         return implode("\n", $lines);
-    }
-
-    private function reasons(NotApplicableClasses $classes): string
-    {
-        $lines = [];
-
-        foreach ($classes as $class) {
-            $lines[] = [\sprintf('%s:%d', $class->filePath, $class->line), $class->detail];
-        }
-
-        return $this->aligned($lines);
     }
 
     /**
