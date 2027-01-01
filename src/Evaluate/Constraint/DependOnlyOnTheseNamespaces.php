@@ -9,6 +9,7 @@ use Arkitect\Evaluate\Outcome;
 use Arkitect\Evaluate\Violation;
 use Arkitect\Evaluate\Violations;
 use Arkitect\Parser\Dependency;
+use Arkitect\Parser\Fqcn;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Resolve\ClassGraph;
 use Arkitect\Resolve\InternalDependencies;
@@ -52,12 +53,14 @@ final class DependOnlyOnTheseNamespaces implements Constraint
             return true;
         }
 
-        // a class can always reach its own namespace without having to
-        // name it in every rule that constrains it
-        if (str_starts_with($dependency->name, $class->namespaceName().'\\')) {
-            return true;
-        }
+        return $this->isInOwnNamespace($class, $dependency) || $this->allowed->contains($dependency->name);
+    }
 
-        return $this->allowed->contains($dependency->name);
+    /** The global namespace is nobody's own. */
+    private function isInOwnNamespace(ParsedClass $class, Dependency $dependency): bool
+    {
+        $namespace = (new Fqcn($dependency->name))->namespaceName();
+
+        return '' !== $namespace && $namespace === $class->namespaceName();
     }
 }
