@@ -16,9 +16,9 @@ final class ResideInOneOfTheseNamespaces implements Selector
     /** @param list<string> $namespaces */
     public function __construct(array $namespaces)
     {
-        ExtraArguments::reject(self::class, \func_get_args());
-
         $this->patterns = new NamespacePatterns(...$namespaces);
+
+        ExtraArguments::reject(self::class, \func_get_args());
     }
 
     public function matches(ParsedClass $class, ClassGraph $classGraph): Selection

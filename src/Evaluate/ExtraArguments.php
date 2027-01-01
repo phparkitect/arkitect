@@ -10,6 +10,8 @@ namespace Arkitect\Evaluate;
 final class ExtraArguments
 {
     /**
+     * To call once the list is known to be valid: the message suggests it.
+     *
      * @param class-string $class
      * @param array<mixed> $arguments all those given to its constructor, which takes only a list
      */

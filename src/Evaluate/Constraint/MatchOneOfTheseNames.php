@@ -19,13 +19,13 @@ final class MatchOneOfTheseNames implements Constraint
     /** @param list<string> $patterns */
     public function __construct(array $patterns)
     {
-        ExtraArguments::reject(self::class, \func_get_args());
-
         if ([] === $patterns) {
             throw new \InvalidArgumentException("MatchOneOfTheseNames([]): give at least one pattern, as in ['*Controller', '*Action'].");
         }
 
         $this->patterns = new NamePatterns(...$patterns);
+
+        ExtraArguments::reject(self::class, \func_get_args());
     }
 
     public function evaluate(ParsedClass $class, ClassGraph $classGraph): Outcome

@@ -53,4 +53,11 @@ final class ExtraArgumentsTest extends TestCase
 
         new Selector\ResideInOneOfTheseNamespaces(['App\Admin\\'], 'App\Api', true); // @phpstan-ignore-line
     }
+
+    public function test_a_list_that_is_wrong_itself_is_never_suggested(): void
+    {
+        $this->expectExceptionMessage("'App\Admin': namespaces must end with a backslash");
+
+        new Constraint\NotDependOnTheseNamespaces(['App\Admin'], ['App\Api']); // @phpstan-ignore-line
+    }
 }

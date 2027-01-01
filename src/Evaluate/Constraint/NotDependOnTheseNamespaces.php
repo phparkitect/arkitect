@@ -24,9 +24,9 @@ final class NotDependOnTheseNamespaces implements Constraint
     /** @param list<string> $namespaces */
     public function __construct(array $namespaces)
     {
-        ExtraArguments::reject(self::class, \func_get_args());
-
         $this->forbidden = new NamespacePatterns(...$namespaces);
+
+        ExtraArguments::reject(self::class, \func_get_args());
     }
 
     public function evaluate(ParsedClass $class, ClassGraph $classGraph): Outcome

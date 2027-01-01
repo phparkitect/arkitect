@@ -16,9 +16,9 @@ final class ResideInOneOfTheseDirectories implements Selector
     /** @param list<string> $directories */
     public function __construct(array $directories)
     {
-        ExtraArguments::reject(self::class, \func_get_args());
-
         $this->patterns = new DirectoryPatterns(...$directories);
+
+        ExtraArguments::reject(self::class, \func_get_args());
     }
 
     public function matches(ParsedClass $class, ClassGraph $classGraph): Selection
