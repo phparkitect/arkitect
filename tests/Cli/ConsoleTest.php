@@ -181,6 +181,78 @@ final class ConsoleTest extends TestCase
         self::assertStringContainsString('has to return a Config', $err);
     }
 
+    public function test_a_value_the_config_may_not_hold_is_reported_with_its_line(): void
+    {
+        $this->write('arch.php', "<?php\n\nnew \\Arkitect\\Evaluate\\Selector\\ResideInNamespace('App');\n");
+
+        [$code, $out, $err] = $this->arkitect();
+
+        self::assertSame(2, $code);
+        self::assertSame('', $out);
+        self::assertSame($this->root."/arch.php:3: 'App': namespaces must end with a backslash, as in 'App\\\\'.\n", $err);
+    }
+
+    public function test_a_mistake_in_a_file_the_config_requires_is_reported_with_both_lines(): void
+    {
+        $this->write('rules.php', "<?php\n\nreturn fn (string \$namespace) => new \\Arkitect\\Evaluate\\Selector\\ResideInNamespace(\$namespace);\n");
+        $this->write('arch.php', "<?php\n\n\$in = require __DIR__.'/rules.php';\n\n\$in('App');\n");
+
+        [$code, , $err] = $this->arkitect();
+
+        self::assertSame(2, $code);
+        self::assertStringStartsWith($this->root."/rules.php:3: 'App': ", $err);
+        self::assertStringEndsWith("\n  called from ".$this->root."/arch.php:5\n", $err);
+    }
+
+    public function test_an_argument_of_the_wrong_type_is_reported_with_its_line(): void
+    {
+        $this->write('arch.php', "<?php\n\nnew \\Arkitect\\Evaluate\\Selector\\ResideInOneOfTheseNamespaces('App');\n");
+
+        [$code, , $err] = $this->arkitect();
+
+        self::assertSame(2, $code);
+        self::assertSame(
+            $this->root.'/arch.php:3: Arkitect\Evaluate\Selector\ResideInOneOfTheseNamespaces::__construct(): '
+            ."Argument #1 (\$namespaces) must be of type array, string given\n",
+            $err
+        );
+    }
+
+    public function test_an_arkitect_class_that_does_not_exist_is_reported_with_its_line(): void
+    {
+        $this->write('arch.php', "<?php\n\n\\Arkitect\\ClassSet::fromDir(__DIR__);\n");
+
+        [$code, , $err] = $this->arkitect();
+
+        self::assertSame(2, $code);
+        self::assertSame($this->root."/arch.php:3: Class \"Arkitect\\ClassSet\" not found\n", $err);
+    }
+
+    /**
+     * Only what is certainly a mistake in the config loses its stack trace:
+     * anything else could be a bug, of arkitect or of the code it loads.
+     *
+     * @dataProvider provideErrorsThatAreNotMistakesInTheConfig
+     */
+    public function test_any_other_error_keeps_its_stack_trace(string $statement, string $error): void
+    {
+        $this->write('arch.php', "<?php\n\n$statement\n");
+
+        $this->expectException($error);
+
+        $this->arkitect();
+    }
+
+    /** @return iterable<string, array{string, class-string<\Throwable>}> */
+    public static function provideErrorsThatAreNotMistakesInTheConfig(): iterable
+    {
+        yield 'a runtime exception of the project' => ["throw new RuntimeException('no');", \RuntimeException::class];
+        yield 'an invalid argument exception of the project' => ["throw new InvalidArgumentException('no');", \InvalidArgumentException::class];
+        yield 'a class of the project that does not exist' => ['new App\Missing();', \Error::class];
+        yield 'a wrong type further inside arkitect' => ['new Arkitect\Evaluate\Selector\ResideInOneOfTheseNamespaces([[]]);', \TypeError::class];
+        yield 'a wrong type in a function of the project' => ['(function (int $n) {})([]);', \TypeError::class];
+    }
+
     public function test_help_asks_for_nothing_and_exits_clean(): void
     {
         [$code, $out] = $this->arkitect('--help');
