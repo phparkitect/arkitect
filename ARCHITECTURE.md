@@ -110,13 +110,21 @@ flag + arkitect version. Not mtime: validation cost is negligible even at
 #### How the collector avoids the state leak
 
 `ClassCollector` holds no instance state — every method is a pure function
-of its arguments. Declarations and the facts inside them come from
-independent recursive walks: `findClasses` looks for named class-like
-declarations, while `collectTypeReferences`/`collectFunctionCalls`/
-`collectTraits`/`collectDocBlockReferences` look for facts inside *one* declaration's body and are only ever called
-with that body as their root. The state leak is structurally impossible as
-a result, not guarded against: no code path hands a top-level function's
-body to the dependency walk.
+of its arguments. The tree is walked by `Subtree`, which lists the nodes it is
+given and everything below them when it is constructed, and never changes
+afterwards. Each kind of fact is its own pass over that list
+(`collectTypeReferences`, `collectFunctionCalls`, `collectTraits`,
+`collectDocBlockReferences`), so adding a kind does not add a walk.
+
+There is one `Subtree` for the file, where the declarations, the imports and
+the functions are found, and a new one for the body of each declaration, which
+is the only thing the facts about that class are read from. The state leak is
+structurally impossible as a result, not guarded against: no code path hands a
+top-level function's body to the dependency passes.
+
+What belongs to the declaration alone is read from the declaration, not from
+its `Subtree`: `traitsIn` and `attributesIn` look only at its own statements
+and attributes, so those of an anonymous class inside it stay dependencies.
 
 A stateful alternative — a `NodeVisitorAbstract` with a stack of mutable
 accumulators pushed and popped around declarations — also fixes the leak,

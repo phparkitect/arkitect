@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Parser;
 
 use Arkitect\Parser\Internal\ClassCollector;
+use Arkitect\Parser\Internal\Subtree;
 use PhpParser\ErrorHandler\Collecting;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
@@ -41,10 +42,10 @@ final class ClassParser
         $traverser->addVisitor(new NameResolver());
 
         try {
-            $stmts = $traverser->traverse($stmts);
+            $file = new Subtree(...$traverser->traverse($stmts));
             $collector = new ClassCollector();
-            $classes = $collector->collect($stmts, $phpParser->getTokens(), $filePath);
-            $functions = $collector->collectFunctions($stmts);
+            $classes = $collector->collect($file, $phpParser->getTokens(), $filePath);
+            $functions = $collector->collectFunctions($file);
         } catch (\Throwable $e) {
             $errors[] = new ParsingError($filePath, $e->getMessage());
 
