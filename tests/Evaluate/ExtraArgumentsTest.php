@@ -15,33 +15,51 @@ final class ExtraArgumentsTest extends TestCase
      * @dataProvider provideClassesThatTakeAList
      *
      * @param class-string $class
-     * @param list<string> $list
+     * @param list<string> $example
      */
-    public function test_a_second_list_is_rejected(string $class, array $list): void
+    public function test_a_second_list_is_rejected_with_an_example_that_works(string $class, array $example, string $spelled): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('takes only 1 argument');
+        new $class($example);
 
-        new $class($list, $list);
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage("takes only 1 argument, as in $spelled.");
+
+        new $class($example, $example);
     }
 
-    /** @return iterable<string, array{class-string, list<string>}> */
+    /** @return iterable<string, array{class-string, list<string>, string}> */
     public static function provideClassesThatTakeAList(): iterable
     {
-        yield 'DependOnlyOnTheseNamespaces' => [Constraint\DependOnlyOnTheseNamespaces::class, ['App\Domain\\']];
-        yield 'MatchOneOfTheseNames' => [Constraint\MatchOneOfTheseNames::class, ['*Controller']];
-        yield 'NotDependOnTheseClasses' => [Constraint\NotDependOnTheseClasses::class, ['App\Order']];
-        yield 'NotDependOnTheseFunctions' => [Constraint\NotDependOnTheseFunctions::class, ['dd']];
-        yield 'NotDependOnTheseNamespaces' => [Constraint\NotDependOnTheseNamespaces::class, ['App\Infra\\']];
-        yield 'NotResideInOneOfTheseNamespaces' => [Selector\NotResideInOneOfTheseNamespaces::class, ['App\Domain\\']];
-        yield 'ResideInOneOfTheseDirectories' => [Selector\ResideInOneOfTheseDirectories::class, ['src/Domain']];
-        yield 'ResideInOneOfTheseNamespaces' => [Selector\ResideInOneOfTheseNamespaces::class, ['App\Domain\\']];
+        yield 'DependOnlyOnTheseNamespaces' => [Constraint\DependOnlyOnTheseNamespaces::class, ['App\Domain\\', 'App\Shared\\'], <<<'EXAMPLE'
+            DependOnlyOnTheseNamespaces(['App\Domain\\', 'App\Shared\\'])
+            EXAMPLE];
+        yield 'MatchOneOfTheseNames' => [Constraint\MatchOneOfTheseNames::class, ['*Controller', '*Action'], <<<'EXAMPLE'
+            MatchOneOfTheseNames(['*Controller', '*Action'])
+            EXAMPLE];
+        yield 'NotDependOnTheseClasses' => [Constraint\NotDependOnTheseClasses::class, ['App\Order', 'App\Invoice'], <<<'EXAMPLE'
+            NotDependOnTheseClasses(['App\Order', 'App\Invoice'])
+            EXAMPLE];
+        yield 'NotDependOnTheseFunctions' => [Constraint\NotDependOnTheseFunctions::class, ['dd', 'dump'], <<<'EXAMPLE'
+            NotDependOnTheseFunctions(['dd', 'dump'])
+            EXAMPLE];
+        yield 'NotDependOnTheseNamespaces' => [Constraint\NotDependOnTheseNamespaces::class, ['App\Domain\\', 'App\Infra\\'], <<<'EXAMPLE'
+            NotDependOnTheseNamespaces(['App\Domain\\', 'App\Infra\\'])
+            EXAMPLE];
+        yield 'NotResideInOneOfTheseNamespaces' => [Selector\NotResideInOneOfTheseNamespaces::class, ['App\Domain\\', 'App\Application\\'], <<<'EXAMPLE'
+            NotResideInOneOfTheseNamespaces(['App\Domain\\', 'App\Application\\'])
+            EXAMPLE];
+        yield 'ResideInOneOfTheseDirectories' => [Selector\ResideInOneOfTheseDirectories::class, ['src/Domain', 'src/Application'], <<<'EXAMPLE'
+            ResideInOneOfTheseDirectories(['src/Domain', 'src/Application'])
+            EXAMPLE];
+        yield 'ResideInOneOfTheseNamespaces' => [Selector\ResideInOneOfTheseNamespaces::class, ['App\Domain\\', 'App\Application\\'], <<<'EXAMPLE'
+            ResideInOneOfTheseNamespaces(['App\Domain\\', 'App\Application\\'])
+            EXAMPLE];
     }
 
     public function test_the_message_quotes_the_extra_list_as_it_is_written_in_a_config(): void
     {
         $this->expectExceptionMessageMatches('/^'.preg_quote(
-            "['App\Api\\\\', 'App\Cli\\\\']: NotDependOnTheseNamespaces takes only 1 argument, as in NotDependOnTheseNamespaces(['App\Admin\\\\']).",
+            "['App\Api\\\\', 'App\Cli\\\\']: NotDependOnTheseNamespaces takes only 1 argument, as in NotDependOnTheseNamespaces(['App\Domain\\\\', 'App\Infra\\\\']).",
             '/'
         ).'$/');
 
@@ -55,13 +73,6 @@ final class ExtraArgumentsTest extends TestCase
         new Selector\ResideInOneOfTheseNamespaces(['App\Admin\\'], 'App\Api', true); // @phpstan-ignore-line
     }
 
-    public function test_a_list_that_is_wrong_itself_is_never_suggested(): void
-    {
-        $this->expectExceptionMessage("'App\Admin': namespaces must end with a backslash");
-
-        new Constraint\NotDependOnTheseNamespaces(['App\Admin'], ['App\Api']); // @phpstan-ignore-line
-    }
-
     public function test_an_argument_the_constructor_declares_is_not_extra(): void
     {
         $this->expectNotToPerformAssertions();
@@ -71,8 +82,8 @@ final class ExtraArgumentsTest extends TestCase
 
     public function test_the_message_says_how_many_arguments_the_constructor_declares(): void
     {
-        $this->expectExceptionMessage("true: Extend takes only 2 arguments, as in Extend('App\Base', ");
+        $this->expectExceptionMessage("true: Extend takes only 2 arguments, as in Extend('App\Base').");
 
-        ExtraArguments::reject(Constraint\Extend::class, ['App\Base', Constraint\Depth::Direct, true]);
+        ExtraArguments::reject(Constraint\Extend::class, ['App\Base', Constraint\Depth::Direct, true], 'App\Base');
     }
 }

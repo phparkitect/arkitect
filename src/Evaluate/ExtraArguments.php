@@ -10,12 +10,11 @@ namespace Arkitect\Evaluate;
 final class ExtraArguments
 {
     /**
-     * To call once the declared arguments are known to be valid: the message suggests them.
-     *
      * @param class-string $class
      * @param list<mixed> $arguments all those given to its constructor
+     * @param mixed ...$example the arguments of a correct call, for the message
      */
-    public static function reject(string $class, array $arguments): void
+    public static function reject(string $class, array $arguments, mixed ...$example): void
     {
         $declared = (new \ReflectionMethod($class, '__construct'))->getNumberOfParameters();
 
@@ -25,7 +24,7 @@ final class ExtraArguments
 
         $name = (new \ReflectionClass($class))->getShortName();
 
-        throw new \InvalidArgumentException(\sprintf('%s: %s takes only %d %s, as in %s(%s).', self::spellAll(\array_slice($arguments, $declared)), $name, $declared, 1 === $declared ? 'argument' : 'arguments', $name, self::spellAll(\array_slice($arguments, 0, $declared))));
+        throw new \InvalidArgumentException(\sprintf('%s: %s takes only %d %s, as in %s(%s).', self::spellAll(\array_slice($arguments, $declared)), $name, $declared, 1 === $declared ? 'argument' : 'arguments', $name, self::spellAll($example)));
     }
 
     /** @param array<mixed> $values */
