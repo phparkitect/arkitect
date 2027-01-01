@@ -146,6 +146,11 @@ Rule::allClasses()
 When a rule cannot apply to any of the classes it selects, the run exits `1`.
 `IsAbstract`, `IsReadonly` and `HaveTrait` work the same way.
 
+### `init` has no `--dest-dir`
+
+It writes `phparkitect.php` in the current directory. The rule in it is made from
+the `composer.json` found there, so run it in the root of the project.
+
 ## 1.3.0
 
 ### `--ignore-baseline-linenumbers` is deprecated

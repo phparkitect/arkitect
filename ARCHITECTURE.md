@@ -631,11 +631,22 @@ outside `Arkitect\Cli` may depend on it.
 Why the arguments are read by hand is in
 [`adr/no-console-library.md`](adr/no-console-library.md).
 
-Surface: `check` (the default), `generate-baseline`, `prune-baseline`;
-`--config=`, `--format=`, `--skip-baseline`, `--help`.
+Surface: `check` (the default), `init`, `generate-baseline`, `prune-baseline`;
+`--config=`, `--format=`, `--skip-baseline`, `--help`, `--version`.
 `--stop-on-failure` is pointless with a report that prints everything and a
 baseline that hides what you accepted, and `--autoload` waits until
 something needs it.
+
+`init` writes one rule and no guess about layers, which would be rules the team
+did not decide. The rule has to hold on the first `check`, so a directory or a
+namespace that shipped code and tests share is never used: with `"App\\": ""`, or
+one namespace for both, `composer.json` does not tell them apart, and an example
+takes its place.
+
+`--version` asks Composer, and only when arkitect is installed as a dependency.
+Run from its own source there is no version: Composer guesses one from the
+branches, when it is run, and it can name another branch. A phar has its
+dependencies and no project above it, so it needs its version written at build time.
 
 `debug:expression` is not carried over. It took a constraint's class name
 and its constructor arguments as strings, so running it meant knowing the

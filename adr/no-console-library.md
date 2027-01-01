@@ -2,7 +2,7 @@
 
 ## Context
 
-The command line is three commands and a few options, and arkitect has a single
+The command line is four commands and a few options, and arkitect has a single
 production dependency, `nikic/php-parser`.
 
 ## Decision

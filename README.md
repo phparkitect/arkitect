@@ -136,6 +136,7 @@ the version the *analysed* project targets, not the one running arkitect.
 ```
 arkitect [command] [options]
 
+  init                create a phparkitect.php to start from
   check               report violations (the default)
   generate-baseline   accept every violation there is now
   prune-baseline      drop entries that no longer match anything
@@ -144,13 +145,20 @@ arkitect [command] [options]
   --format=NAME       text (the default) or gitlab
   --skip-baseline     ignore the baseline, default one included
   --help              this
+  --version           the installed version
 ```
+
+`init` writes one rule, that shipped code does not depend on the tests, with the
+directories and namespaces found in the `psr-4` sections of `composer.json`. What
+it cannot find there is an example, and the output says to correct it. An existing
+`phparkitect.php` is left alone.
 
 Exit codes: `0` clean, `1` violations or something left unchecked (a class
 that could not be checked, a file that could not be parsed, a rule that
 matched no class or can apply to none of them, a config with no rules), `2`
 misused — a bad option, a missing config, a config that returns something
-other than a `Config` or gives a rule a value it cannot take.
+other than a `Config` or gives a rule a value it cannot take, a file that
+cannot be written.
 
 ## What `src/` holds
 
@@ -169,7 +177,7 @@ Three components in a pipeline, and the pieces around them:
   in, a result out.
 - `Report/` — how results leave: `TextReport`, `GitlabReport`.
 - `Cli/` — `Console`, the composition root: a terminal in, an exit code
-  out, no decision of its own.
+  out, no decision of its own. `StarterConfig` is the file `init` writes.
 - `FileSystem/` — the adapters behind `FileRepository` and
   `BaselineRepository`; the in-memory ones live in `tests/`.
 - `Config`, `Baseline`, `DirectoryPatterns`, `ProjectParser` at the
