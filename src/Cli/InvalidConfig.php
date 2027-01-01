@@ -21,13 +21,13 @@ final class InvalidConfig extends \RuntimeException
             return null;
         }
 
-        [$file, $line] = self::findPlace($error);
-        [$configFile, $configLine] = self::findPlaceInConfig($error, $configPath) ?? [$file, $line];
+        $place = self::findPlace($error);
+        $call = self::findCallInConfig($error, $configPath);
 
-        $text = \sprintf('%s:%d: %s', self::shorten($file), $line, $message);
+        $text = self::format($place).': '.$message;
 
-        if ([$configFile, $configLine] !== [$file, $line]) {
-            $text .= \sprintf("\n  called from %s:%d", self::shorten($configFile), $configLine);
+        if (null !== $call && $call !== $place) {
+            $text .= "\n  called from ".self::format($call);
         }
 
         return new self($text, 0, $error);
@@ -45,14 +45,10 @@ final class InvalidConfig extends \RuntimeException
             return $message;
         }
 
-        // PHP adds the caller only to the errors about an argument, and the
-        // first frame is the call that passed it
-        $caller = $error->getTrace()[0]['file'] ?? null;
-
+        // PHP adds the caller only to the errors about an argument
         if ($error instanceof \TypeError
-            && null !== $caller
-            && !self::isArkitect($caller)
-            && 1 === preg_match('/^(.+), called in .+ on line \d+$/s', $message, $matches)) {
+            && 1 === preg_match('/^(.+), called in (.+) on line \d+$/s', $message, $matches)
+            && !self::isArkitect($matches[2])) {
             return $matches[1];
         }
 
@@ -67,29 +63,42 @@ final class InvalidConfig extends \RuntimeException
      */
     private static function findPlace(\Throwable $error): array
     {
-        if (self::isArkitect($error->getFile())) {
-            foreach ($error->getTrace() as $frame) {
-                if (isset($frame['file'], $frame['line']) && !self::isArkitect($frame['file'])) {
-                    return [$frame['file'], $frame['line']];
-                }
+        foreach (self::listPlaces($error) as $place) {
+            if (!self::isArkitect($place[0])) {
+                return $place;
             }
         }
 
         return [$error->getFile(), $error->getLine()];
     }
 
-    /** @return array{string, int}|null null when nothing in the config was being called */
-    private static function findPlaceInConfig(\Throwable $error, string $configPath): ?array
+    /** @return array{string, int}|null */
+    private static function findCallInConfig(\Throwable $error, string $configPath): ?array
     {
-        $place = null;
+        $configFile = realpath($configPath);
+        $call = null;
 
-        foreach ($error->getTrace() as $frame) {
-            if (isset($frame['file'], $frame['line']) && $frame['file'] === realpath($configPath)) {
-                $place = [$frame['file'], $frame['line']];
+        foreach (self::listPlaces($error) as $place) {
+            if ($place[0] === $configFile) {
+                $call = $place;
             }
         }
 
-        return $place;
+        return $call;
+    }
+
+    /** @return list<array{string, int}> where the error was raised, then the calls that led there */
+    private static function listPlaces(\Throwable $error): array
+    {
+        $places = [[$error->getFile(), $error->getLine()]];
+
+        foreach ($error->getTrace() as $frame) {
+            if (isset($frame['file'], $frame['line'])) {
+                $places[] = [$frame['file'], $frame['line']];
+            }
+        }
+
+        return $places;
     }
 
     private static function isArkitect(string $file): bool
@@ -97,12 +106,16 @@ final class InvalidConfig extends \RuntimeException
         return str_starts_with($file, \dirname(__DIR__).\DIRECTORY_SEPARATOR);
     }
 
-    private static function shorten(string $file): string
+    /** @param array{string, int} $place */
+    private static function format(array $place): string
     {
+        [$file, $line] = $place;
         $directory = getcwd();
 
-        return false !== $directory && str_starts_with($file, $directory.\DIRECTORY_SEPARATOR)
-            ? substr($file, \strlen($directory) + 1)
-            : $file;
+        if (false !== $directory && str_starts_with($file, $directory.\DIRECTORY_SEPARATOR)) {
+            $file = substr($file, \strlen($directory) + 1);
+        }
+
+        return \sprintf('%s:%d', $file, $line);
     }
 }
