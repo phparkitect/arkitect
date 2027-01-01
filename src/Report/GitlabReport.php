@@ -104,7 +104,7 @@ final class GitlabReport implements Report
     private function encode(array $entries): string
     {
         // slashes unescaped so a path reads as a path in the artifact
-        return json_encode($entries, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR)."\n";
+        return json_encode($entries, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR)."\n";
     }
 
     /** @return array<string, mixed> */

@@ -175,6 +175,19 @@ final class GitlabReportTest extends TestCase
         self::assertNotSame($entries[0]['fingerprint'], $entries[1]['fingerprint']);
     }
 
+    public function test_a_reason_that_is_not_utf8_does_not_lose_the_report(): void
+    {
+        $entries = $this->entries(
+            [ParsedClassFixture::create('App\Order')],
+            [Rule::allClasses()
+                ->that(new Selector\ResideInNamespace('App\Nowhere\\'))
+                ->should(new Constraint\IsFinal())
+                ->because("perch\xe9")]
+        );
+
+        self::assertSame("\"perch\u{FFFD}\" checks nothing: it matched no classes", $entries[0]['description']);
+    }
+
     public function test_a_config_without_rules_is_an_entry_on_the_config(): void
     {
         $entries = $this->entries([ParsedClassFixture::create('App\Order')], []);
