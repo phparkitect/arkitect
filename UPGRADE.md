@@ -68,6 +68,26 @@ A namespace without it, or a class name with it, is an error when the config is
 loaded. To forbid particular classes rather than a namespace, use
 `NotDependOnTheseClasses`.
 
+### `DependOnlyOnTheseNamespaces` and `NotDependOnTheseNamespaces` take no exceptions
+
+On 1.x a second list held the exceptions. Every constraint and selector that
+takes a list now takes only that one, and a second argument is an error when the
+config is loaded.
+
+For `DependOnlyOnTheseNamespaces`, an exception is one more namespace to allow:
+
+```diff
+- new DependsOnlyOnTheseNamespaces(['App\Domain'], ['App\Shared'])
++ new Constraint\DependOnlyOnTheseNamespaces(['App\Domain\\', 'App\Shared\\'])
+```
+
+For `NotDependOnTheseNamespaces`, list only the namespaces that are forbidden:
+
+```diff
+- new NotDependsOnTheseNamespaces(['App\Admin'], ['App\Admin\Api'])
++ new Constraint\NotDependOnTheseNamespaces(['App\Admin\Form\\', 'App\Admin\Menu\\'])
+```
+
 ### `HaveAttribute` looks only at the class itself
 
 An attribute on a method, a property or any other member no longer counts:
