@@ -116,6 +116,7 @@ final class TextReportTest extends TestCase
         self::assertStringContainsString('! could not check 1 class', $report);
         self::assertStringContainsString('src/Api/Controller.php:10', $report);
         self::assertStringContainsString('vendor/ is outside', $report);
+        self::assertStringEndsWith("\n\n1 class, 1 rule, no violations", $report);
     }
 
     /**
@@ -148,7 +149,22 @@ final class TextReportTest extends TestCase
                 ->because('nothing lives here'),
         ]);
 
-        self::assertStringContainsString('! "nothing lives here" matched no classes', $report);
+        self::assertSame(<<<'OUT'
+            ! "nothing lives here" matched no classes
+
+            1 class, 1 rule, no violations
+            OUT, $report);
+    }
+
+    public function test_a_config_without_rules_is_called_out(): void
+    {
+        $report = $this->render([ParsedClassFixture::create('App\Order')], []);
+
+        self::assertSame(<<<'OUT'
+            ! the config has no rules, so nothing was checked: add some with add()
+
+            1 class, 0 rules, no violations
+            OUT, $report);
     }
 
     public function test_a_rule_that_could_check_nothing_is_called_out(): void

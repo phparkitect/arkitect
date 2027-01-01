@@ -114,6 +114,11 @@ new Constraint\HaveTrait('Illuminate\Foundation\Testing\DatabaseTransactions', C
 
 The trait is also given as a full class name, without wildcards.
 
+### A rule that matches no class fails the run
+
+So does a config with no rules. Both exit `1`, because nothing was checked. Fix
+the `that()` of the rule, or remove the rule: there is no option to allow it.
+
 ## 1.3.0
 
 ### `--ignore-baseline-linenumbers` is deprecated

@@ -176,6 +176,17 @@ final class RuleTest extends TestCase
         self::assertFalse($result->judgedNothing());
     }
 
+    public function test_a_class_that_cannot_be_matched_leaves_open_whether_the_rule_matched_anything(): void
+    {
+        $class = ParsedClassFixture::create('App\Handler', extends: ['Vendor\Missing']);
+
+        $result = Rule::allClasses()->that(new Implement('Vendor\Contract'))->should(new IsFinal())->because('reasons')
+            ->check([$class], new ParsedClassGraph($class));
+
+        self::assertFalse($result->matchedNothing());
+        self::assertCount(1, $result->unresolved);
+    }
+
     public function test_an_empty_class_set_matches_nothing(): void
     {
         $result = Rule::allClasses()->should(new IsFinal())->because('reasons')->check([], new ParsedClassGraph());

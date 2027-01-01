@@ -522,12 +522,13 @@ the format is for, and a clean run is one line.
   produce identical bytes. The baseline will depend on it.
 - **Everything is printed, never truncated** — hiding violations to keep the
   output short is the baseline's job, not the formatter's.
-- **A rule that matched zero classes, or a config with zero rules, must not
-  report success.** Checking nothing and finding nothing have to look
-  different.
+- **A rule that matched zero classes, or a config with zero rules, does not
+  report success**: see
+  [`adr/a-run-that-checks-nothing-fails.md`](adr/a-run-that-checks-nothing-fails.md).
 
 Exit codes: `0` clean, `1` for violations *and* for anything left unchecked
-(unresolved classes, unparsable files), `2` for a usage error such as a
+(unresolved classes, unparsable files, a rule that matched no class, a
+config with no rules), `2` for a usage error such as a
 root that is not a directory. One code for both failure kinds on purpose: a
 run that could not check part of the project has not passed, and splitting
 them would be a distinction CI cannot act on differently.
@@ -541,6 +542,10 @@ a usage error rather than an empty report.
 CodeClimate format reduced to the fields GitLab reads. Why it is named for
 GitLab, and there is no `json`, is in
 [`adr/there-is-no-generic-json-report.md`](adr/there-is-no-generic-json-report.md).
+
+A rule that matched no class and a config with no rules are entries at line 1
+of the config file: GitLab drops an entry without a path, and the config is
+where the mistake is.
 
 Two choices the format forces, which the text report never had to make:
 
@@ -737,7 +742,6 @@ The handful that must survive any reshaping and has no file of its own in
 `adr/`.
 
 - Every violation carries `file:line`.
-- Checking nothing and finding nothing must look different (`#698`).
 - 2.0 requires PHP `^8.1` to run, independent of `TargetPhpVersion`
   (8.0–8.5), which is what the *analysed* project targets — the same
   distinction PHPStan, Psalm and Rector make.
