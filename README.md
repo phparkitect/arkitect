@@ -146,7 +146,8 @@ arkitect [command] [options]
 ```
 
 Exit codes: `0` clean, `1` violations, `2` misused — a bad option, a
-missing config, a config that returns something other than a `Config`.
+missing config, a config that returns something other than a `Config` or
+gives a rule a value it cannot take.
 
 ## What `src/` holds
 

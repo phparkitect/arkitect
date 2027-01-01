@@ -45,8 +45,15 @@ final class Console
             }
 
             $report = $this->reportFor($arguments->value('format', 'text'), $this->invocation($argv, $arguments));
+        } catch (\InvalidArgumentException $e) {
+            fwrite($err, $e->getMessage()."\n");
+
+            return self::MISUSED;
+        }
+
+        try {
             $config = $this->withBaselineFound($this->configFrom($arguments->value('config', 'phparkitect.php')));
-        } catch (\InvalidArgumentException|\RuntimeException $e) {
+        } catch (InvalidConfig $e) {
             fwrite($err, $e->getMessage()."\n");
 
             return self::MISUSED;
@@ -160,13 +167,17 @@ final class Console
     private function configFrom(string $path): Config
     {
         if (!is_file($path)) {
-            throw new \RuntimeException(\sprintf('No config at "%s". Point --config at one, or write it there.', $path));
+            throw new InvalidConfig(\sprintf('No config at "%s". Point --config at one, or write it there.', $path));
         }
 
-        $config = require $path;
+        try {
+            $config = require $path;
+        } catch (\Throwable $e) {
+            throw InvalidConfig::fromError($e, $path) ?? $e;
+        }
 
         if (!$config instanceof Config) {
-            throw new \RuntimeException(\sprintf('"%s" has to return a Config, and returned %s.', $path, get_debug_type($config)));
+            throw new InvalidConfig(\sprintf('"%s" has to return a Config, and returned %s.', $path, get_debug_type($config)));
         }
 
         return $config;
