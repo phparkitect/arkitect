@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Arkitect\Report;
 
 use Arkitect\Command\CheckResult;
+use Arkitect\Config;
+use Arkitect\Evaluate\RuleResult;
 use Arkitect\Evaluate\UnresolvedClass;
 use Arkitect\Evaluate\Violation;
 use Arkitect\Parser\DuplicateClasses;
@@ -35,11 +37,30 @@ final class GitlabReport implements Report
      */
     private const SEVERITY = 'major';
 
+    /** @param string $configPath where GitLab shows a mistake in the config, since it drops an entry without a path */
+    public function __construct(private readonly string $configPath)
+    {
+    }
+
     public function render(CheckResult $check): string
     {
         $entries = [];
 
+        if (0 === \count($check->ruleResults)) {
+            $entries[] = $this->entry('the config has no rules, so nothing was checked', Config::class, '', $this->configPath, 1);
+        }
+
         foreach ($check->ruleResults as $result) {
+            if ($result->matchedNothing()) {
+                $entries[] = $this->entry(
+                    \sprintf('"%s" checks nothing: it matched no classes', $result->because),
+                    RuleResult::class,
+                    $result->because,
+                    $this->configPath,
+                    1,
+                );
+            }
+
             foreach ($result->violations as $violation) {
                 $entries[] = $this->fromViolation($violation);
             }

@@ -204,6 +204,16 @@ final class ConsoleTest extends TestCase
         self::assertSame('Order.php', $entries[0]['location']['path']);
     }
 
+    public function test_the_gitlab_format_points_at_the_config_from_the_root(): void
+    {
+        $this->write('arch.php', \sprintf("<?php\n\nreturn \\Arkitect\\Config::create('%s');\n", $this->root));
+
+        [$code, $out] = $this->arkitect('--format=gitlab');
+
+        self::assertSame(1, $code);
+        self::assertSame('arch.php', json_decode($out, true, flags: \JSON_THROW_ON_ERROR)[0]['location']['path']);
+    }
+
     /**
      * A format nobody implements is a misuse, not an empty report: the run
      * would otherwise exit as if it had said something.

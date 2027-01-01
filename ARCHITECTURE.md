@@ -536,6 +536,10 @@ CodeClimate format reduced to the fields GitLab reads. Why it is named for
 GitLab, and there is no `json`, is in
 [`adr/there-is-no-generic-json-report.md`](adr/there-is-no-generic-json-report.md).
 
+A rule that matched no class and a config with no rules are entries at line 1
+of the config file: GitLab drops an entry without a path, and the config is
+where the mistake is.
+
 Two choices the format forces, which the text report never had to make:
 
 - **`check_name` is the constraint's class name**, naming the check and

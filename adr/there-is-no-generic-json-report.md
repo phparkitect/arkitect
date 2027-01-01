@@ -11,8 +11,9 @@ SonarQube, that does not include the path of the file.
 A machine-readable format is made for a tool that reads it, and is named after that
 tool. There is one, `--format=gitlab`, for GitLab's Code Quality report.
 
-It also lists the files that could not be parsed and the classes that could not be
-checked. They make the run fail, so leaving them out would show nothing wrong next
+It also lists the files that could not be parsed, the classes that could not be
+checked, and, at the first line of the config file, the rules that matched no class
+or a config with no rules. They make the run fail, so leaving them out would show nothing wrong next
 to a failed job.
 
 ## Rejected alternatives

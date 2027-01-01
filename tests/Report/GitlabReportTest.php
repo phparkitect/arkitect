@@ -25,7 +25,10 @@ final class GitlabReportTest extends TestCase
 {
     public function test_a_clean_run_is_an_empty_array(): void
     {
-        self::assertSame([], $this->entries([], []));
+        self::assertSame([], $this->entries(
+            [ParsedClassFixture::create('App\Order', isFinal: true)],
+            [Rule::allClasses()->should(new Constraint\IsFinal())->because('reasons')]
+        ));
     }
 
     public function test_a_violation_carries_the_five_fields_gitlab_reads(): void
@@ -124,7 +127,7 @@ final class GitlabReportTest extends TestCase
      */
     public function test_a_parsing_error_is_an_entry(): void
     {
-        $entries = $this->decode((new GitlabReport())->renderParsingErrors(new ParsingErrors(new ParsingError('src/Broken.php', 'syntax error'))));
+        $entries = $this->decode((new GitlabReport('phparkitect.php'))->renderParsingErrors(new ParsingErrors(new ParsingError('src/Broken.php', 'syntax error'))));
 
         self::assertCount(1, $entries);
         self::assertSame('src/Broken.php', $entries[0]['location']['path']);
@@ -134,7 +137,7 @@ final class GitlabReportTest extends TestCase
 
     public function test_each_declaration_of_a_duplicate_class_is_its_own_entry(): void
     {
-        $entries = $this->decode((new GitlabReport())->renderDuplicateClasses(DuplicateClasses::among(
+        $entries = $this->decode((new GitlabReport('phparkitect.php'))->renderDuplicateClasses(DuplicateClasses::among(
             ParsedClassFixture::create('App\Order', filePath: 'src/Order.php', line: 3),
             ParsedClassFixture::create('App\Order', filePath: 'lib/Order.php', line: 5),
         )));
@@ -157,13 +160,28 @@ final class GitlabReportTest extends TestCase
         self::assertSame(\Arkitect\Evaluate\UnresolvedClass::class, $entries[0]['check_name']);
     }
 
-    public function test_the_output_is_one_json_array(): void
+    public function test_a_rule_that_matched_no_class_is_an_entry_on_the_config(): void
     {
-        $rendered = (new GitlabReport())->render(
-            new CheckResult(0, new RuleResults())
+        $nowhere = Rule::allClasses()->that(new Selector\ResideInNamespace('App\Nowhere\\'))->should(new Constraint\IsFinal());
+
+        $entries = $this->entries(
+            [ParsedClassFixture::create('App\Order')],
+            [$nowhere->because('typo'), $nowhere->because('another typo')]
         );
 
-        self::assertSame('[]', trim($rendered));
+        self::assertCount(2, $entries);
+        self::assertSame('"typo" checks nothing: it matched no classes', $entries[0]['description']);
+        self::assertSame(['path' => 'phparkitect.php', 'lines' => ['begin' => 1]], $entries[0]['location']);
+        self::assertNotSame($entries[0]['fingerprint'], $entries[1]['fingerprint']);
+    }
+
+    public function test_a_config_without_rules_is_an_entry_on_the_config(): void
+    {
+        $entries = $this->entries([ParsedClassFixture::create('App\Order')], []);
+
+        self::assertCount(1, $entries);
+        self::assertSame('the config has no rules, so nothing was checked', $entries[0]['description']);
+        self::assertSame(['path' => 'phparkitect.php', 'lines' => ['begin' => 1]], $entries[0]['location']);
     }
 
     /**
@@ -177,7 +195,7 @@ final class GitlabReportTest extends TestCase
         $graph = new ParsedClassGraph(...$classes);
         $results = array_map(static fn (Rule $rule) => $rule->check($classes, $graph), $rules);
 
-        return $this->decode((new GitlabReport())->render(
+        return $this->decode((new GitlabReport('phparkitect.php'))->render(
             new CheckResult(\count($classes), new RuleResults(...$results))
         ));
     }
