@@ -43,17 +43,30 @@ final class Console
 
                 return self::CLEAN;
             }
-
-            $report = $this->reportFor($arguments->value('format', 'text'), $this->invocation($argv, $arguments));
         } catch (\InvalidArgumentException $e) {
             fwrite($err, $e->getMessage()."\n");
 
             return self::MISUSED;
         }
 
+        $configPath = $arguments->value('config', 'phparkitect.php');
+
+        // on its own, so that what the project's code throws is not caught
         try {
-            $config = $this->withBaselineFound($this->configFrom($arguments->value('config', 'phparkitect.php')));
+            $config = $this->withBaselineFound($this->configFrom($configPath));
         } catch (InvalidConfig $e) {
+            fwrite($err, $e->getMessage()."\n");
+
+            return self::MISUSED;
+        }
+
+        try {
+            $report = $this->reportFor(
+                $arguments->value('format', 'text'),
+                $this->invocation($argv, $arguments),
+                $this->pathFromRoot($configPath, $config)
+            );
+        } catch (\InvalidArgumentException $e) {
             fwrite($err, $e->getMessage()."\n");
 
             return self::MISUSED;
@@ -150,13 +163,22 @@ final class Console
             : $invocation;
     }
 
-    private function reportFor(string $format, string $invocation): Report
+    private function reportFor(string $format, string $invocation, string $configPath): Report
     {
         return match ($format) {
             'text' => new TextReport($invocation),
-            'gitlab' => new GitlabReport(),
+            'gitlab' => new GitlabReport($configPath),
             default => throw new \InvalidArgumentException(\sprintf('Unknown format "%s". Expected text or gitlab.', $format)),
         };
+    }
+
+    /** Like every other path in a report; as it was typed when it is outside the root. */
+    private function pathFromRoot(string $path, Config $config): string
+    {
+        $root = (string) realpath($config->root()).\DIRECTORY_SEPARATOR;
+        $absolute = (string) realpath($path);
+
+        return str_starts_with($absolute, $root) ? substr($absolute, \strlen($root)) : $path;
     }
 
     /**

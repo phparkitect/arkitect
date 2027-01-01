@@ -62,6 +62,43 @@ final class CollectTest extends TestCase
         self::assertCount(0, $result->classes[0]->dependencies);
     }
 
+    public function test_declarations_are_found_at_every_depth_and_keep_their_own_dependencies(): void
+    {
+        $result = (new ClassParser())->parse(<<<'PHP'
+            <?php
+            namespace App;
+            use App\Infra\Alpha;
+            use App\Infra\Beta;
+            use App\Infra\Gamma;
+
+            function outer(Alpha $a): void
+            {
+                class InFunction
+                {
+                    public function run(Beta $b): void
+                    {
+                        function inMethod(): void {}
+                    }
+                }
+            }
+
+            if (true) {
+                class InCondition
+                {
+                    public Gamma $c;
+                }
+            }
+
+            class Last {}
+            PHP, 'test.php', TargetPhpVersion::create('8.5'));
+
+        self::assertSame(['App\outer', 'App\inMethod'], $result->functions);
+        self::assertSame(
+            ['App\InFunction' => ['App\Infra\Beta'], 'App\InCondition' => ['App\Infra\Gamma'], 'App\Last' => []],
+            array_map(fn ($class) => $this->names($class->dependencies), array_column($result->classes, null, 'fqcn'))
+        );
+    }
+
     public function test_extends_and_implements_are_dependencies(): void
     {
         $result = (new ClassParser())->parse(<<<'PHP'

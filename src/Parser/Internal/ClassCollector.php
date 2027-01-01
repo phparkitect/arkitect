@@ -25,25 +25,27 @@ final class ClassCollector
     private const NAME_SEGMENT = '[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*';
 
     /**
-     * @param list<Node>  $stmts
      * @param list<Token> $tokens
      *
      * @return list<ParsedClass>
      */
-    public function collect(array $stmts, array $tokens, string $filePath): array
+    public function collect(NestedNodes $file, array $tokens, string $filePath): array
     {
-        return $this->findClasses($stmts, $tokens, $filePath, $this->collectUseImports($stmts));
+        $imports = $this->collectUseImports($file);
+
+        return $file->collect(function (Node $node) use ($tokens, $filePath, $imports): array {
+            $declaration = $this->declarationOf($node);
+
+            return $node instanceof Node\Stmt\ClassLike && null !== $declaration
+                ? [$this->buildParsedClass($node, $declaration, $tokens, $filePath, $imports)]
+                : [];
+        });
     }
 
-    /**
-     * @param list<Node> $stmts
-     *
-     * @return list<string>
-     */
-    public function collectFunctions(array $stmts): array
+    /** @return list<string> */
+    public function collectFunctions(NestedNodes $file): array
     {
-        return $this->walk(
-            $stmts,
+        return $file->collect(
             static fn (Node $node) => $node instanceof Node\Stmt\Function_ && null !== $node->namespacedName
                 ? [$node->namespacedName->toString()]
                 : []
@@ -51,60 +53,42 @@ final class ClassCollector
     }
 
     /**
-     * Looks for named class-like declarations. Does not, by itself, look at
-     * what's inside one — that's a separate walk (collectTypeReferences),
-     * called once per class found, rooted at that class's own body. A
-     * top-level function's body is never passed to that walk: there is no
-     * code path that could hand it a scope to attach to.
+     * Every fact is read from the declaration's own nodes, never from the
+     * file's: that is what keeps what is written outside the class out of it.
      *
-     * @param list<Node>          $nodes
-     * @param list<Token>         $tokens
+     * @param list<Token>          $tokens
      * @param array<string,string> $imports short name => FQCN, for resolving docblock names
-     *
-     * @return list<ParsedClass>
      */
-    private function findClasses(array $nodes, array $tokens, string $filePath, array $imports): array
+    private function buildParsedClass(Node\Stmt\ClassLike $node, Declaration $declaration, array $tokens, string $filePath, array $imports): ParsedClass
     {
-        $classes = [];
+        $attributes = new NestedNodes(...$declaration->attrGroups);
+        $body = new NestedNodes(...$declaration->stmts);
 
-        foreach ($nodes as $node) {
-            $declaration = $this->declarationOf($node);
-
-            if ($node instanceof Node\Stmt\ClassLike && null !== $declaration) {
-                $classes[] = new ParsedClass(
-                    fqcn: $declaration->fqcn,
-                    line: $declaration->line,
-                    filePath: $filePath,
-                    kind: $declaration->kind,
-                    extends: new TypeReferences(...$declaration->extends),
-                    implements: new TypeReferences(...$declaration->implements),
-                    traits: new TypeReferences(...$this->traitsIn($declaration->stmts)),
-                    dependencies: new Dependencies(
-                        ...$this->toDependencies([
-                            ...$declaration->extends,
-                            ...$declaration->implements,
-                            ...$this->collectTraits($declaration->stmts),
-                            ...$this->collectTypeReferences($declaration->attrGroups),
-                            ...$this->collectTypeReferences($declaration->stmts),
-                            ...$this->collectDocBlockReferences($declaration->stmts, $imports),
-                        ]),
-                        ...$this->collectFunctionCalls($declaration->stmts),
-                    ),
-                    attributes: new TypeReferences(...$this->attributesIn($declaration->attrGroups)),
-                    docBlock: $this->docBlockOf($node, $tokens),
-                    isFinal: $declaration->isFinal,
-                    isReadonly: $declaration->isReadonly,
-                    isAbstract: $declaration->isAbstract,
-                );
-                $classes = array_merge($classes, $this->findClasses($declaration->stmts, $tokens, $filePath, $imports));
-
-                continue;
-            }
-
-            $classes = array_merge($classes, $this->findClasses($this->children($node), $tokens, $filePath, $imports));
-        }
-
-        return $classes;
+        return new ParsedClass(
+            fqcn: $declaration->fqcn,
+            line: $declaration->line,
+            filePath: $filePath,
+            kind: $declaration->kind,
+            extends: new TypeReferences(...$declaration->extends),
+            implements: new TypeReferences(...$declaration->implements),
+            traits: new TypeReferences(...$this->traitsIn($declaration->stmts)),
+            dependencies: new Dependencies(
+                ...$this->toDependencies([
+                    ...$declaration->extends,
+                    ...$declaration->implements,
+                    ...$this->collectTraits($body),
+                    ...$this->collectTypeReferences($attributes),
+                    ...$this->collectTypeReferences($body),
+                    ...$this->collectDocBlockReferences($body, $imports),
+                ]),
+                ...$this->collectFunctionCalls($body),
+            ),
+            attributes: new TypeReferences(...$this->attributesIn($declaration->attrGroups)),
+            docBlock: $this->docBlockOf($node, $tokens),
+            isFinal: $declaration->isFinal,
+            isReadonly: $declaration->isReadonly,
+            isAbstract: $declaration->isAbstract,
+        );
     }
 
     /**
@@ -130,8 +114,8 @@ final class ClassCollector
 
     /**
      * The per-kind differences (Class_/Interface_/Trait_/Enum_) collapsed
-     * into one shape, so the rest of the walk doesn't need to know which
-     * kind it's looking at. Returns null for anything that isn't a named
+     * into one shape, so the rest of the collector doesn't need to know
+     * which kind it's looking at. Returns null for anything that isn't a named
      * class-like declaration (including anonymous classes).
      */
     private function declarationOf(Node $node): ?Declaration
@@ -246,16 +230,10 @@ final class ClassCollector
         );
     }
 
-    /**
-     * Every type name referenced anywhere in the given nodes.
-     *
-     * @param list<Node> $nodes
-     *
-     * @return list<TypeReference>
-     */
-    private function collectTypeReferences(array $nodes): array
+    /** @return list<TypeReference> */
+    private function collectTypeReferences(NestedNodes $nodes): array
     {
-        return $this->walk($nodes, fn (Node $node) => array_map(
+        return $nodes->collect(fn (Node $node) => array_map(
             static fn (Node\Name\FullyQualified $type) => new TypeReference($type->toString(), $node->getStartLine()),
             $this->typesReferencedBy($node)
         ));
@@ -308,13 +286,11 @@ final class ClassCollector
      * Calls through a variable or an expression name no function, so there
      * is nothing to depend on.
      *
-     * @param list<Node> $nodes
-     *
      * @return list<FunctionDependency>
      */
-    private function collectFunctionCalls(array $nodes): array
+    private function collectFunctionCalls(NestedNodes $nodes): array
     {
-        return $this->walk($nodes, static function (Node $node): array {
+        return $nodes->collect(static function (Node $node): array {
             if (!$node instanceof Node\Expr\FuncCall || !$node->name instanceof Node\Name) {
                 return [];
             }
@@ -372,15 +348,10 @@ final class ClassCollector
         return $this->namesToReferences($names);
     }
 
-    /**
-     * @param list<Node> $nodes
-     *
-     * @return list<TypeReference>
-     */
-    private function collectTraits(array $nodes): array
+    /** @return list<TypeReference> */
+    private function collectTraits(NestedNodes $nodes): array
     {
-        return $this->walk(
-            $nodes,
+        return $nodes->collect(
             fn (Node $node) => $node instanceof Node\Stmt\TraitUse ? $this->namesToReferences($node->traits) : []
         );
     }
@@ -398,14 +369,13 @@ final class ClassCollector
      * is what keeps `int`, `list` and `@deprecated` out, so none of them
      * needs a keyword list to exclude it.
      *
-     * @param list<Node>           $nodes
      * @param array<string,string> $imports short name => FQCN
      *
      * @return list<TypeReference>
      */
-    private function collectDocBlockReferences(array $nodes, array $imports): array
+    private function collectDocBlockReferences(NestedNodes $nodes, array $imports): array
     {
-        return $this->walk($nodes, fn (Node $node) => $this->docBlockTypesOf($node, $imports));
+        return $nodes->collect(fn (Node $node) => $this->docBlockTypesOf($node, $imports));
     }
 
     /**
@@ -494,33 +464,22 @@ final class ClassCollector
         return implode('\\', [$imports[$alias], ...$segments]);
     }
 
-    /**
-     * @param list<Node> $nodes
-     *
-     * @return array<string,string> short name => FQCN
-     */
-    private function collectUseImports(array $nodes): array
+    /** @return array<string,string> short name => FQCN */
+    private function collectUseImports(NestedNodes $file): array
     {
+        $uses = $file->collect(
+            static fn (Node $node) => $node instanceof Node\Stmt\Use_ || $node instanceof Node\Stmt\GroupUse ? [$node] : []
+        );
         $imports = [];
 
-        foreach ($nodes as $node) {
-            if ($node instanceof Node\Stmt\Use_) {
-                foreach ($node->uses as $item) {
-                    if ($this->importsAType($node, $item)) {
-                        $imports[$item->alias?->toString() ?? $item->name->getLast()] = $item->name->toString();
-                    }
+        foreach ($uses as $use) {
+            $prefix = $use instanceof Node\Stmt\GroupUse ? $use->prefix->toString().'\\' : '';
+
+            foreach ($use->uses as $item) {
+                if ($this->importsAType($use, $item)) {
+                    $imports[$item->getAlias()->toString()] = $prefix.$item->name->toString();
                 }
             }
-
-            if ($node instanceof Node\Stmt\GroupUse) {
-                foreach ($node->uses as $item) {
-                    if ($this->importsAType($node, $item)) {
-                        $imports[$item->alias?->toString() ?? $item->name->getLast()] = $node->prefix->toString().'\\'.$item->name->toString();
-                    }
-                }
-            }
-
-            $imports = [...$imports, ...$this->collectUseImports($this->children($node))];
         }
 
         return $imports;
@@ -533,53 +492,5 @@ final class ClassCollector
     private function importsAType(Node\Stmt\Use_|Node\Stmt\GroupUse $use, Node\UseItem $item): bool
     {
         return Node\Stmt\Use_::TYPE_NORMAL === ($item->type ?: $use->type);
-    }
-
-    /**
-     * The one recursive traversal shape shared by every "find all facts of
-     * kind X anywhere in these nodes" query: extract from a node, recurse
-     * into its children, flatten. `$extract` never sees a node outside the
-     * subtree it was called on — callers control the scope by choosing
-     * what to pass as $nodes, not by checking state.
-     *
-     * @template T
-     *
-     * @param list<Node>            $nodes
-     * @param callable(Node): list<T> $extract
-     *
-     * @return list<T>
-     */
-    private function walk(array $nodes, callable $extract): array
-    {
-        $found = [];
-
-        foreach ($nodes as $node) {
-            $found[] = $extract($node);
-            $found[] = $this->walk($this->children($node), $extract);
-        }
-
-        return array_merge(...$found);
-    }
-
-    /** @return list<Node> */
-    private function children(Node $node): array
-    {
-        $children = [];
-
-        foreach ($node->getSubNodeNames() as $name) {
-            $value = $node->$name;
-
-            if ($value instanceof Node) {
-                $children[] = $value;
-            } elseif (\is_array($value)) {
-                foreach ($value as $item) {
-                    if ($item instanceof Node) {
-                        $children[] = $item;
-                    }
-                }
-            }
-        }
-
-        return $children;
     }
 }

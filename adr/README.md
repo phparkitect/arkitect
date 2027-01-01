@@ -29,6 +29,7 @@ does not show why it was made.
 - [Inheritance checks are transitive by default](inheritance-checks-are-transitive-by-default.md)
 - [Undecidable classes are not violations](undecidable-classes-are-not-violations.md)
 - [Impossible requirements are not violations](impossible-requirements-are-not-violations.md)
+- [A run that checks nothing fails](a-run-that-checks-nothing-fails.md)
 
 ## Config
 

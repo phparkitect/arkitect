@@ -44,10 +44,13 @@ final class RuleResult
         );
     }
 
-    /** The selectors picked nothing: the `that()` is the thing to fix. */
+    /**
+     * The selectors picked nothing: the `that()` is the thing to fix. Not
+     * known when a class could not be matched, since it may be one of them.
+     */
     public function matchedNothing(): bool
     {
-        return 0 === $this->selected;
+        return 0 === $this->selected && $this->isConclusive();
     }
 
     /**

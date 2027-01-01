@@ -31,14 +31,24 @@ final class CheckResult
         return new Violations(...$violations);
     }
 
+    public function hasNoRules(): bool
+    {
+        return 0 === \count($this->ruleResults);
+    }
+
     /**
-     * An unresolved class counts against the run: something went
-     * unlooked-at, and a green result would say otherwise.
+     * An unresolved class, a rule that matched nothing and a config with no
+     * rules count against the run: something went unlooked-at, and a green
+     * result would say otherwise.
      */
     public function isClean(): bool
     {
+        if ($this->hasNoRules()) {
+            return false;
+        }
+
         foreach ($this->ruleResults as $result) {
-            if (0 !== \count($result->violations) || !$result->isConclusive()) {
+            if (0 !== \count($result->violations) || !$result->isConclusive() || $result->matchedNothing()) {
                 return false;
             }
         }

@@ -10,9 +10,9 @@ use PhpParser\Node;
 
 /**
  * The per-kind differences (Class_/Interface_/Trait_/Enum_) collapsed into
- * one shape, so the rest of the walk doesn't need to know which kind it's
- * looking at. Built by ClassCollector::declarationOf(), consumed by
- * ClassCollector::findClasses() to build the eventual ParsedClass.
+ * one shape, so the rest of the collector doesn't need to know which kind
+ * it's looking at. Built by ClassCollector::declarationOf(), consumed by
+ * ClassCollector::buildParsedClass() to build the eventual ParsedClass.
  *
  * @internal
  */

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Arkitect\Report;
 
 use Arkitect\Command\CheckResult;
+use Arkitect\Config;
+use Arkitect\Evaluate\RuleResult;
 use Arkitect\Evaluate\UnresolvedClass;
 use Arkitect\Evaluate\Violation;
 use Arkitect\Parser\DuplicateClasses;
@@ -35,11 +37,27 @@ final class GitlabReport implements Report
      */
     private const SEVERITY = 'major';
 
+    public function __construct(private readonly string $configPath)
+    {
+    }
+
     public function render(CheckResult $check): string
     {
         $entries = [];
 
+        if ($check->hasNoRules()) {
+            $entries[] = $this->fromConfig('the config has no rules, so nothing was checked', Config::class, '');
+        }
+
         foreach ($check->ruleResults as $result) {
+            if ($result->matchedNothing()) {
+                $entries[] = $this->fromConfig(
+                    \sprintf('"%s" checks nothing: it matched no classes', $result->because),
+                    RuleResult::class,
+                    $result->because,
+                );
+            }
+
             foreach ($result->violations as $violation) {
                 $entries[] = $this->fromViolation($violation);
             }
@@ -86,7 +104,7 @@ final class GitlabReport implements Report
     private function encode(array $entries): string
     {
         // slashes unescaped so a path reads as a path in the artifact
-        return json_encode($entries, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR)."\n";
+        return json_encode($entries, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR)."\n";
     }
 
     /** @return array<string, mixed> */
@@ -118,6 +136,17 @@ final class GitlabReport implements Report
             $unresolved->filePath,
             $unresolved->line,
         );
+    }
+
+    /**
+     * A mistake in the config has no class to point at, and GitLab drops an
+     * entry without a path.
+     *
+     * @return array<string, mixed>
+     */
+    private function fromConfig(string $description, string $checkName, string $identity): array
+    {
+        return $this->entry($description, $checkName, $identity, $this->configPath, 1);
     }
 
     /** @return array<string, mixed> */

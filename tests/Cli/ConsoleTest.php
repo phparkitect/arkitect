@@ -76,6 +76,34 @@ final class ConsoleTest extends TestCase
         self::assertStringNotContainsString('no violations', $out);
     }
 
+    public function test_a_rule_that_matches_no_class_exits_one(): void
+    {
+        $this->write('src/Order.php', "<?php\nnamespace App;\nfinal class Order {}\n");
+        $this->write('arch.php', str_replace(
+            '->should(',
+            "->that(new \\Arkitect\\Evaluate\\Selector\\ResideInNamespace('App\\Nope\\\\'))->should(",
+            $this->config()
+        ));
+
+        [$code, $out] = $this->arkitect('check');
+
+        self::assertSame(1, $code);
+        self::assertStringContainsString('"everything is final" matched no classes', $out);
+        self::assertStringNotContainsString('✓', $out);
+    }
+
+    public function test_a_config_without_rules_exits_one(): void
+    {
+        $this->write('src/Order.php', "<?php\nnamespace App;\nfinal class Order {}\n");
+        $this->write('arch.php', \sprintf("<?php\n\nreturn \\Arkitect\\Config::create('%s');\n", $this->root));
+
+        [$code, $out] = $this->arkitect('check');
+
+        self::assertSame(1, $code);
+        self::assertStringContainsString('the config has no rules', $out);
+        self::assertStringNotContainsString('✓', $out);
+    }
+
     public function test_a_file_that_cannot_be_parsed_stops_nothing_when_its_directory_is_not_scanned(): void
     {
         $this->write('Order.php', "<?php\nnamespace App;\nfinal class Order {}\n");
@@ -246,6 +274,16 @@ final class ConsoleTest extends TestCase
 
         self::assertCount(1, $entries);
         self::assertSame('Order.php', $entries[0]['location']['path']);
+    }
+
+    public function test_the_gitlab_format_points_at_the_config_from_the_root(): void
+    {
+        $this->write('arch.php', \sprintf("<?php\n\nreturn \\Arkitect\\Config::create('%s');\n", $this->root));
+
+        [$code, $out] = $this->arkitect('--format=gitlab');
+
+        self::assertSame(1, $code);
+        self::assertSame('arch.php', json_decode($out, true, flags: \JSON_THROW_ON_ERROR)[0]['location']['path']);
     }
 
     /**
