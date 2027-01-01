@@ -193,7 +193,8 @@ Selectors, in `Evaluate\Selector`: `ResideInNamespace`,
 `NotResideInNamespace`, `ResideInOneOfTheseNamespaces`,
 `NotResideInOneOfTheseNamespaces`, `ResideInDirectory`,
 `NotResideInDirectory`, `ResideInOneOfTheseDirectories`,
-`HaveNameMatching`, `HaveAttribute`, `IsA`, `Extend`, `Implement`.
+`HaveNameMatching`, `HaveAttribute`, `IsA`, `Extend`, `Implement`,
+`IsInterface`, `IsTrait`, `IsEnum`.
 Several are combined with and.
 
 Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
@@ -201,7 +202,8 @@ Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
 `DependOnlyOnTheseNamespaces`, `ResideInNamespace`, `HaveNameMatching`,
 `MatchOneOfTheseNames`,
 `HaveAttribute`, `HaveAnnotation`, `HaveTrait`, `IsA`, `Extend`, `Implement`,
-`IsFinal`, `IsAbstract`, `IsReadonly`. `Extend`, `Implement` and `HaveTrait`
+`IsFinal`, `IsAbstract`, `IsReadonly`, `IsInterface`, `IsTrait`, `IsEnum`.
+`Extend`, `Implement` and `HaveTrait`
 take a `Depth`: `Transitive` by default, since a class that inherits an
 interface from its parent really does implement it, and `Direct` for a rule
 about the declaration itself. For `HaveTrait`, `Transitive` also counts the

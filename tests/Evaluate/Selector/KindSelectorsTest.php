@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Arkitect\Tests\Evaluate\Selector;
+
+use Arkitect\Evaluate\Selector\IsEnum;
+use Arkitect\Evaluate\Selector\IsInterface;
+use Arkitect\Evaluate\Selector\IsTrait;
+use Arkitect\Evaluate\Selector\Selection;
+use Arkitect\Evaluate\Selector\Selector;
+use Arkitect\Parser\ClassKind;
+use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ParsedClassFixture;
+use PHPUnit\Framework\TestCase;
+
+final class KindSelectorsTest extends TestCase
+{
+    /** @return iterable<string, array{Selector, ClassKind}> */
+    public static function selectors(): iterable
+    {
+        yield 'interface' => [new IsInterface(), ClassKind::Interface];
+        yield 'trait' => [new IsTrait(), ClassKind::Trait];
+        yield 'enum' => [new IsEnum(), ClassKind::Enum];
+    }
+
+    /** @dataProvider selectors */
+    public function test_only_its_own_kind_is_selected(Selector $selector, ClassKind $selected): void
+    {
+        foreach (ClassKind::cases() as $kind) {
+            $class = ParsedClassFixture::create('App\Foo', kind: $kind);
+
+            self::assertSame(
+                $kind === $selected ? Selection::Yes : Selection::No,
+                $selector->matches($class, new ParsedClassGraph()),
+                $kind->name
+            );
+        }
+    }
+}
