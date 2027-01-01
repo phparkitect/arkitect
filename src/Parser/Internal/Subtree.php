@@ -43,6 +43,7 @@ final class Subtree
         return $found;
     }
 
+    /** NodeFinder gives the same list, but goes through a visitor and takes longer. */
     private function add(Node $node): void
     {
         $this->nodes[] = $node;

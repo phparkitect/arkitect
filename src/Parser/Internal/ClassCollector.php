@@ -54,8 +54,7 @@ final class ClassCollector
 
     /**
      * Every fact is read from the declaration's own nodes, never from the
-     * file's: that is what keeps the body of a top-level function, or of
-     * another class, out of this one.
+     * file's: that is what keeps what is written outside the class out of it.
      *
      * @param list<Token>          $tokens
      * @param array<string,string> $imports short name => FQCN, for resolving docblock names
@@ -478,7 +477,7 @@ final class ClassCollector
 
             foreach ($use->uses as $item) {
                 if ($this->importsAType($use, $item)) {
-                    $imports[$item->alias?->toString() ?? $item->name->getLast()] = $prefix.$item->name->toString();
+                    $imports[$item->getAlias()->toString()] = $prefix.$item->name->toString();
                 }
             }
         }
