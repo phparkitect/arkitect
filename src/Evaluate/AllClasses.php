@@ -18,6 +18,8 @@ final class AllClasses
     /** @param list<string> $classes */
     public function except(array $classes): RuleDraft
     {
+        ExtraArguments::reject(self::class, __FUNCTION__, \func_get_args(), ['App\Order', 'App\Invoice']);
+
         return RuleDraft::start(new ExcludedClasses(...$classes));
     }
 

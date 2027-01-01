@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect;
 
+use Arkitect\Evaluate\ExtraArguments;
 use Arkitect\Evaluate\Rule;
 use Arkitect\Evaluate\Rules;
 use Arkitect\Parser\TargetPhpVersion;
@@ -153,6 +154,8 @@ final class Config
      */
     public function withDependencies(array $directories): self
     {
+        ExtraArguments::reject(self::class, __FUNCTION__, \func_get_args(), ['vendor', 'tools']);
+
         return new self(
             root: $this->root,
             rules: $this->rules,
@@ -173,6 +176,8 @@ final class Config
      */
     public function withoutScanning(array $directories): self
     {
+        ExtraArguments::reject(self::class, __FUNCTION__, \func_get_args(), ['var/cache', 'tests/fixtures']);
+
         return new self(
             root: $this->root,
             rules: $this->rules,
