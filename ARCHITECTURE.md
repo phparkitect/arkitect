@@ -584,6 +584,11 @@ though it were new. So does a write that could not land: being told the
 violations were accepted while the file was never written is the same
 failure one step earlier.
 
+A file that is there and cannot be read as a baseline stops it too. Only one
+written by 1.x gets `generate-baseline` as a suggestion: for a file with a git
+conflict in it that command would accept the new violations as well, and for a
+file that is something else it would overwrite it.
+
 With nothing declared, `generate-baseline` writes to
 `Config::DEFAULT_BASELINE` and `check` uses a file sitting there, so the
 adoption path is two commands and no config edit. The asymmetry is the
