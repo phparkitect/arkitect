@@ -234,6 +234,7 @@ Four things to know about the arguments:
 Multi-value constructors in the classes a config writes take an `array`,
 not a splat, so a second argument stays possible. Internal collections use
 typed variadics instead.
+An argument after the list is an error, where PHP alone would ignore it.
 
 ## The baseline
 
