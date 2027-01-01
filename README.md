@@ -200,14 +200,15 @@ Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
 `NotDependOnTheseClasses`, `NotDependOnTheseFunctions`,
 `DependOnlyOnTheseNamespaces`, `ResideInNamespace`, `HaveNameMatching`,
 `MatchOneOfTheseNames`,
-`HaveAttribute`, `HaveTrait`, `IsA`, `Extend`, `Implement`,
+`HaveAttribute`, `HaveAnnotation`, `HaveTrait`, `IsA`, `Extend`, `Implement`,
 `IsFinal`, `IsAbstract`, `IsReadonly`. `Extend`, `Implement` and `HaveTrait`
 take a `Depth`: `Transitive` by default, since a class that inherits an
 interface from its parent really does implement it, and `Direct` for a rule
 about the declaration itself. For `HaveTrait`, `Transitive` also counts the
 traits used by other traits. `HaveAttribute`, in both lists, looks only at the
 attributes written on the class: not at those on its members, nor at those
-of its parents.
+of its parents. `HaveAnnotation('@psalm-immutable')` looks only at the
+docblock of the class.
 
 Four things to know about the arguments:
 

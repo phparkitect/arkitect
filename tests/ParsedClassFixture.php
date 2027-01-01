@@ -36,6 +36,7 @@ final class ParsedClassFixture
         int $line = 7,
         string $filePath = 'src/Foo.php',
         array $attributes = [],
+        ?string $docBlock = null,
     ): ParsedClass {
         return new ParsedClass(
             fqcn: $fqcn,
@@ -55,7 +56,7 @@ final class ParsedClassFixture
                 )
             ),
             attributes: self::references($attributes, $line),
-            docBlocks: [],
+            docBlock: $docBlock,
             isFinal: $isFinal,
             isReadonly: $isReadonly,
             isAbstract: $isAbstract,

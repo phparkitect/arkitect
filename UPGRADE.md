@@ -74,6 +74,23 @@ final class UserController
 `HaveAttribute('Deprecated')` was true of this class on 1.x, and is not any more.
 The attribute is also given as a full class name, without wildcards.
 
+### `ContainDocBlockLike` is now `HaveAnnotation`
+
+It looks for one annotation instead of a piece of text, and only in the docblock
+of the class, not in those of its members:
+
+```diff
+- new ContainDocBlockLike('@psalm-immutable')
++ new Constraint\HaveAnnotation('@psalm-immutable')
+```
+
+The name has to match exactly, and what follows it is ignored. An annotation that
+names a class, such as `@ORM\Entity`, cannot be checked. `HaveAnnotation` is not
+available in `that()`.
+
+`NotContainDocBlockLike` is gone. To forbid a class that docblocks mention, as in
+`@throws \Exception`, use `NotDependOnTheseClasses`.
+
 ### `HaveTrait` also counts inherited traits
 
 A trait used by a parent class, or by another trait, now counts:

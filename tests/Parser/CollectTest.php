@@ -366,8 +366,7 @@ final class CollectTest extends TestCase
             }
             PHP, 'test.php', TargetPhpVersion::create('8.5'));
 
-        self::assertCount(1, $result->classes[0]->docBlocks);
-        self::assertStringContainsString('@Assert\NotBlank', $result->classes[0]->docBlocks[0]);
+        self::assertStringContainsString('@Assert\NotBlank', (string) $result->classes[0]->docBlock);
     }
 
     public function test_a_static_property_is_a_dependency_on_its_class(): void

@@ -12,6 +12,7 @@ use Arkitect\Parser\ParsedClass;
 use Arkitect\Parser\TypeReference;
 use Arkitect\Parser\TypeReferences;
 use PhpParser\Node;
+use PhpParser\Token;
 
 /**
  * @internal
@@ -24,13 +25,14 @@ final class ClassCollector
     private const NAME_SEGMENT = '[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*';
 
     /**
-     * @param list<Node> $stmts
+     * @param list<Node>  $stmts
+     * @param list<Token> $tokens
      *
      * @return list<ParsedClass>
      */
-    public function collect(array $stmts, string $filePath): array
+    public function collect(array $stmts, array $tokens, string $filePath): array
     {
-        return $this->findClasses($stmts, $filePath, $this->collectUseImports($stmts));
+        return $this->findClasses($stmts, $tokens, $filePath, $this->collectUseImports($stmts));
     }
 
     /**
@@ -56,21 +58,19 @@ final class ClassCollector
      * code path that could hand it a scope to attach to.
      *
      * @param list<Node>          $nodes
+     * @param list<Token>         $tokens
      * @param array<string,string> $imports short name => FQCN, for resolving docblock names
      *
      * @return list<ParsedClass>
      */
-    private function findClasses(array $nodes, string $filePath, array $imports): array
+    private function findClasses(array $nodes, array $tokens, string $filePath, array $imports): array
     {
         $classes = [];
 
         foreach ($nodes as $node) {
             $declaration = $this->declarationOf($node);
 
-            if (null !== $declaration) {
-                $docComment = $node->getDocComment();
-                $ownDocBlock = null !== $docComment ? [$docComment->getText()] : [];
-
+            if ($node instanceof Node\Stmt\ClassLike && null !== $declaration) {
                 $classes[] = new ParsedClass(
                     fqcn: $declaration->fqcn,
                     line: $declaration->line,
@@ -91,20 +91,41 @@ final class ClassCollector
                         ...$this->collectFunctionCalls($declaration->stmts),
                     ),
                     attributes: new TypeReferences(...$this->attributesIn($declaration->attrGroups)),
-                    docBlocks: array_merge($ownDocBlock, $this->collectDocBlocks($declaration->stmts)),
+                    docBlock: $this->docBlockOf($node, $tokens),
                     isFinal: $declaration->isFinal,
                     isReadonly: $declaration->isReadonly,
                     isAbstract: $declaration->isAbstract,
                 );
-                $classes = array_merge($classes, $this->findClasses($declaration->stmts, $filePath, $imports));
+                $classes = array_merge($classes, $this->findClasses($declaration->stmts, $tokens, $filePath, $imports));
 
                 continue;
             }
 
-            $classes = array_merge($classes, $this->findClasses($this->children($node), $filePath, $imports));
+            $classes = array_merge($classes, $this->findClasses($this->children($node), $tokens, $filePath, $imports));
         }
 
         return $classes;
+    }
+
+    /**
+     * php-parser gives a declaration only the comments in front of its first
+     * token, and a docblock can also follow the attributes or a modifier.
+     *
+     * @param list<Token> $tokens
+     */
+    private function docBlockOf(Node\Stmt\ClassLike $class, array $tokens): ?string
+    {
+        $lastAttributes = end($class->attrGroups);
+        $start = false === $lastAttributes ? $class->getStartTokenPos() : $lastAttributes->getEndTokenPos();
+        $end = $class->name?->getStartTokenPos() ?? $start;
+
+        for ($position = $end; $position > $start; --$position) {
+            if ($tokens[$position]->is(\T_DOC_COMMENT)) {
+                return $tokens[$position]->text;
+            }
+        }
+
+        return $class->getDocComment()?->getText();
     }
 
     /**
@@ -128,8 +149,7 @@ final class ClassCollector
                 line: $line,
                 stmts: $node->stmts,
                 // attribute groups on the declaration itself (`#[X] class Foo`) are a
-                // property of $node, not part of $node->stmts — same reason $node's own
-                // doc comment needs separate handling from collectDocBlocks($stmts)
+                // property of $node, not part of $node->stmts
                 attrGroups: $node->attrGroups,
                 kind: ClassKind::RegularClass,
                 extends: null !== $node->extends ? [new TypeReference($node->extends->toString(), $node->extends->getStartLine())] : [],
@@ -362,23 +382,6 @@ final class ClassCollector
         return $this->walk(
             $nodes,
             fn (Node $node) => $node instanceof Node\Stmt\TraitUse ? $this->namesToReferences($node->traits) : []
-        );
-    }
-
-    /**
-     * @param list<Node> $nodes
-     *
-     * @return list<string>
-     */
-    private function collectDocBlocks(array $nodes): array
-    {
-        return $this->walk(
-            $nodes,
-            static function (Node $node): array {
-                $docComment = $node->getDocComment();
-
-                return null !== $docComment ? [$docComment->getText()] : [];
-            }
         );
     }
 

@@ -171,7 +171,7 @@ final class ParserTest extends TestCase
             traits: new TypeReferences(),
             dependencies: new Dependencies(),
             attributes: new TypeReferences(),
-            docBlocks: [],
+            docBlock: null,
             isFinal: false,
             isReadonly: false,
             isAbstract: false,
@@ -502,8 +502,47 @@ final class ParserTest extends TestCase
             }
             PHP);
 
-        self::assertCount(1, $class->docBlocks);
-        self::assertStringContainsString('@Assert\NotBlank', $class->docBlocks[0]);
+        self::assertStringContainsString('@Assert\NotBlank', (string) $class->docBlock);
+    }
+
+    /** @dataProvider docBlockPositions */
+    public function test_the_docblock_of_a_class_is_found_wherever_it_is_written(string $declaration): void
+    {
+        $class = $this->onlyClassOf('<?php '.$declaration);
+
+        self::assertSame('/** @psalm-immutable */', $class->docBlock);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function docBlockPositions(): iterable
+    {
+        yield 'before the attributes' => ['/** @psalm-immutable */ #[Entity] final class OrderPlaced {}'];
+        yield 'after the attributes' => ['#[Entity] /** @psalm-immutable */ final class OrderPlaced {}'];
+        yield 'after a modifier' => ['final /** @psalm-immutable */ class OrderPlaced {}'];
+        yield 'the last of two' => ['/** An order. */ #[Entity] /** @psalm-immutable */ final class OrderPlaced {}'];
+        yield 'not one inside an attribute' => ['/** @psalm-immutable */ #[Entity(/** The table. */ "orders")] final class OrderPlaced {}'];
+    }
+
+    public function test_the_docblock_of_a_member_is_not_the_one_of_the_class(): void
+    {
+        $class = $this->onlyClassOf(<<<'PHP'
+            <?php
+            namespace App;
+
+            final class OrderPlaced
+            {
+                /** @psalm-immutable */
+                private string $id;
+
+                /** @psalm-immutable */
+                public function id(): string
+                {
+                    return $this->id;
+                }
+            }
+            PHP);
+
+        self::assertNull($class->docBlock);
     }
 
     public function test_anonymous_class_dependencies_attach_to_the_enclosing_class(): void

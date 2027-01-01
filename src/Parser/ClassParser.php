@@ -43,7 +43,7 @@ final class ClassParser
         try {
             $stmts = $traverser->traverse($stmts);
             $collector = new ClassCollector();
-            $classes = $collector->collect($stmts, $filePath);
+            $classes = $collector->collect($stmts, $phpParser->getTokens(), $filePath);
             $functions = $collector->collectFunctions($stmts);
         } catch (\Throwable $e) {
             $errors[] = new ParsingError($filePath, $e->getMessage());

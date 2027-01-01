@@ -448,7 +448,7 @@ final class ClassGraphTest extends TestCase
             traits: new TypeReferences(...array_map(static fn ($n) => new TypeReference($n, 1), $traits)),
             dependencies: new Dependencies(),
             attributes: new TypeReferences(),
-            docBlocks: [],
+            docBlock: null,
             isFinal: false,
             isReadonly: false,
             isAbstract: false,
