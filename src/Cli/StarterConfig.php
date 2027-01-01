@@ -83,6 +83,6 @@ final class StarterConfig
     /** A backslash needs doubling only before the closing quote. */
     private static function quote(string $value): string
     {
-        return "'".preg_replace('/\\\\$/', '\\\\\\\\', $value)."'";
+        return "'".(str_ends_with($value, '\\') ? $value.'\\' : $value)."'";
     }
 }

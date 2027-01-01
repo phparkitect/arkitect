@@ -102,11 +102,7 @@ final class InitTest extends TestCase
         // refused to root too, unlike a directory without permissions
         symlink('nowhere/phparkitect.php', 'phparkitect.php');
 
-        try {
-            [$code, $out, $err] = $this->arkitect('init');
-        } finally {
-            unlink('phparkitect.php');
-        }
+        [$code, $out, $err] = $this->arkitect('init');
 
         self::assertSame(2, $code);
         self::assertSame('', $out);

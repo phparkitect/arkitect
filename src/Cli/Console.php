@@ -128,19 +128,7 @@ final class Console
             return self::CLEAN;
         }
 
-        $composerJson = new ComposerJson('{}');
-        $problem = 'composer.json does not tell the code you ship from the tests';
-
-        if (!is_file('composer.json')) {
-            $problem = 'there is no composer.json here';
-        } else {
-            try {
-                $composerJson = new ComposerJson((string) @file_get_contents('composer.json'));
-            } catch (\JsonException) {
-                $problem = 'composer.json cannot be read as JSON';
-            }
-        }
-
+        [$composerJson, $whyExamples] = $this->readComposerJson();
         $config = new StarterConfig($composerJson);
 
         if (false === @file_put_contents(self::DEFAULT_CONFIG, $config->toPhp())) {
@@ -151,13 +139,31 @@ final class Console
 
         fwrite($out, \sprintf("created %s\n\n", self::DEFAULT_CONFIG));
 
-        if ([] !== $config->listExamples()) {
-            fwrite($out, \sprintf("%s, so correct these examples in it:\n  %s\n\n", $problem, implode("\n  ", $config->listExamples())));
+        $examples = $config->listExamples();
+
+        if ([] !== $examples) {
+            fwrite($out, \sprintf("%s, so correct these examples in it:\n  %s\n\n", $whyExamples, implode("\n  ", $examples)));
         }
 
         fwrite($out, \sprintf("to check the project, run `%s check`\n", $invocation));
 
         return self::CLEAN;
+    }
+
+    /** @return array{ComposerJson, string} with the reason to give for what it does not say */
+    private function readComposerJson(): array
+    {
+        if (!is_file('composer.json')) {
+            return [new ComposerJson('{}'), 'there is no composer.json here'];
+        }
+
+        try {
+            $composerJson = new ComposerJson((string) @file_get_contents('composer.json'));
+        } catch (\JsonException) {
+            return [new ComposerJson('{}'), 'composer.json cannot be read as JSON'];
+        }
+
+        return [$composerJson, 'composer.json does not tell the code you ship from the tests'];
     }
 
     private function version(): string
