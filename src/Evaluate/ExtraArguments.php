@@ -37,7 +37,6 @@ final class ExtraArguments
             \is_array($value) => '['.self::spellAll($value).']',
             // inside quotes PHP needs a last backslash doubled
             \is_string($value) => "'".$value.(str_ends_with($value, '\\') ? '\\' : '')."'",
-            \is_object($value) => $value::class,
             default => var_export($value, true),
         };
     }
