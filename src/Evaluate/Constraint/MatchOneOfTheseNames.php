@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect\Evaluate\Constraint;
 
+use Arkitect\Evaluate\ExtraArguments;
 use Arkitect\Evaluate\NamePatterns;
 use Arkitect\Evaluate\Outcome;
 use Arkitect\Evaluate\Violation;
@@ -18,6 +19,8 @@ final class MatchOneOfTheseNames implements Constraint
     /** @param list<string> $patterns */
     public function __construct(array $patterns)
     {
+        ExtraArguments::reject(self::class, \func_get_args(), ['*Controller', '*Action']);
+
         if ([] === $patterns) {
             throw new \InvalidArgumentException("MatchOneOfTheseNames([]): give at least one pattern, as in ['*Controller', '*Action'].");
         }

@@ -3,13 +3,15 @@
 ## Context
 
 A typo in a `that()`, or a namespace that was renamed, leaves a rule that matches no
-class. A config can also end up with no rules at all. Neither finds a violation, just
-like a project that respects its rules.
+class. A rule can also require something that is impossible for every class it selects,
+and a config can end up with no rules at all. None of them finds a violation, just like
+a project that respects its rules.
 
 ## Decision
 
-`check` exits `1` when a rule matches no class and when the config has no rules. The
-`✓` is printed only when the run exits `0`.
+`check` exits `1` when a rule matches no class, when its `should()` cannot apply to
+any of the classes it selects, and when the config has no rules. The `✓` is printed
+only when the run exits `0`.
 
 ```
 ! "the domain does not know how it is stored" matched no classes

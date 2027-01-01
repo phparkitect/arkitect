@@ -30,7 +30,7 @@ final class FilesystemBaselineRepository implements BaselineRepository
             throw new \RuntimeException(\sprintf('Could not read the baseline at "%s".', $full));
         }
 
-        return Baseline::fromJson($contents);
+        return Baseline::fromJson($contents, $path);
     }
 
     public function write(string $path, Baseline $baseline): void

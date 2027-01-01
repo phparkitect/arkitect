@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect\Cli;
 
+use Arkitect\BaselineFrom1x;
 use Arkitect\Command\AmbiguousClasses;
 use Arkitect\Command\Check;
 use Arkitect\Command\GenerateBaseline;
@@ -28,6 +29,8 @@ final class Console
     private const FAILED = 1;
     private const MISUSED = 2;
 
+    private const DEFAULT_CONFIG = 'phparkitect.php';
+
     /**
      * @param list<string> $argv
      *
@@ -43,13 +46,23 @@ final class Console
 
                 return self::CLEAN;
             }
+
+            if ($arguments->has('version')) {
+                fwrite($out, $this->version()."\n");
+
+                return self::CLEAN;
+            }
         } catch (\InvalidArgumentException $e) {
             fwrite($err, $e->getMessage()."\n");
 
             return self::MISUSED;
         }
 
-        $configPath = $arguments->value('config', 'phparkitect.php');
+        if ('init' === $arguments->command) {
+            return $this->init($this->invocation($argv, $arguments), $out, $err);
+        }
+
+        $configPath = $arguments->value('config', self::DEFAULT_CONFIG);
 
         // on its own, so that what the project's code throws is not caught
         try {
@@ -101,11 +114,70 @@ final class Console
             fwrite($out, $report->renderDuplicateClasses($e->duplicates)."\n");
 
             return self::FAILED;
+        } catch (BaselineFrom1x $e) {
+            fwrite($err, \sprintf("%s\nReplace it with: %s generate-baseline\n", $e->getMessage(), $this->invocation($argv, $arguments)));
+
+            return self::MISUSED;
         } catch (\RuntimeException $e) {
             fwrite($err, $e->getMessage()."\n");
 
             return self::MISUSED;
         }
+    }
+
+    private function init(string $invocation, mixed $out, mixed $err): int
+    {
+        if (file_exists(self::DEFAULT_CONFIG)) {
+            fwrite($out, \sprintf("%s already exists, and was left as it is\n", self::DEFAULT_CONFIG));
+
+            return self::CLEAN;
+        }
+
+        [$composerJson, $whyExamples] = $this->readComposerJson();
+        $config = new StarterConfig($composerJson);
+
+        if (false === @file_put_contents(self::DEFAULT_CONFIG, $config->toPhp())) {
+            fwrite($err, \sprintf("Could not write %s in \"%s\".\n", self::DEFAULT_CONFIG, (string) getcwd()));
+
+            return self::MISUSED;
+        }
+
+        fwrite($out, \sprintf("created %s\n\n", self::DEFAULT_CONFIG));
+
+        $examples = $config->listExamples();
+
+        if ([] !== $examples) {
+            fwrite($out, \sprintf("%s, so correct these examples in it:\n  %s\n\n", $whyExamples, implode("\n  ", $examples)));
+        }
+
+        fwrite($out, \sprintf("to check the project, run `%s check`\n", $invocation));
+
+        return self::CLEAN;
+    }
+
+    /** @return array{ComposerJson, string} with the reason to give for what it does not say */
+    private function readComposerJson(): array
+    {
+        if (!is_file('composer.json')) {
+            return [new ComposerJson('{}'), 'there is no composer.json here'];
+        }
+
+        try {
+            $composerJson = new ComposerJson((string) @file_get_contents('composer.json'));
+        } catch (\JsonException) {
+            return [new ComposerJson('{}'), 'composer.json cannot be read as JSON'];
+        }
+
+        return [$composerJson, 'composer.json does not tell the code you ship from the tests'];
+    }
+
+    private function version(): string
+    {
+        $version = InstalledVersion::find();
+
+        return null === $version
+            ? 'PHPArkitect, run from its own source: only an installed one has a version'
+            : 'PHPArkitect '.$version->toString();
     }
 
     private function check(Check $check, Config $config, Report $report, mixed $out): int
@@ -210,6 +282,7 @@ final class Console
         return <<<'HELP'
             arkitect [command] [options]
 
+              init                create a phparkitect.php to start from
               check               report violations (the default)
               generate-baseline   accept every violation there is now
               prune-baseline      drop entries that no longer match anything
@@ -218,6 +291,7 @@ final class Console
               --format=NAME       text (the default) or gitlab
               --skip-baseline     ignore the baseline, default one included
               --help              this
+              --version           the installed version
 
             HELP;
     }

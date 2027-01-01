@@ -294,8 +294,8 @@ and each has its own channel:
   it as well, every declaration listed.
 - **Not applicable** — the requirement is impossible for this class: see
   [`adr/impossible-requirements-are-not-violations.md`](adr/impossible-requirements-are-not-violations.md).
-  `RuleResult` keeps the data, and `judgedNothing()` is the one case where the
-  report shows it.
+  The report always lists these classes, and the run fails only when
+  `judgedNothing()` says there were no others.
 
 #### Selecting nothing, judging nothing
 
@@ -488,13 +488,14 @@ the format is for, and a clean run is one line.
   the analysed root
     src/Api/Controller.php:10   cannot be checked against App\Contract
 
-! "everything is final" matched 2 classes its should() cannot apply to
-    src/Repo.php:3    an interface cannot be final
-    src/Store.php:3   an abstract class cannot be final
+! "the domain is final" cannot apply to 2 of the 3 classes it selects:
+  narrow its that() to leave them out
+    src/Domain/Base.php:3  an abstract class cannot be final
+    src/Domain/Repo.php:3  an interface cannot be final
 
 ! "a rule about a namespace that does not exist" matched no classes
 
-49 classes, 4 rules, 9 violations in 1 rule
+49 classes, 4 rules, 2 violations in 1 rule
 ```
 
 - **The reason an unresolved class is unresolved is said once**, in the
@@ -522,14 +523,14 @@ the format is for, and a clean run is one line.
   produce identical bytes. The baseline will depend on it.
 - **Everything is printed, never truncated** — hiding violations to keep the
   output short is the baseline's job, not the formatter's.
-- **A rule that matched zero classes, or a config with zero rules, does not
-  report success**: see
+- **A rule that matched zero classes or can apply to none of them, or a config
+  with zero rules, does not report success**: see
   [`adr/a-run-that-checks-nothing-fails.md`](adr/a-run-that-checks-nothing-fails.md).
 
 Exit codes: `0` clean, `1` for violations *and* for anything left unchecked
-(unresolved classes, unparsable files, a rule that matched no class, a
-config with no rules), `2` for a usage error such as a
-root that is not a directory. One code for both failure kinds on purpose: a
+(unresolved classes, unparsable files, a rule that matched no class or
+can apply to none of them, a config with no rules), `2` for a usage error such
+as a root that is not a directory. One code for both failure kinds on purpose: a
 run that could not check part of the project has not passed, and splitting
 them would be a distinction CI cannot act on differently.
 
@@ -543,9 +544,9 @@ CodeClimate format reduced to the fields GitLab reads. Why it is named for
 GitLab, and there is no `json`, is in
 [`adr/there-is-no-generic-json-report.md`](adr/there-is-no-generic-json-report.md).
 
-A rule that matched no class and a config with no rules are entries at line 1
-of the config file: GitLab drops an entry without a path, and the config is
-where the mistake is.
+A rule that matched no class, one that can apply to none of them and a config
+with no rules are entries at line 1 of the config file: GitLab drops an entry
+without a path, and the config is where the mistake is.
 
 Two choices the format forces, which the text report never had to make:
 
@@ -583,6 +584,11 @@ proceeding with an empty one, which would report every known violation as
 though it were new. So does a write that could not land: being told the
 violations were accepted while the file was never written is the same
 failure one step earlier.
+
+A file that is there and cannot be read as a baseline stops it too. Only one
+written by 1.x gets `generate-baseline` as a suggestion: for a file with a git
+conflict in it that command would accept the new violations as well, and for a
+file that is something else it would overwrite it.
 
 With nothing declared, `generate-baseline` writes to
 `Config::DEFAULT_BASELINE` and `check` uses a file sitting there, so the
@@ -625,11 +631,22 @@ outside `Arkitect\Cli` may depend on it.
 Why the arguments are read by hand is in
 [`adr/no-console-library.md`](adr/no-console-library.md).
 
-Surface: `check` (the default), `generate-baseline`, `prune-baseline`;
-`--config=`, `--format=`, `--skip-baseline`, `--help`.
+Surface: `check` (the default), `init`, `generate-baseline`, `prune-baseline`;
+`--config=`, `--format=`, `--skip-baseline`, `--help`, `--version`.
 `--stop-on-failure` is pointless with a report that prints everything and a
 baseline that hides what you accepted, and `--autoload` waits until
 something needs it.
+
+`init` writes one rule and no guess about layers, which would be rules the team
+did not decide. The rule has to hold on the first `check`, so a directory or a
+namespace that shipped code and tests share is never used: with `"App\\": ""`, or
+one namespace for both, `composer.json` does not tell them apart, and an example
+takes its place.
+
+`--version` asks Composer, and only when arkitect is installed as a dependency.
+Run from its own source there is no version: Composer guesses one from the
+branches, when it is run, and it can name another branch. A phar has its
+dependencies and no project above it, so it needs its version written at build time.
 
 `debug:expression` is not carried over. It took a constraint's class name
 and its constructor arguments as strings, so running it meant knowing the

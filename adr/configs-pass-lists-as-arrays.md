@@ -18,3 +18,8 @@ checks the type of each element.
 
 **Separate arguments.** They have to come last, so a second parameter could never
 be added without breaking configs.
+
+## Consequences
+
+- PHP ignores an argument the constructor does not declare, so each constructor
+  that takes a list rejects it: otherwise a second list would look checked.

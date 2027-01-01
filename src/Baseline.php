@@ -49,15 +49,44 @@ final class Baseline implements \Countable
         return new self($known);
     }
 
-    public static function fromJson(string $json): self
+    /**
+     * @param string $path where the JSON was read, as the user wrote it
+     *
+     * @throws \RuntimeException when the JSON is not a baseline
+     */
+    public static function fromJson(string $json, string $path): self
     {
-        /** @var list<array{class: string, constraint: string, key: string|null}> $entries */
-        $entries = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
+        try {
+            // objects stay objects, or `{}` would read as an empty baseline
+            $entries = json_decode($json, flags: \JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new \RuntimeException(\sprintf('%s is not valid JSON: %s.', $path, $e->getMessage()), 0, $e);
+        }
+
+        if (self::isFrom1x($entries)) {
+            throw new BaselineFrom1x($path);
+        }
+
+        if (!\is_array($entries)) {
+            throw self::notABaseline($path);
+        }
 
         $known = [];
 
         foreach ($entries as $entry) {
-            $identity = self::identityOf($entry['class'], $entry['constraint'], $entry['key']);
+            if (!$entry instanceof \stdClass || !property_exists($entry, 'key')) {
+                throw self::notABaseline($path);
+            }
+
+            $class = $entry->class ?? null;
+            $constraint = $entry->constraint ?? null;
+            $key = $entry->key;
+
+            if (!\is_string($class) || !\is_string($constraint) || (null !== $key && !\is_string($key))) {
+                throw self::notABaseline($path);
+            }
+
+            $identity = self::identityOf($class, $constraint, $key);
             $known[$identity] = ($known[$identity] ?? 0) + 1;
         }
 
@@ -125,6 +154,29 @@ final class Baseline implements \Countable
     public function count(): int
     {
         return array_sum($this->known);
+    }
+
+    /** Other tools write a `violations` key too, so its entries have to look like the ones of 1.x. */
+    private static function isFrom1x(mixed $json): bool
+    {
+        $violations = $json instanceof \stdClass ? $json->violations ?? null : null;
+
+        if (!\is_array($violations)) {
+            return false;
+        }
+
+        foreach ($violations as $violation) {
+            if (!$violation instanceof \stdClass || !isset($violation->fqcn, $violation->error)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static function notABaseline(string $path): \RuntimeException
+    {
+        return new \RuntimeException(\sprintf('%s is not a baseline.', $path));
     }
 
     private static function identify(Violation $violation): string

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Tests;
 
 use Arkitect\Baseline;
+use Arkitect\BaselineFrom1x;
 use Arkitect\Evaluate\Constraint\IsA;
 use Arkitect\Evaluate\Constraint\IsFinal;
 use Arkitect\Evaluate\Constraint\IsReadonly;
@@ -72,7 +73,7 @@ final class BaselineTest extends TestCase
             $this->violation('App\Invoice', key: 'App\Infra\Db'),
         ));
 
-        $reloaded = Baseline::fromJson($baseline->toJson());
+        $reloaded = Baseline::fromJson($baseline->toJson(), 'baseline.json');
 
         self::assertTrue($reloaded->contains($this->violation('App\Order')));
         self::assertTrue($reloaded->contains($this->violation('App\Invoice', key: 'App\Infra\Db')));
@@ -143,7 +144,7 @@ final class BaselineTest extends TestCase
     {
         $db = $this->violation('App\Order', key: 'App\Infra\Db');
 
-        self::assertCount(2, Baseline::fromJson(Baseline::of(new Violations($db, $db))->toJson()));
+        self::assertCount(2, Baseline::fromJson(Baseline::of(new Violations($db, $db))->toJson(), 'baseline.json'));
     }
 
     public function test_pruning_keeps_no_more_occurrences_than_remain(): void
@@ -153,6 +154,47 @@ final class BaselineTest extends TestCase
 
         self::assertCount(1, $baseline->keepOnly(new Violations($db)));
         self::assertCount(2, $baseline->keepOnly(new Violations($db, $db, $db)));
+    }
+
+    /**
+     * @dataProvider provideBaselinesOf1x
+     */
+    public function test_a_baseline_of_1x_is_recognised(string $json): void
+    {
+        $this->expectException(BaselineFrom1x::class);
+
+        Baseline::fromJson($json, 'baseline.json');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideBaselinesOf1x(): iterable
+    {
+        yield 'with violations' => ['{"violations": [{"fqcn": "App\\\\Order", "line": 3, "filePath": "src/Order.php", "error": "should be final"}], "stopOnFailure": false}'];
+        yield 'without violations' => ['{"violations": []}'];
+    }
+
+    /**
+     * @dataProvider provideJsonThatIsNotABaseline
+     */
+    public function test_json_that_is_not_a_baseline_is_refused(string $json): void
+    {
+        $this->expectExceptionObject(new \RuntimeException('composer.json is not a baseline.'));
+
+        Baseline::fromJson($json, 'composer.json');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideJsonThatIsNotABaseline(): iterable
+    {
+        yield 'an empty object' => ['{}'];
+        yield 'another object' => ['{"name": "acme/shop"}'];
+        yield 'a scalar' => ['3'];
+        yield 'null' => ['null'];
+        yield 'a list of something else' => ['["App\\\\Order"]'];
+        yield 'an entry without a key' => ['[{"class": "App\\\\Order", "constraint": "IsFinal"}]'];
+        yield 'an entry with a key of the wrong type' => ['[{"class": "App\\\\Order", "constraint": "IsFinal", "key": 3}]'];
+        yield 'the violations of another tool' => ['{"violations": [{"file": "src/Order.php", "rule": "LongMethod"}]}'];
+        yield 'violations that are only counted' => ['{"violations": 3}'];
     }
 
     private function violation(

@@ -48,7 +48,8 @@ branch: what runs, what is where, and where the rest is written down.
 - **A rule that protects nothing says so.** A `that()` that matched no
   class, an `except()` naming a class nobody answers to, and a `should()`
   that could not mean anything for the classes selected are each reported
-  on their own, because each one is fixed somewhere else.
+  on their own, because each one is fixed somewhere else. When a `should()`
+  cannot apply to some of the classes, a warning lists them.
 
 Gone: the PHPUnit integration; the `json` format, which nested by class
 and omitted the file path, leaving `--format=gitlab` as the
@@ -135,6 +136,7 @@ the version the *analysed* project targets, not the one running arkitect.
 ```
 arkitect [command] [options]
 
+  init                create a phparkitect.php to start from
   check               report violations (the default)
   generate-baseline   accept every violation there is now
   prune-baseline      drop entries that no longer match anything
@@ -143,13 +145,20 @@ arkitect [command] [options]
   --format=NAME       text (the default) or gitlab
   --skip-baseline     ignore the baseline, default one included
   --help              this
+  --version           the installed version
 ```
+
+`init` writes one rule, that shipped code does not depend on the tests, with the
+directories and namespaces found in the `psr-4` sections of `composer.json`. What
+it cannot find there is an example, and the output says to correct it. An existing
+`phparkitect.php` is left alone.
 
 Exit codes: `0` clean, `1` violations or something left unchecked (a class
 that could not be checked, a file that could not be parsed, a rule that
-matched no class, a config with no rules), `2` misused — a bad option, a
-missing config, a config that returns something other than a `Config` or
-gives a rule a value it cannot take.
+matched no class or can apply to none of them, a config with no rules), `2`
+misused — a bad option, a missing config, a config that returns something
+other than a `Config` or gives a rule a value it cannot take, a file that
+cannot be written.
 
 ## What `src/` holds
 
@@ -168,7 +177,7 @@ Three components in a pipeline, and the pieces around them:
   in, a result out.
 - `Report/` — how results leave: `TextReport`, `GitlabReport`.
 - `Cli/` — `Console`, the composition root: a terminal in, an exit code
-  out, no decision of its own.
+  out, no decision of its own. `StarterConfig` is the file `init` writes.
 - `FileSystem/` — the adapters behind `FileRepository` and
   `BaselineRepository`; the in-memory ones live in `tests/`.
 - `Config`, `Baseline`, `DirectoryPatterns`, `ProjectParser` at the
@@ -197,7 +206,7 @@ Selectors, in `Evaluate\Selector`: `ResideInNamespace`,
 `NotResideInOneOfTheseNamespaces`, `ResideInDirectory`,
 `NotResideInDirectory`, `ResideInOneOfTheseDirectories`,
 `HaveNameMatching`, `HaveAttribute`, `IsA`, `Extend`, `Implement`,
-`IsInterface`, `IsTrait`, `IsEnum`.
+`IsClass`, `IsInterface`, `IsTrait`, `IsEnum`, `IsNotAbstract`, `IsNotFinal`.
 Several are combined with and.
 
 Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
@@ -205,7 +214,8 @@ Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
 `DependOnlyOnTheseNamespaces`, `ResideInNamespace`, `HaveNameMatching`,
 `MatchOneOfTheseNames`,
 `HaveAttribute`, `HaveAnnotation`, `HaveTrait`, `IsA`, `Extend`, `Implement`,
-`IsFinal`, `IsAbstract`, `IsReadonly`, `IsInterface`, `IsTrait`, `IsEnum`.
+`IsFinal`, `IsAbstract`, `IsReadonly`, `IsClass`, `IsInterface`, `IsTrait`,
+`IsEnum`.
 `Extend`, `Implement` and `HaveTrait`
 take a `Depth`: `Transitive` by default, since a class that inherits an
 interface from its parent really does implement it, and `Direct` for a rule
@@ -234,6 +244,7 @@ Four things to know about the arguments:
 Multi-value constructors in the classes a config writes take an `array`,
 not a splat, so a second argument stays possible. Internal collections use
 typed variadics instead.
+An argument after the list is an error, where PHP alone would ignore it.
 
 ## The baseline
 

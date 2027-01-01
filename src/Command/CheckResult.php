@@ -37,7 +37,7 @@ final class CheckResult
     }
 
     /**
-     * An unresolved class, a rule that matched nothing and a config with no
+     * An unresolved class, a rule that checked nothing and a config with no
      * rules count against the run: something went unlooked-at, and a green
      * result would say otherwise.
      */
@@ -48,7 +48,7 @@ final class CheckResult
         }
 
         foreach ($this->ruleResults as $result) {
-            if (0 !== \count($result->violations) || !$result->isConclusive() || $result->matchedNothing()) {
+            if (0 !== \count($result->violations) || !$result->isConclusive() || 0 === $result->checked) {
                 return false;
             }
         }

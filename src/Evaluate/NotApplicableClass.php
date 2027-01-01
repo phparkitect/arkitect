@@ -12,12 +12,6 @@ use Arkitect\Parser\ParsedClass;
  * violation, because there is no edit that would satisfy the rule, and not
  * an unresolved class, because nothing is missing — PHP simply doesn't
  * allow the thing being asked for.
- *
- * Carried rather than printed. A user who writes "domain objects must be
- * final" means the classes, and is not surprised that the interface next to
- * them was skipped — saying so on every run is noise about something they
- * cannot act on. It matters in one case, which `RuleResult` answers: a rule
- * that could judge *nothing* protects nothing while looking like it does.
  */
 final class NotApplicableClass
 {
