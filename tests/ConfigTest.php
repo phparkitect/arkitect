@@ -105,7 +105,7 @@ final class ConfigTest extends TestCase
      */
     public function test_declaring_dependency_directories_replaces_the_default(): void
     {
-        $config = Config::create(__DIR__)->withDependencies('packages/*/vendor');
+        $config = Config::create(__DIR__)->withDependencies(['packages/*/vendor']);
 
         self::assertTrue($config->dependencies()->contains('packages/billing/vendor/acme/Dep.php'));
         self::assertFalse($config->dependencies()->contains('vendor/acme/Base.php'));
@@ -118,7 +118,7 @@ final class ConfigTest extends TestCase
 
     public function test_directories_can_be_left_out_of_the_scan(): void
     {
-        $config = Config::create(__DIR__)->withoutScanning('var/cache', 'packages/*/fixtures');
+        $config = Config::create(__DIR__)->withoutScanning(['var/cache', 'packages/*/fixtures']);
 
         self::assertTrue($config->unscanned()->contains('var/cache/Proxy.php'));
         self::assertTrue($config->unscanned()->contains('packages/billing/fixtures/Broken.php'));
@@ -128,12 +128,12 @@ final class ConfigTest extends TestCase
     public function test_the_other_settings_keep_the_directories_left_out_of_the_scan(): void
     {
         $config = Config::create(__DIR__)
-            ->withoutScanning('var/cache')
+            ->withoutScanning(['var/cache'])
             ->add([$this->aRule()])
             ->withBaseline('ba.json')
             ->withoutBaseline()
             ->withTargetPhpVersion('8.1')
-            ->withDependencies('build');
+            ->withDependencies(['build']);
 
         self::assertTrue($config->unscanned()->contains('var/cache/Proxy.php'));
     }
@@ -149,8 +149,8 @@ final class ConfigTest extends TestCase
 
         $config->withBaseline('ba.json');
         $config->withTargetPhpVersion('8.1');
-        $config->withDependencies('build');
-        $config->withoutScanning('src');
+        $config->withDependencies(['build']);
+        $config->withoutScanning(['src']);
         $config->add([$this->aRule()]);
 
         self::assertNull($config->baseline());

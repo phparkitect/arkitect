@@ -131,7 +131,7 @@ final class ConsoleTest extends TestCase
     {
         $this->write('Order.php', "<?php\nnamespace App;\nfinal class Order {}\n");
         $this->write('src/Broken.php', '<?php class {{{ broken');
-        $this->write('arch.php', str_replace('->add(', "->withoutScanning('src')->add(", $this->config()));
+        $this->write('arch.php', str_replace('->add(', "->withoutScanning(['src'])->add(", $this->config()));
 
         [$code, $out] = $this->arkitect('check');
 
@@ -227,18 +227,24 @@ final class ConsoleTest extends TestCase
         self::assertStringEndsWith("\n  called from ".$this->root."/arch.php:5\n", $err);
     }
 
-    public function test_an_argument_of_the_wrong_type_is_reported_with_its_line(): void
+    /** @dataProvider provideListsWrittenAsStrings */
+    public function test_a_list_written_as_a_string_is_reported_with_its_line(string $statement, string $message): void
     {
-        $this->write('arch.php', "<?php\n\nnew \\Arkitect\\Evaluate\\Selector\\ResideInOneOfTheseNamespaces('App');\n");
+        $this->write('arch.php', "<?php\n\n$statement\n");
 
         [$code, , $err] = $this->arkitect();
 
         self::assertSame(2, $code);
-        self::assertSame(
-            $this->root.'/arch.php:3: Arkitect\Evaluate\Selector\ResideInOneOfTheseNamespaces::__construct(): '
-            ."Argument #1 (\$namespaces) must be of type array, string given\n",
-            $err
-        );
+        self::assertSame($this->root."/arch.php:3: $message must be of type array, string given\n", $err);
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function provideListsWrittenAsStrings(): iterable
+    {
+        yield 'namespaces' => ["new Arkitect\Evaluate\Selector\ResideInOneOfTheseNamespaces('App');", 'Arkitect\Evaluate\Selector\ResideInOneOfTheseNamespaces::__construct(): Argument #1 ($namespaces)'];
+        yield 'dependencies' => ["Arkitect\Config::create(__DIR__)->withDependencies('vendor', 'tools');", 'Arkitect\Config::withDependencies(): Argument #1 ($directories)'];
+        yield 'directories not to scan' => ["Arkitect\Config::create(__DIR__)->withoutScanning('fixtures');", 'Arkitect\Config::withoutScanning(): Argument #1 ($directories)'];
+        yield 'excluded classes' => ["Arkitect\Evaluate\Rule::allClasses()->except('App\Order', 'App\Invoice');", 'Arkitect\Evaluate\AllClasses::except(): Argument #1 ($classes)'];
     }
 
     public function test_an_arkitect_class_that_does_not_exist_is_reported_with_its_line(): void
