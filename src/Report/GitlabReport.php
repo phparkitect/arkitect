@@ -58,6 +58,14 @@ final class GitlabReport implements Report
                 );
             }
 
+            if ($result->judgedNothing()) {
+                $entries[] = $this->fromConfig(
+                    \sprintf('"%s" checks nothing: its should() cannot apply to any of the classes it selects', $result->because),
+                    RuleResult::class,
+                    $result->because,
+                );
+            }
+
             foreach ($result->violations as $violation) {
                 $entries[] = $this->fromViolation($violation);
             }

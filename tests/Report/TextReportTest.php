@@ -173,7 +173,12 @@ final class TextReportTest extends TestCase
             Rule::allClasses()->should(new Constraint\IsFinal())->because('all final'),
         ]);
 
-        self::assertStringContainsString('! "all final" matched 1 class its should() cannot apply to', $report);
+        self::assertSame(<<<'OUT'
+            ! "all final" checks nothing: its should() cannot apply to any of the classes it selects
+                src/Foo.php:7  an interface cannot be final
+
+            1 class, 1 rule, no violations
+            OUT, $report);
     }
 
     /**
@@ -193,16 +198,53 @@ final class TextReportTest extends TestCase
         self::assertStringContainsString('an interface cannot be final', $report);
     }
 
-    public function test_several_classes_it_cannot_apply_to_are_said_in_the_plural(): void
+    public function test_the_classes_a_rule_cannot_apply_to_are_listed_without_failing_the_run(): void
     {
         $report = $this->render([
+            ParsedClassFixture::create('App\Order', isFinal: true, filePath: 'src/Order.php', line: 3),
+            ParsedClassFixture::create('App\Repo', kind: ClassKind::Interface, filePath: 'src/Repo.php', line: 3),
+            ParsedClassFixture::create('App\Base', isAbstract: true, filePath: 'src/Base.php', line: 3),
+        ], [
+            Rule::allClasses()->should(new Constraint\IsFinal())->because('the domain is final'),
+        ]);
+
+        self::assertSame(<<<'OUT'
+            ! "the domain is final" cannot apply to 2 of the 3 classes it selects:
+              narrow its that() to leave them out
+                src/Base.php:3  an abstract class cannot be final
+                src/Repo.php:3  an interface cannot be final
+
+            ✓ 3 classes, 1 rule, no violations
+            OUT, $report);
+    }
+
+    public function test_one_class_a_rule_cannot_apply_to_is_said_in_the_singular(): void
+    {
+        $report = $this->render([
+            ParsedClassFixture::create('App\Order', isFinal: true),
             ParsedClassFixture::create('App\Repo', kind: ClassKind::Interface),
-            ParsedClassFixture::create('App\Store', kind: ClassKind::Interface),
         ], [
             Rule::allClasses()->should(new Constraint\IsFinal())->because('all final'),
         ]);
 
-        self::assertStringContainsString('matched 2 classes its should() cannot apply to', $report);
+        self::assertStringContainsString("cannot apply to 1 of the 2 classes it selects:\n  narrow its that() to leave it out\n", $report);
+    }
+
+    public function test_narrowing_the_rule_removes_the_warning(): void
+    {
+        $report = $this->render([
+            ParsedClassFixture::create('App\Order', isFinal: true),
+            ParsedClassFixture::create('App\Repo', kind: ClassKind::Interface),
+            ParsedClassFixture::create('App\Base', isAbstract: true),
+        ], [
+            Rule::allClasses()
+                ->that(new Selector\IsClass())
+                ->andThat(new Selector\IsNotAbstract())
+                ->should(new Constraint\IsFinal())
+                ->because('all final'),
+        ]);
+
+        self::assertSame('✓ 3 classes, 1 rule, no violations', $report);
     }
 
     public function test_an_exclusion_no_class_answers_to_is_called_out(): void

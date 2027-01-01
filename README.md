@@ -48,7 +48,8 @@ branch: what runs, what is where, and where the rest is written down.
 - **A rule that protects nothing says so.** A `that()` that matched no
   class, an `except()` naming a class nobody answers to, and a `should()`
   that could not mean anything for the classes selected are each reported
-  on their own, because each one is fixed somewhere else.
+  on their own, because each one is fixed somewhere else. When a `should()`
+  cannot apply to only some of the classes, those are listed as a warning.
 
 Gone: the PHPUnit integration; the `json` format, which nested by class
 and omitted the file path, leaving `--format=gitlab` as the
@@ -147,9 +148,9 @@ arkitect [command] [options]
 
 Exit codes: `0` clean, `1` violations or something left unchecked (a class
 that could not be checked, a file that could not be parsed, a rule that
-matched no class, a config with no rules), `2` misused — a bad option, a
-missing config, a config that returns something other than a `Config` or
-gives a rule a value it cannot take.
+matched no class or can apply to none of them, a config with no rules), `2`
+misused — a bad option, a missing config, a config that returns something
+other than a `Config` or gives a rule a value it cannot take.
 
 ## What `src/` holds
 
@@ -197,7 +198,7 @@ Selectors, in `Evaluate\Selector`: `ResideInNamespace`,
 `NotResideInOneOfTheseNamespaces`, `ResideInDirectory`,
 `NotResideInDirectory`, `ResideInOneOfTheseDirectories`,
 `HaveNameMatching`, `HaveAttribute`, `IsA`, `Extend`, `Implement`,
-`IsInterface`, `IsTrait`, `IsEnum`.
+`IsClass`, `IsInterface`, `IsTrait`, `IsEnum`, `IsNotAbstract`, `IsNotFinal`.
 Several are combined with and.
 
 Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
@@ -205,7 +206,8 @@ Constraints, in `Evaluate\Constraint`: `NotDependOnTheseNamespaces`,
 `DependOnlyOnTheseNamespaces`, `ResideInNamespace`, `HaveNameMatching`,
 `MatchOneOfTheseNames`,
 `HaveAttribute`, `HaveAnnotation`, `HaveTrait`, `IsA`, `Extend`, `Implement`,
-`IsFinal`, `IsAbstract`, `IsReadonly`, `IsInterface`, `IsTrait`, `IsEnum`.
+`IsFinal`, `IsAbstract`, `IsReadonly`, `IsClass`, `IsInterface`, `IsTrait`,
+`IsEnum`.
 `Extend`, `Implement` and `HaveTrait`
 take a `Depth`: `Transitive` by default, since a class that inherits an
 interface from its parent really does implement it, and `Direct` for a rule

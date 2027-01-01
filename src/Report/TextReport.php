@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Report;
 
 use Arkitect\Command\CheckResult;
-use Arkitect\Evaluate\RuleResult;
+use Arkitect\Evaluate\NotApplicableClasses;
 use Arkitect\Evaluate\RuleResults;
 use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsingErrors;
@@ -33,6 +33,7 @@ final class TextReport implements Report
         $sections = array_filter([
             $this->violations($check->ruleResults),
             $this->unresolved($check->ruleResults),
+            $this->skippedClasses($check->ruleResults),
             $this->missingRules($check),
             $this->uselessRules($check->ruleResults),
             $this->staleBaseline($check),
@@ -143,6 +144,31 @@ final class TextReport implements Report
         );
     }
 
+    /** Only for a rule that checked some of its classes: the others are in `uselessRules()`. */
+    private function skippedClasses(RuleResults $results): string
+    {
+        $groups = [];
+
+        foreach ($results as $result) {
+            $skipped = \count($result->notApplicable);
+
+            if (0 === $skipped || $result->judgedNothing()) {
+                continue;
+            }
+
+            $groups[] = \sprintf(
+                "! \"%s\" cannot apply to %d of the %d classes it selects:\n  narrow its that() to leave %s out\n%s",
+                $result->because,
+                $skipped,
+                $result->selected,
+                1 === $skipped ? 'it' : 'them',
+                $this->reasons($result->notApplicable)
+            );
+        }
+
+        return implode("\n\n", $groups);
+    }
+
     private function missingRules(CheckResult $check): string
     {
         return $check->hasNoRules()
@@ -176,37 +202,26 @@ final class TextReport implements Report
             }
 
             if ($result->judgedNothing()) {
-                $lines[] = $this->nothingToCheck($result);
+                $lines[] = \sprintf(
+                    "! \"%s\" checks nothing: its should() cannot apply to any of the classes it selects\n%s",
+                    $result->because,
+                    $this->reasons($result->notApplicable)
+                );
             }
         }
 
         return implode("\n", $lines);
     }
 
-    /**
-     * The reasons are carried and not printed everywhere, on purpose: a
-     * rule about final classes skipping the interface next to them is
-     * nothing anyone can act on. This is the one case `NotApplicableClass`
-     * names as worth saying — the rule protects nothing, and the language
-     * facts are the whole explanation of why.
-     */
-    private function nothingToCheck(RuleResult $result): string
+    private function reasons(NotApplicableClasses $classes): string
     {
         $lines = [];
 
-        foreach ($result->notApplicable as $skipped) {
-            $lines[] = [\sprintf('%s:%d', $skipped->filePath, $skipped->line), $skipped->detail];
+        foreach ($classes as $class) {
+            $lines[] = [\sprintf('%s:%d', $class->filePath, $class->line), $class->detail];
         }
 
-        // the reasons below carry the why, so the head does not have to —
-        // which keeps it near the length of the line above it
-        $head = \sprintf(
-            '! "%s" matched %s its should() cannot apply to',
-            $result->because,
-            $this->plural($result->selected, 'class', 'classes')
-        );
-
-        return [] === $lines ? $head : $head."\n".$this->aligned($lines);
+        return $this->aligned($lines);
     }
 
     /**
