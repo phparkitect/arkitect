@@ -157,10 +157,10 @@ final class TextReport implements Report
             $head = $result->judgedNothing()
                 ? \sprintf('! "%s" checks nothing: its should() cannot apply to any of the classes it selects', $result->because)
                 : \sprintf(
-                    "! \"%s\" cannot apply to %d of the %d classes it selects:\n  narrow its that() to leave %s out",
+                    "! \"%s\" cannot apply to %d of the %s it selects:\n  narrow its that() to leave %s out",
                     $result->because,
                     $skipped,
-                    $result->selected,
+                    $this->plural($result->selected, 'class', 'classes'),
                     1 === $skipped ? 'it' : 'them'
                 );
 

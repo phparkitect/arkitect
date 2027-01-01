@@ -49,7 +49,7 @@ branch: what runs, what is where, and where the rest is written down.
   class, an `except()` naming a class nobody answers to, and a `should()`
   that could not mean anything for the classes selected are each reported
   on their own, because each one is fixed somewhere else. When a `should()`
-  cannot apply to only some of the classes, those are listed as a warning.
+  cannot apply to some of the classes, a warning lists them.
 
 Gone: the PHPUnit integration; the `json` format, which nested by class
 and omitted the file path, leaving `--format=gitlab` as the

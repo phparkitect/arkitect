@@ -56,11 +56,12 @@ final class RuleResult
     /**
      * Classes were picked and none could be judged — a rule that reads as
      * protecting something while protecting nothing. The `should()` is the
-     * thing to fix, which is why this is not the same signal as above.
+     * thing to fix, which is why this is not the same signal as above. Not
+     * known either when a class could not be matched.
      */
     public function judgedNothing(): bool
     {
-        return $this->selected > 0 && 0 === $this->checked;
+        return $this->selected > 0 && 0 === $this->checked && $this->isConclusive();
     }
 
     /**
