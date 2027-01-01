@@ -1,3 +1,4 @@
 /vendor/
+/tools/*/vendor/
 /composer.lock
 /.php-cs-fixer.cache
