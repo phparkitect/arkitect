@@ -28,6 +28,8 @@ final class Console
     private const FAILED = 1;
     private const MISUSED = 2;
 
+    private const DEFAULT_CONFIG = 'phparkitect.php';
+
     /**
      * @param list<string> $argv
      *
@@ -49,7 +51,11 @@ final class Console
             return self::MISUSED;
         }
 
-        $configPath = $arguments->value('config', 'phparkitect.php');
+        if ('init' === $arguments->command) {
+            return $this->init($this->invocation($argv, $arguments), $out, $err);
+        }
+
+        $configPath = $arguments->value('config', self::DEFAULT_CONFIG);
 
         // on its own, so that what the project's code throws is not caught
         try {
@@ -106,6 +112,46 @@ final class Console
 
             return self::MISUSED;
         }
+    }
+
+    private function init(string $invocation, mixed $out, mixed $err): int
+    {
+        if (file_exists(self::DEFAULT_CONFIG)) {
+            fwrite($out, \sprintf("%s already exists, and was left as it is\n", self::DEFAULT_CONFIG));
+
+            return self::CLEAN;
+        }
+
+        $composerJson = new ComposerJson('{}');
+        $problem = 'composer.json does not tell the code you ship from the tests';
+
+        if (!is_file('composer.json')) {
+            $problem = 'there is no composer.json here';
+        } else {
+            try {
+                $composerJson = new ComposerJson((string) @file_get_contents('composer.json'));
+            } catch (\JsonException) {
+                $problem = 'composer.json cannot be read as JSON';
+            }
+        }
+
+        $config = new StarterConfig($composerJson);
+
+        if (false === @file_put_contents(self::DEFAULT_CONFIG, $config->toPhp())) {
+            fwrite($err, \sprintf("Could not write %s in \"%s\".\n", self::DEFAULT_CONFIG, (string) getcwd()));
+
+            return self::MISUSED;
+        }
+
+        fwrite($out, \sprintf("created %s\n\n", self::DEFAULT_CONFIG));
+
+        if ([] !== $config->listExamples()) {
+            fwrite($out, \sprintf("%s, so correct these examples in it:\n  %s\n\n", $problem, implode("\n  ", $config->listExamples())));
+        }
+
+        fwrite($out, \sprintf("to check the project, run `%s check`\n", $invocation));
+
+        return self::CLEAN;
     }
 
     private function check(Check $check, Config $config, Report $report, mixed $out): int
@@ -210,6 +256,7 @@ final class Console
         return <<<'HELP'
             arkitect [command] [options]
 
+              init                create a phparkitect.php to start from
               check               report violations (the default)
               generate-baseline   accept every violation there is now
               prune-baseline      drop entries that no longer match anything
