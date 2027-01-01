@@ -21,5 +21,5 @@ be added without breaking configs.
 
 ## Consequences
 
-- PHP ignores an argument the constructor does not declare, so each constructor
+- PHP ignores an argument that is not declared, so each constructor and method
   that takes a list rejects it: otherwise a second list would look checked.

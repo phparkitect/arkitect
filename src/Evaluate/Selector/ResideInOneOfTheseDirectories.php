@@ -16,7 +16,7 @@ final class ResideInOneOfTheseDirectories implements Selector
     /** @param list<string> $directories */
     public function __construct(array $directories)
     {
-        ExtraArguments::reject(self::class, \func_get_args(), ['src/Domain', 'src/Application']);
+        ExtraArguments::reject(self::class, __FUNCTION__, \func_get_args(), ['src/Domain', 'src/Application']);
 
         $this->patterns = new DirectoryPatterns(...$directories);
     }

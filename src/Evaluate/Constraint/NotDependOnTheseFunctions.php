@@ -24,7 +24,7 @@ final class NotDependOnTheseFunctions implements Constraint
     /** @param list<string> $functions */
     public function __construct(array $functions)
     {
-        ExtraArguments::reject(self::class, \func_get_args(), ['dd', 'dump']);
+        ExtraArguments::reject(self::class, __FUNCTION__, \func_get_args(), ['dd', 'dump']);
 
         $this->forbidden = new NamePatterns(...$functions);
     }

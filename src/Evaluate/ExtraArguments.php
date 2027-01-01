@@ -5,26 +5,27 @@ declare(strict_types=1);
 namespace Arkitect\Evaluate;
 
 /**
- * PHP drops without an error the arguments a constructor does not declare.
+ * PHP drops without an error the arguments a method does not declare.
  */
 final class ExtraArguments
 {
     /**
      * @param class-string $class
-     * @param list<mixed> $arguments all those given to its constructor
+     * @param list<mixed> $arguments all those given to the method
      * @param mixed ...$example the arguments of a correct call, for the message
      */
-    public static function reject(string $class, array $arguments, mixed ...$example): void
+    public static function reject(string $class, string $method, array $arguments, mixed ...$example): void
     {
-        $declared = (new \ReflectionMethod($class, '__construct'))->getNumberOfParameters();
+        $declared = (new \ReflectionMethod($class, $method))->getNumberOfParameters();
 
         if (\count($arguments) <= $declared) {
             return;
         }
 
-        $name = (new \ReflectionClass($class))->getShortName();
+        $isConstructor = '__construct' === $method;
+        $name = $isConstructor ? (new \ReflectionClass($class))->getShortName() : $method;
 
-        throw new \InvalidArgumentException(\sprintf('%s: %s takes only %d %s, as in %s(%s).', self::spellAll(\array_slice($arguments, $declared)), $name, $declared, 1 === $declared ? 'argument' : 'arguments', $name, self::spellAll($example)));
+        throw new \InvalidArgumentException(\sprintf('%s: %s takes only %d %s, as in %s(%s).', self::spellAll(\array_slice($arguments, $declared)), $isConstructor ? $name : $name.'()', $declared, 1 === $declared ? 'argument' : 'arguments', $name, self::spellAll($example)));
     }
 
     /** @param array<mixed> $values */

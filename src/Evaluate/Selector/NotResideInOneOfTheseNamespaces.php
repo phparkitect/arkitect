@@ -16,7 +16,7 @@ final class NotResideInOneOfTheseNamespaces implements Selector
     /** @param list<string> $namespaces */
     public function __construct(array $namespaces)
     {
-        ExtraArguments::reject(self::class, \func_get_args(), ['App\Domain\\', 'App\Application\\']);
+        ExtraArguments::reject(self::class, __FUNCTION__, \func_get_args(), ['App\Domain\\', 'App\Application\\']);
 
         $this->patterns = new NamespacePatterns(...$namespaces);
     }
