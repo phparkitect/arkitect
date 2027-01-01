@@ -33,6 +33,7 @@ final class TextReport implements Report
         $sections = array_filter([
             $this->violations($check->ruleResults),
             $this->unresolved($check->ruleResults),
+            $this->missingRules($check->ruleResults),
             $this->uselessRules($check->ruleResults),
             $this->staleBaseline($check),
             $this->summary($check),
@@ -140,6 +141,13 @@ final class TextReport implements Report
             $this->plural(\count($lines), 'class', 'classes'),
             $this->aligned($lines)
         );
+    }
+
+    private function missingRules(RuleResults $results): string
+    {
+        return 0 === \count($results)
+            ? '! the config has no rules, so nothing was checked: add some with add()'
+            : '';
     }
 
     /**
@@ -250,7 +258,7 @@ final class TextReport implements Report
             : '';
 
         if (0 === $violations) {
-            return \sprintf('✓ %s, no violations%s', $counts, $baselined);
+            return \sprintf('%s%s, no violations%s', $check->isClean() ? '✓ ' : '', $counts, $baselined);
         }
 
         return \sprintf(

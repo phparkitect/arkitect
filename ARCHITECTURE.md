@@ -515,12 +515,13 @@ the format is for, and a clean run is one line.
   produce identical bytes. The baseline will depend on it.
 - **Everything is printed, never truncated** — hiding violations to keep the
   output short is the baseline's job, not the formatter's.
-- **A rule that matched zero classes, or a config with zero rules, must not
+- **A rule that matched zero classes, or a config with zero rules, does not
   report success.** Checking nothing and finding nothing have to look
-  different.
+  different: the `✓` is only there when the run exits `0`.
 
 Exit codes: `0` clean, `1` for violations *and* for anything left unchecked
-(unresolved classes, unparsable files), `2` for a usage error such as a
+(unresolved classes, unparsable files, a rule that matched no class, a
+config with no rules), `2` for a usage error such as a
 root that is not a directory. One code for both failure kinds on purpose: a
 run that could not check part of the project has not passed, and splitting
 them would be a distinction CI cannot act on differently.
