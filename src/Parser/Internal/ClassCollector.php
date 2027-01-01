@@ -29,7 +29,7 @@ final class ClassCollector
      *
      * @return list<ParsedClass>
      */
-    public function collect(Subtree $file, array $tokens, string $filePath): array
+    public function collect(NestedNodes $file, array $tokens, string $filePath): array
     {
         $imports = $this->collectUseImports($file);
 
@@ -43,7 +43,7 @@ final class ClassCollector
     }
 
     /** @return list<string> */
-    public function collectFunctions(Subtree $file): array
+    public function collectFunctions(NestedNodes $file): array
     {
         return $file->collect(
             static fn (Node $node) => $node instanceof Node\Stmt\Function_ && null !== $node->namespacedName
@@ -61,8 +61,8 @@ final class ClassCollector
      */
     private function buildParsedClass(Node\Stmt\ClassLike $node, Declaration $declaration, array $tokens, string $filePath, array $imports): ParsedClass
     {
-        $attributes = new Subtree(...$declaration->attrGroups);
-        $body = new Subtree(...$declaration->stmts);
+        $attributes = new NestedNodes(...$declaration->attrGroups);
+        $body = new NestedNodes(...$declaration->stmts);
 
         return new ParsedClass(
             fqcn: $declaration->fqcn,
@@ -231,9 +231,9 @@ final class ClassCollector
     }
 
     /** @return list<TypeReference> */
-    private function collectTypeReferences(Subtree $subtree): array
+    private function collectTypeReferences(NestedNodes $nodes): array
     {
-        return $subtree->collect(fn (Node $node) => array_map(
+        return $nodes->collect(fn (Node $node) => array_map(
             static fn (Node\Name\FullyQualified $type) => new TypeReference($type->toString(), $node->getStartLine()),
             $this->typesReferencedBy($node)
         ));
@@ -288,9 +288,9 @@ final class ClassCollector
      *
      * @return list<FunctionDependency>
      */
-    private function collectFunctionCalls(Subtree $subtree): array
+    private function collectFunctionCalls(NestedNodes $nodes): array
     {
-        return $subtree->collect(static function (Node $node): array {
+        return $nodes->collect(static function (Node $node): array {
             if (!$node instanceof Node\Expr\FuncCall || !$node->name instanceof Node\Name) {
                 return [];
             }
@@ -349,9 +349,9 @@ final class ClassCollector
     }
 
     /** @return list<TypeReference> */
-    private function collectTraits(Subtree $subtree): array
+    private function collectTraits(NestedNodes $nodes): array
     {
-        return $subtree->collect(
+        return $nodes->collect(
             fn (Node $node) => $node instanceof Node\Stmt\TraitUse ? $this->namesToReferences($node->traits) : []
         );
     }
@@ -373,9 +373,9 @@ final class ClassCollector
      *
      * @return list<TypeReference>
      */
-    private function collectDocBlockReferences(Subtree $subtree, array $imports): array
+    private function collectDocBlockReferences(NestedNodes $nodes, array $imports): array
     {
-        return $subtree->collect(fn (Node $node) => $this->docBlockTypesOf($node, $imports));
+        return $nodes->collect(fn (Node $node) => $this->docBlockTypesOf($node, $imports));
     }
 
     /**
@@ -465,7 +465,7 @@ final class ClassCollector
     }
 
     /** @return array<string,string> short name => FQCN */
-    private function collectUseImports(Subtree $file): array
+    private function collectUseImports(NestedNodes $file): array
     {
         $uses = $file->collect(
             static fn (Node $node) => $node instanceof Node\Stmt\Use_ || $node instanceof Node\Stmt\GroupUse ? [$node] : []

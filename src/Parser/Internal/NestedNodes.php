@@ -11,7 +11,7 @@ use PhpParser\Node;
  *
  * @internal
  */
-final class Subtree
+final class NestedNodes
 {
     /** @var list<Node> */
     private array $nodes = [];
