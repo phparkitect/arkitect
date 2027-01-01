@@ -135,7 +135,7 @@ final class ArgumentsTest extends TestCase
     public function test_v1s_use_baseline_option_is_refused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('"--use-baseline=ba.json": the options are --config=…, --format=…, --skip-baseline, --help.');
+        $this->expectExceptionMessage('"--use-baseline=ba.json": the options are --config=…, --format=…, --skip-baseline, --help, --version.');
 
         $this->parse('--use-baseline=ba.json');
     }

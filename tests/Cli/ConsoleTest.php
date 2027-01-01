@@ -284,6 +284,14 @@ final class ConsoleTest extends TestCase
         self::assertStringContainsString('generate-baseline', $out);
     }
 
+    public function test_the_version_asks_for_nothing_and_exits_clean(): void
+    {
+        [$code, $out] = $this->arkitect('--version');
+
+        self::assertSame(0, $code);
+        self::assertSame("PHPArkitect, run from its own source: only an installed one has a version\n", $out);
+    }
+
     public function test_the_gitlab_format_prints_a_code_quality_array(): void
     {
         $this->write('arch.php', $this->config());

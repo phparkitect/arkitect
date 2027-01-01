@@ -45,6 +45,12 @@ final class Console
 
                 return self::CLEAN;
             }
+
+            if ($arguments->has('version')) {
+                fwrite($out, $this->version()."\n");
+
+                return self::CLEAN;
+            }
         } catch (\InvalidArgumentException $e) {
             fwrite($err, $e->getMessage()."\n");
 
@@ -152,6 +158,15 @@ final class Console
         fwrite($out, \sprintf("to check the project, run `%s check`\n", $invocation));
 
         return self::CLEAN;
+    }
+
+    private function version(): string
+    {
+        $version = InstalledVersion::find();
+
+        return null === $version
+            ? 'PHPArkitect, run from its own source: only an installed one has a version'
+            : 'PHPArkitect '.$version->toString();
     }
 
     private function check(Check $check, Config $config, Report $report, mixed $out): int
@@ -265,6 +280,7 @@ final class Console
               --format=NAME       text (the default) or gitlab
               --skip-baseline     ignore the baseline, default one included
               --help              this
+              --version           the installed version
 
             HELP;
     }

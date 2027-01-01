@@ -16,7 +16,7 @@ final class Arguments
 {
     public const COMMANDS = ['init', 'check', 'generate-baseline', 'prune-baseline'];
 
-    private const OPTIONS = ['config' => true, 'format' => true, 'skip-baseline' => false, 'help' => false];
+    private const OPTIONS = ['config' => true, 'format' => true, 'skip-baseline' => false, 'help' => false, 'version' => false];
 
     /** @param array<string, string|true> $options */
     private function __construct(
@@ -78,7 +78,7 @@ final class Arguments
             $options[$name] = $value ?? true;
         }
 
-        if ('init' === $command && [] !== array_diff(array_keys($options), ['help'])) {
+        if ('init' === $command && [] !== array_diff(array_keys($options), ['help', 'version'])) {
             throw new \InvalidArgumentException('"init" takes no options: it writes phparkitect.php in the current directory.');
         }
 
