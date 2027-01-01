@@ -16,7 +16,7 @@ final class ExceptTest extends TestCase
     public function test_a_named_class_is_left_out_of_the_rule(): void
     {
         $result = Rule::allClasses()
-            ->except('App\Domain\Order')
+            ->except(['App\Domain\Order'])
             ->that(new ResideInNamespace('App\Domain\\'))
             ->should(new IsFinal())
             ->because('domain objects are not meant to be extended')
@@ -36,7 +36,7 @@ final class ExceptTest extends TestCase
     public function test_an_excluded_class_is_not_counted_as_selected(): void
     {
         $result = Rule::allClasses()
-            ->except('App\Domain\Order')
+            ->except(['App\Domain\Order'])
             ->should(new IsFinal())
             ->because('everything is final')
             ->check([
@@ -50,7 +50,7 @@ final class ExceptTest extends TestCase
     public function test_several_classes_can_be_named_at_once(): void
     {
         $result = Rule::allClasses()
-            ->except('App\Domain\Order', 'App\Domain\Invoice')
+            ->except(['App\Domain\Order', 'App\Domain\Invoice'])
             ->should(new IsFinal())
             ->because('everything is final')
             ->check([
@@ -70,7 +70,7 @@ final class ExceptTest extends TestCase
     public function test_a_name_no_class_answers_to_is_reported(): void
     {
         $result = Rule::allClasses()
-            ->except('App\Domain\Ordr')
+            ->except(['App\Domain\Ordr'])
             ->should(new IsFinal())
             ->because('everything is final')
             ->check([
@@ -83,7 +83,7 @@ final class ExceptTest extends TestCase
     public function test_a_name_a_class_answers_to_is_not_reported(): void
     {
         $result = Rule::allClasses()
-            ->except('App\Domain\Order')
+            ->except(['App\Domain\Order'])
             ->should(new IsFinal())
             ->because('everything is final')
             ->check([
@@ -101,7 +101,7 @@ final class ExceptTest extends TestCase
     public function test_a_class_outside_the_selection_still_counts_as_existing(): void
     {
         $result = Rule::allClasses()
-            ->except('App\Infra\Db')
+            ->except(['App\Infra\Db'])
             ->that(new ResideInNamespace('App\Domain\\'))
             ->should(new IsFinal())
             ->because('domain objects are not meant to be extended')
@@ -116,7 +116,7 @@ final class ExceptTest extends TestCase
     public function test_a_leading_separator_names_the_same_class(): void
     {
         $result = Rule::allClasses()
-            ->except('\App\Domain\Order')
+            ->except(['\App\Domain\Order'])
             ->should(new IsFinal())
             ->because('everything is final')
             ->check([
@@ -131,13 +131,13 @@ final class ExceptTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        Rule::allClasses()->except('App\Domain\*');
+        Rule::allClasses()->except(['App\Domain\*']);
     }
 
     public function test_a_namespace_is_accepted_as_a_name_and_matches_no_class(): void
     {
         $result = Rule::allClasses()
-            ->except('App\Domain')
+            ->except(['App\Domain'])
             ->should(new IsFinal())
             ->because('everything is final')
             ->check([

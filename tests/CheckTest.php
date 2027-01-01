@@ -204,7 +204,7 @@ final class CheckTest extends TestCase
                 'src/Order.php' => "<?php\nnamespace App;\nclass Order {}\n",
                 'src/Invoice.php' => "<?php\nnamespace App;\nclass Invoice {}\n",
             ],
-            Rule::allClasses()->except('App\Order')->should(new Constraint\IsFinal())->because('reasons')
+            Rule::allClasses()->except(['App\Order'])->should(new Constraint\IsFinal())->because('reasons')
         );
 
         self::assertCount(1, $result->allViolations());
@@ -220,7 +220,7 @@ final class CheckTest extends TestCase
     {
         $result = $this->check(
             ['src/Order.php' => "<?php\nnamespace App;\nfinal class Order {}\n"],
-            Rule::allClasses()->except('App\Ordr')->should(new Constraint\IsFinal())->because('reasons')
+            Rule::allClasses()->except(['App\Ordr'])->should(new Constraint\IsFinal())->because('reasons')
         );
 
         self::assertSame(['App\Ordr'], iterator_to_array($result->ruleResults)[0]->missingExclusions);

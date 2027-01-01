@@ -8,9 +8,9 @@ use Arkitect\Evaluate\Rule;
 use Arkitect\Evaluate\Selector;
 
 return Config::create(__DIR__)
-    ->withDependencies('vendor', 'tools')
+    ->withDependencies(['vendor', 'tools'])
     // a git worktree in here is a second copy of every class
-    ->withoutScanning('.claude/worktrees')
+    ->withoutScanning(['.claude/worktrees'])
     ->add([
         Rule::allClasses()
             ->that(new Selector\ResideInNamespace('Arkitect\Parser\\'))

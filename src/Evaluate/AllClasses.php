@@ -15,7 +15,8 @@ use Arkitect\Evaluate\Selector\Selector;
  */
 final class AllClasses
 {
-    public function except(string ...$classes): RuleDraft
+    /** @param list<string> $classes */
+    public function except(array $classes): RuleDraft
     {
         return RuleDraft::start(new ExcludedClasses(...$classes));
     }

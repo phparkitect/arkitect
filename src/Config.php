@@ -148,8 +148,10 @@ final class Config
      * out again when a monorepo adds its per-package one beside it: a list
      * that reads as the whole answer is one a reader can check against the
      * tree.
+     *
+     * @param list<string> $directories
      */
-    public function withDependencies(string ...$directories): self
+    public function withDependencies(array $directories): self
     {
         return new self(
             root: $this->root,
@@ -166,8 +168,10 @@ final class Config
      * broken on purpose. Code the project depends on belongs in
      * `withDependencies()` instead: rules can still follow inheritance
      * through it there, and cannot here.
+     *
+     * @param list<string> $directories
      */
-    public function withoutScanning(string ...$directories): self
+    public function withoutScanning(array $directories): self
     {
         return new self(
             root: $this->root,

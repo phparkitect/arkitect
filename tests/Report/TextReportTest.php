@@ -209,7 +209,7 @@ final class TextReportTest extends TestCase
     {
         $report = $this->render([ParsedClassFixture::create('App\\Order', isFinal: true)], [
             Rule::allClasses()
-                ->except('App\\Ordr')
+                ->except(['App\\Ordr'])
                 ->should(new Constraint\IsFinal())
                 ->because('all final'),
         ]);
