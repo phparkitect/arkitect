@@ -93,7 +93,7 @@ final class Config
         return $this->baseline;
     }
 
-    /** @param list<Rule> $rules array, not a variadic, because this is what a config file writes */
+    /** @param list<Rule> $rules */
     public function add(array $rules): self
     {
         return new self(
