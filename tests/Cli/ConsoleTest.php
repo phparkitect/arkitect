@@ -204,20 +204,6 @@ final class ConsoleTest extends TestCase
         self::assertStringEndsWith("\n  called from ".$this->root."/arch.php:5\n", $err);
     }
 
-    public function test_an_argument_of_the_wrong_type_is_reported_with_its_line(): void
-    {
-        $this->write('arch.php', "<?php\n\nnew \\Arkitect\\Evaluate\\Selector\\ResideInOneOfTheseNamespaces('App');\n");
-
-        [$code, , $err] = $this->arkitect();
-
-        self::assertSame(2, $code);
-        self::assertSame(
-            $this->root.'/arch.php:3: Arkitect\Evaluate\Selector\ResideInOneOfTheseNamespaces::__construct(): '
-            ."Argument #1 (\$namespaces) must be of type array, string given\n",
-            $err
-        );
-    }
-
     /** @dataProvider provideListsWrittenAsStrings */
     public function test_a_list_written_as_a_string_is_reported_with_its_line(string $statement, string $message): void
     {
@@ -232,6 +218,7 @@ final class ConsoleTest extends TestCase
     /** @return iterable<string, array{string, string}> */
     public static function provideListsWrittenAsStrings(): iterable
     {
+        yield 'namespaces' => ["new Arkitect\Evaluate\Selector\ResideInOneOfTheseNamespaces('App');", 'Arkitect\Evaluate\Selector\ResideInOneOfTheseNamespaces::__construct(): Argument #1 ($namespaces)'];
         yield 'dependencies' => ["Arkitect\Config::create(__DIR__)->withDependencies('vendor', 'tools');", 'Arkitect\Config::withDependencies(): Argument #1 ($directories)'];
         yield 'directories not to scan' => ["Arkitect\Config::create(__DIR__)->withoutScanning('fixtures');", 'Arkitect\Config::withoutScanning(): Argument #1 ($directories)'];
         yield 'excluded classes' => ["Arkitect\Evaluate\Rule::allClasses()->except('App\Order', 'App\Invoice');", 'Arkitect\Evaluate\AllClasses::except(): Argument #1 ($classes)'];
