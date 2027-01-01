@@ -24,55 +24,55 @@ final class ComposerJson
     }
 
     /** @return list<string> none when one of them is the project root, which holds the tests too */
-    public function shippedDirectories(): array
+    public function listShippedDirectories(): array
     {
-        $directories = $this->directoriesOf('autoload');
+        $directories = $this->readDirectories('autoload');
 
-        return \in_array(self::ROOT, $directories, true) ? [] : self::withoutNested($directories, '/');
+        return \in_array(self::ROOT, $directories, true) ? [] : self::dropNested($directories, '/');
     }
 
     /** @return list<string> those for development that are inside a shipped one */
-    public function developmentDirectoriesAmongShipped(): array
+    public function listDevelopmentDirectoriesAmongShipped(): array
     {
-        $shipped = $this->shippedDirectories();
+        $shipped = $this->listShippedDirectories();
 
         $inside = array_filter(
-            $this->directoriesOf('autoload-dev'),
+            $this->readDirectories('autoload-dev'),
             static fn (string $directory) => self::isBeneathOneOf($directory, $shipped, '/')
         );
 
-        return self::withoutNested($inside, '/');
+        return self::dropNested($inside, '/');
     }
 
     /** @return list<string> without those that hold shipped code too */
-    public function developmentNamespaces(): array
+    public function listDevelopmentNamespaces(): array
     {
-        $shipped = $this->namespacesOf('autoload');
+        $shipped = $this->readNamespaces('autoload');
 
         $onlyDevelopment = array_filter(
-            $this->namespacesOf('autoload-dev'),
+            $this->readNamespaces('autoload-dev'),
             static fn (string $namespace) => [] === array_filter(
                 $shipped,
                 static fn (string $other) => str_starts_with($other, $namespace)
             )
         );
 
-        return self::withoutNested($onlyDevelopment, '\\');
+        return self::dropNested($onlyDevelopment, '\\');
     }
 
     /** @return list<string> those a config can name, and the project root */
-    private function directoriesOf(string $section): array
+    private function readDirectories(string $section): array
     {
         $directories = [];
 
-        foreach ($this->psr4Of($section) as $paths) {
+        foreach ($this->readPsr4($section) as $paths) {
             foreach ((array) $paths as $path) {
                 if (!\is_string($path)) {
                     continue;
                 }
 
-                // as a config writes it: './src/' is 'src', and './' the root
-                $directories[] = trim((string) preg_replace('#^(\./+)+#', '', $path.'/'), '/');
+                $steps = array_filter(explode('/', $path), static fn (string $step) => !\in_array($step, ['', '.'], true));
+                $directories[] = implode('/', $steps);
             }
         }
 
@@ -83,16 +83,16 @@ final class ComposerJson
     }
 
     /** @return list<string> those a config can name */
-    private function namespacesOf(string $section): array
+    private function readNamespaces(string $section): array
     {
         return array_values(array_filter(
-            array_map(\strval(...), array_keys($this->psr4Of($section))),
+            array_map(\strval(...), array_keys($this->readPsr4($section))),
             static fn (string $namespace) => self::isValid(static fn () => new NamespacePattern($namespace))
         ));
     }
 
     /** @return array<array-key, mixed> */
-    private function psr4Of(string $section): array
+    private function readPsr4(string $section): array
     {
         $autoload = \is_array($this->content) ? $this->content[$section] ?? null : null;
         $psr4 = \is_array($autoload) ? $autoload['psr-4'] ?? null : null;
@@ -117,7 +117,7 @@ final class ComposerJson
      *
      * @return list<string>
      */
-    private static function withoutNested(array $names, string $separator): array
+    private static function dropNested(array $names, string $separator): array
     {
         $names = array_unique($names);
 

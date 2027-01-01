@@ -67,6 +67,13 @@ final class StarterConfigTest extends TestCase
         self::assertStringContainsString("NotDependOnTheseNamespaces(['App\\Tests\\\\'])", $config->toPhp());
     }
 
+    public function test_a_path_is_written_without_the_steps_that_lead_nowhere(): void
+    {
+        $php = $this->starterConfig(['Acme\\' => './src//Lib/./Acme/'], ['T\\' => 'tests'])->toPhp();
+
+        self::assertStringContainsString("ResideInDirectory('src/Lib/Acme')", $php);
+    }
+
     public function test_a_directory_is_not_inside_one_whose_name_it_starts_with(): void
     {
         $php = $this->starterConfig(['A\\' => 'src', 'B\\' => 'src-legacy'], ['T\\' => 'tests'])->toPhp();

@@ -22,11 +22,11 @@ final class StarterConfig
     {
         $examples = [];
 
-        if ([] === $this->composerJson->shippedDirectories()) {
+        if ([] === $this->composerJson->listShippedDirectories()) {
             $examples[] = \sprintf('%s, the directory of the code you ship', self::quote(self::EXAMPLE_DIRECTORY));
         }
 
-        if ([] === $this->composerJson->developmentNamespaces()) {
+        if ([] === $this->composerJson->listDevelopmentNamespaces()) {
             $examples[] = \sprintf('%s, the namespace of the tests', self::quote(self::EXAMPLE_NAMESPACE));
         }
 
@@ -35,19 +35,19 @@ final class StarterConfig
 
     public function toPhp(): string
     {
-        $directories = $this->composerJson->shippedDirectories() ?: [self::EXAMPLE_DIRECTORY];
-        $namespaces = $this->composerJson->developmentNamespaces() ?: [self::EXAMPLE_NAMESPACE];
+        $directories = $this->composerJson->listShippedDirectories() ?: [self::EXAMPLE_DIRECTORY];
+        $namespaces = $this->composerJson->listDevelopmentNamespaces() ?: [self::EXAMPLE_NAMESPACE];
 
         $that = 1 === \count($directories)
             ? \sprintf('ResideInDirectory(%s)', self::quote($directories[0]))
-            : \sprintf('ResideInOneOfTheseDirectories(%s)', self::list($directories));
+            : \sprintf('ResideInOneOfTheseDirectories(%s)', self::formatList($directories));
 
         $andThat = implode('', array_map(
             static fn (string $directory) => \sprintf("\n            ->andThat(new Selector\\NotResideInDirectory(%s))", self::quote($directory)),
-            $this->composerJson->developmentDirectoriesAmongShipped()
+            $this->composerJson->listDevelopmentDirectoriesAmongShipped()
         ));
 
-        $forbidden = self::list($namespaces);
+        $forbidden = self::formatList($namespaces);
 
         return <<<PHP
             <?php
@@ -71,7 +71,7 @@ final class StarterConfig
     }
 
     /** @param non-empty-list<string> $values one per line when there are more */
-    private static function list(array $values): string
+    private static function formatList(array $values): string
     {
         $quoted = array_map(self::quote(...), $values);
 
