@@ -22,8 +22,9 @@ like a project that respects its rules.
 **Only a warning.** Nobody reads the output of a green job: two of the rules Sylius
 runs in CI match nothing.
 
-**An option for a rule to say that matching nothing is fine.** Such a rule protects
-nothing, so it can be removed.
+**An option for a rule to say that matching nothing is fine.** Such a rule is usually
+outdated or wrong. One that keeps something from coming back can be written about the
+classes that must not do it, and then it matches them.
 
 ## Consequences
 
