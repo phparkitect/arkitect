@@ -92,6 +92,29 @@ final class ConsoleTest extends TestCase
         self::assertStringNotContainsString('✓', $out);
     }
 
+    public function test_a_rule_that_can_apply_to_no_class_exits_one(): void
+    {
+        $this->write('src/Repo.php', "<?php\nnamespace App;\ninterface Repo {}\n");
+        $this->write('arch.php', $this->config());
+
+        [$code, $out] = $this->arkitect('check');
+
+        self::assertSame(1, $code);
+        self::assertStringNotContainsString('✓', $out);
+    }
+
+    public function test_a_rule_that_can_apply_to_some_classes_exits_clean(): void
+    {
+        $this->write('src/Order.php', "<?php\nnamespace App;\nfinal class Order {}\n");
+        $this->write('src/Repo.php', "<?php\nnamespace App;\ninterface Repo {}\n");
+        $this->write('arch.php', $this->config());
+
+        [$code, $out] = $this->arkitect('check');
+
+        self::assertSame(0, $code);
+        self::assertStringContainsString('src/Repo.php:3  an interface cannot be final', $out);
+    }
+
     public function test_a_config_without_rules_exits_one(): void
     {
         $this->write('src/Order.php', "<?php\nnamespace App;\nfinal class Order {}\n");

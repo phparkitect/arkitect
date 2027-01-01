@@ -119,6 +119,24 @@ The trait is also given as a full class name, without wildcards.
 So does a config with no rules. Both exit `1`, because nothing was checked. Fix
 the `that()` of the rule, or remove the rule: there is no option to allow it.
 
+### Classes a `should()` cannot apply to are reported
+
+An interface cannot be final, and neither can an abstract class. A rule asking for
+final classes skips them, and now lists them in a warning that does not fail the run.
+To remove it, say which classes the rule is about:
+
+```php
+Rule::allClasses()
+    ->that(new Selector\ResideInNamespace('App\Domain\\'))
+    ->andThat(new Selector\IsClass())
+    ->andThat(new Selector\IsNotAbstract())
+    ->should(new Constraint\IsFinal())
+    ->because('the domain is final');
+```
+
+When a rule cannot apply to any of the classes it selects, the run exits `1`.
+`IsAbstract`, `IsReadonly` and `HaveTrait` work the same way.
+
 ## 1.3.0
 
 ### `--ignore-baseline-linenumbers` is deprecated

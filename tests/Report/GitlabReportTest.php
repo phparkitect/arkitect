@@ -9,6 +9,7 @@ use Arkitect\Evaluate\Constraint;
 use Arkitect\Evaluate\Rule;
 use Arkitect\Evaluate\RuleResults;
 use Arkitect\Evaluate\Selector;
+use Arkitect\Parser\ClassKind;
 use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsingError;
 use Arkitect\Parser\ParsingErrors;
@@ -173,6 +174,37 @@ final class GitlabReportTest extends TestCase
         self::assertSame('"typo" checks nothing: it matched no classes', $entries[0]['description']);
         self::assertSame(['path' => 'phparkitect.php', 'lines' => ['begin' => 1]], $entries[0]['location']);
         self::assertNotSame($entries[0]['fingerprint'], $entries[1]['fingerprint']);
+    }
+
+    public function test_a_rule_that_can_apply_to_no_class_is_one_entry_on_the_config(): void
+    {
+        $entries = $this->entries(
+            [
+                ParsedClassFixture::create('App\Repo', kind: ClassKind::Interface),
+                ParsedClassFixture::create('App\Base', isAbstract: true),
+            ],
+            [Rule::allClasses()->should(new Constraint\IsFinal())->because('the domain is final')]
+        );
+
+        self::assertCount(1, $entries);
+        self::assertSame(
+            '"the domain is final" checks nothing: its should() cannot apply to any of the classes it selects',
+            $entries[0]['description']
+        );
+        self::assertSame(['path' => 'phparkitect.php', 'lines' => ['begin' => 1]], $entries[0]['location']);
+    }
+
+    public function test_a_class_a_rule_cannot_apply_to_is_no_entry_when_others_are_checked(): void
+    {
+        $entries = $this->entries(
+            [
+                ParsedClassFixture::create('App\Order', isFinal: true),
+                ParsedClassFixture::create('App\Repo', kind: ClassKind::Interface),
+            ],
+            [Rule::allClasses()->should(new Constraint\IsFinal())->because('the domain is final')]
+        );
+
+        self::assertSame([], $entries);
     }
 
     public function test_a_reason_that_is_not_utf8_does_not_lose_the_report(): void
