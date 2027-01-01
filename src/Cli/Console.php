@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect\Cli;
 
+use Arkitect\BaselineFrom1x;
 use Arkitect\Command\AmbiguousClasses;
 use Arkitect\Command\Check;
 use Arkitect\Command\GenerateBaseline;
@@ -101,6 +102,10 @@ final class Console
             fwrite($out, $report->renderDuplicateClasses($e->duplicates)."\n");
 
             return self::FAILED;
+        } catch (BaselineFrom1x $e) {
+            fwrite($err, \sprintf("%s\nReplace it with: %s generate-baseline\n", $e->getMessage(), $this->invocation($argv, $arguments)));
+
+            return self::MISUSED;
         } catch (\RuntimeException $e) {
             fwrite($err, $e->getMessage()."\n");
 
