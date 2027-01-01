@@ -33,7 +33,7 @@ final class TextReport implements Report
         $sections = array_filter([
             $this->violations($check->ruleResults),
             $this->unresolved($check->ruleResults),
-            $this->missingRules($check->ruleResults),
+            $this->missingRules($check),
             $this->uselessRules($check->ruleResults),
             $this->staleBaseline($check),
             $this->summary($check),
@@ -143,9 +143,9 @@ final class TextReport implements Report
         );
     }
 
-    private function missingRules(RuleResults $results): string
+    private function missingRules(CheckResult $check): string
     {
-        return 0 === \count($results)
+        return $check->hasNoRules()
             ? '! the config has no rules, so nothing was checked: add some with add()'
             : '';
     }

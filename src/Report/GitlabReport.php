@@ -37,7 +37,6 @@ final class GitlabReport implements Report
      */
     private const SEVERITY = 'major';
 
-    /** @param string $configPath where GitLab shows a mistake in the config, since it drops an entry without a path */
     public function __construct(private readonly string $configPath)
     {
     }
@@ -46,18 +45,16 @@ final class GitlabReport implements Report
     {
         $entries = [];
 
-        if (0 === \count($check->ruleResults)) {
-            $entries[] = $this->entry('the config has no rules, so nothing was checked', Config::class, '', $this->configPath, 1);
+        if ($check->hasNoRules()) {
+            $entries[] = $this->fromConfig('the config has no rules, so nothing was checked', Config::class, '');
         }
 
         foreach ($check->ruleResults as $result) {
             if ($result->matchedNothing()) {
-                $entries[] = $this->entry(
+                $entries[] = $this->fromConfig(
                     \sprintf('"%s" checks nothing: it matched no classes', $result->because),
                     RuleResult::class,
                     $result->because,
-                    $this->configPath,
-                    1,
                 );
             }
 
@@ -139,6 +136,17 @@ final class GitlabReport implements Report
             $unresolved->filePath,
             $unresolved->line,
         );
+    }
+
+    /**
+     * A mistake in the config has no class to point at, and GitLab drops an
+     * entry without a path.
+     *
+     * @return array<string, mixed>
+     */
+    private function fromConfig(string $description, string $checkName, string $identity): array
+    {
+        return $this->entry($description, $checkName, $identity, $this->configPath, 1);
     }
 
     /** @return array<string, mixed> */

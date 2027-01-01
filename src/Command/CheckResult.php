@@ -31,6 +31,11 @@ final class CheckResult
         return new Violations(...$violations);
     }
 
+    public function hasNoRules(): bool
+    {
+        return 0 === \count($this->ruleResults);
+    }
+
     /**
      * An unresolved class, a rule that matched nothing and a config with no
      * rules count against the run: something went unlooked-at, and a green
@@ -38,7 +43,7 @@ final class CheckResult
      */
     public function isClean(): bool
     {
-        if (0 === \count($this->ruleResults)) {
+        if ($this->hasNoRules()) {
             return false;
         }
 
