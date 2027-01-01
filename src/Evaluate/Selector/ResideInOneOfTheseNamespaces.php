@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect\Evaluate\Selector;
 
+use Arkitect\Evaluate\ExtraArguments;
 use Arkitect\Evaluate\NamespacePatterns;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Resolve\ClassGraph;
@@ -15,6 +16,8 @@ final class ResideInOneOfTheseNamespaces implements Selector
     /** @param list<string> $namespaces */
     public function __construct(array $namespaces)
     {
+        ExtraArguments::reject(self::class, \func_get_args());
+
         $this->patterns = new NamespacePatterns(...$namespaces);
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect\Evaluate\Constraint;
 
+use Arkitect\Evaluate\ExtraArguments;
 use Arkitect\Evaluate\NamespacePatterns;
 use Arkitect\Evaluate\Outcome;
 use Arkitect\Evaluate\Violation;
@@ -23,6 +24,8 @@ final class DependOnlyOnTheseNamespaces implements Constraint
     /** @param list<string> $namespaces */
     public function __construct(array $namespaces)
     {
+        ExtraArguments::reject(self::class, \func_get_args());
+
         $this->allowed = new NamespacePatterns(...$namespaces);
         $this->internal = new InternalDependencies();
     }

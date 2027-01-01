@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Arkitect\Evaluate\Constraint;
 
+use Arkitect\Evaluate\ExtraArguments;
 use Arkitect\Evaluate\NamePatterns;
 use Arkitect\Evaluate\Outcome;
 use Arkitect\Evaluate\Violation;
@@ -23,6 +24,8 @@ final class NotDependOnTheseClasses implements Constraint
     /** @param list<string> $classes */
     public function __construct(array $classes)
     {
+        ExtraArguments::reject(self::class, \func_get_args());
+
         $this->forbidden = new NamePatterns(...$classes);
     }
 

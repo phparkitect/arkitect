@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Evaluate\Selector;
 
 use Arkitect\DirectoryPatterns;
+use Arkitect\Evaluate\ExtraArguments;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Resolve\ClassGraph;
 
@@ -15,6 +16,8 @@ final class ResideInOneOfTheseDirectories implements Selector
     /** @param list<string> $directories */
     public function __construct(array $directories)
     {
+        ExtraArguments::reject(self::class, \func_get_args());
+
         $this->patterns = new DirectoryPatterns(...$directories);
     }
 
