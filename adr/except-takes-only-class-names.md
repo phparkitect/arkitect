@@ -12,7 +12,7 @@ apart.
 
 ```php
 Rule::allClasses()
-    ->except('Arkitect\Parser\ClassParser')
+    ->except(['Arkitect\Parser\ClassParser'])
     ->should(new Constraint\NotDependOnTheseNamespaces(['PhpParser\\']))
     ->because('only the parser adapter knows which library reads PHP source');
 ```

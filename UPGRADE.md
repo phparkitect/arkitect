@@ -59,6 +59,15 @@ A namespace without it, or a class name with it, is an error when the config is
 loaded. To forbid particular classes rather than a namespace, use
 `NotDependOnTheseClasses`.
 
+### `except()` takes an array
+
+Even when it names a single class:
+
+```diff
+- ->except('App\Domain\Order', 'App\Domain\Invoice')
++ ->except(['App\Domain\Order', 'App\Domain\Invoice'])
+```
+
 ### `HaveAttribute` looks only at the class itself
 
 An attribute on a method, a property or any other member no longer counts:

@@ -124,7 +124,7 @@ A clean run is one line: `✓ 126 classes, 7 rules, no violations`.
 `withTargetPhpVersion()`, `withDependencies()`, `withoutScanning()` return
 a new config, so one whose result is dropped has lost it. Everything under
 the root is parsed; the dependency directories (`vendor` unless the project
-says otherwise) are parsed and not checked. `withoutScanning('tests/fixtures')`
+says otherwise) are parsed and not checked. `withoutScanning(['tests/fixtures'])`
 leaves a directory out altogether, for files that must not be read, such as
 one that is broken on purpose. `vendor` does not belong there: a rule about
 inheritance could no longer follow a class into it. `targetPhpVersion()` is
@@ -183,7 +183,7 @@ nothing has to look different from finding nothing.
 ## Writing rules
 
 ```
-Rule::allClasses()->except(...)->that(...)->andThat(...)
+Rule::allClasses()->except([...])->that(...)->andThat(...)
     ->should(...)->because(...)
 ```
 
