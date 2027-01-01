@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Tests\Evaluate;
 
 use Arkitect\Evaluate\Constraint;
+use Arkitect\Evaluate\ExtraArguments;
 use Arkitect\Evaluate\Selector;
 use PHPUnit\Framework\TestCase;
 
@@ -19,7 +20,7 @@ final class ExtraArgumentsTest extends TestCase
     public function test_a_second_list_is_rejected(string $class, array $list): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('takes only one list');
+        $this->expectExceptionMessage('takes only 1 argument');
 
         new $class($list, $list);
     }
@@ -40,7 +41,7 @@ final class ExtraArgumentsTest extends TestCase
     public function test_the_message_quotes_the_extra_list_as_it_is_written_in_a_config(): void
     {
         $this->expectExceptionMessageMatches('/^'.preg_quote(
-            "['App\Api\\\\', 'App\Cli\\\\']: NotDependOnTheseNamespaces takes only one list, as in NotDependOnTheseNamespaces(['App\Admin\\\\']).",
+            "['App\Api\\\\', 'App\Cli\\\\']: NotDependOnTheseNamespaces takes only 1 argument, as in NotDependOnTheseNamespaces(['App\Admin\\\\']).",
             '/'
         ).'$/');
 
@@ -49,7 +50,7 @@ final class ExtraArgumentsTest extends TestCase
 
     public function test_every_extra_argument_is_quoted(): void
     {
-        $this->expectExceptionMessage("'App\Api', true: ResideInOneOfTheseNamespaces takes only one list");
+        $this->expectExceptionMessage("'App\Api', true: ResideInOneOfTheseNamespaces takes only 1 argument");
 
         new Selector\ResideInOneOfTheseNamespaces(['App\Admin\\'], 'App\Api', true); // @phpstan-ignore-line
     }
@@ -59,5 +60,19 @@ final class ExtraArgumentsTest extends TestCase
         $this->expectExceptionMessage("'App\Admin': namespaces must end with a backslash");
 
         new Constraint\NotDependOnTheseNamespaces(['App\Admin'], ['App\Api']); // @phpstan-ignore-line
+    }
+
+    public function test_an_argument_the_constructor_declares_is_not_extra(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        ExtraArguments::reject(Constraint\Extend::class, ['App\Base', Constraint\Depth::Direct]);
+    }
+
+    public function test_the_message_says_how_many_arguments_the_constructor_declares(): void
+    {
+        $this->expectExceptionMessage("true: Extend takes only 2 arguments, as in Extend('App\Base', ");
+
+        ExtraArguments::reject(Constraint\Extend::class, ['App\Base', Constraint\Depth::Direct, true]);
     }
 }
