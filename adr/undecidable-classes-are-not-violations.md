@@ -2,10 +2,10 @@
 
 ## Context
 
-Whether a class is a `Contract` can depend on an ancestor that was not among the
-files read, usually because `vendor/` was left out. Whether it uses a trait can
-also depend on another trait that was not. The honest answer is then neither yes
-nor no.
+Whether a class is a `Contract` can depend on an ancestor that was not found,
+because its package is not installed or Composer does not know where it is.
+Whether it uses a trait can also depend on another trait that was not. The honest
+answer is then neither yes nor no.
 
 ## Decision
 
@@ -14,8 +14,10 @@ the run does not pass:
 
 ```
 ! could not check 1 class, because a class or trait needed to decide was not
-  found. Check that the package declaring it is installed inside the root,
-  and that withoutScanning() does not leave it out
+  found. Check that its package is installed, and that withoutScanning() does
+  not leave it out. If Composer does not know where it is, say so under
+  "autoload-dev" in composer.json, then run composer dump-autoload:
+    "classmap": ["vendor/acme/package/src"]
     src/Api/Controller.php:10   cannot be checked against App\Contract: Acme\Base not found
 ```
 
@@ -44,8 +46,8 @@ differently on the two.
 
 ## Consequences
 
-- A project has to let arkitect read the dependencies its classes inherit from
-  and the traits they use.
+- The dependencies a class inherits from, and the traits it uses, have to be
+  installed and known to Composer.
 - Generating a baseline is not always enough to make `check` pass.
 - Classes built into PHP have no source to read, so they are asked of the PHP
   running arkitect. Without that, every custom exception would be undecidable.

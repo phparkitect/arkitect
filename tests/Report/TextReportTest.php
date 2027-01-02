@@ -14,7 +14,7 @@ use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsingError;
 use Arkitect\Parser\ParsingErrors;
 use Arkitect\Report\TextReport;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -318,7 +318,7 @@ final class TextReportTest extends TestCase
     /** @param list<\Arkitect\Parser\ParsedClass> $classes */
     private function render(array $classes, array $rules): string
     {
-        $graph = new ParsedClassGraph(...$classes);
+        $graph = ClassGraphFixture::create(...$classes);
         $results = \array_map(static fn (Rule $rule) => $rule->check($classes, $graph), $rules);
 
         return (new TextReport())->render(

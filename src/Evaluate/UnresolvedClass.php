@@ -8,7 +8,7 @@ use Arkitect\Parser\ParsedClass;
 
 /**
  * A class the run could not decide about, because resolving it needed an
- * ancestor or a trait that was never parsed.
+ * ancestor or a trait that was not found.
  *
  * Deliberately not a `Violation`. A violation says the code breaks a rule;
  * this says the tool couldn't tell, which is a problem with the input — the

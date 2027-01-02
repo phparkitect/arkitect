@@ -145,8 +145,10 @@ final class TextReport implements Report
 
         return \sprintf(
             "! could not check %s, because a class or trait needed to decide was not\n"
-            ."  found. Check that the package declaring it is installed inside the root,\n"
-            ."  and that withoutScanning() does not leave it out\n%s",
+            ."  found. Check that its package is installed, and that withoutScanning() does\n"
+            ."  not leave it out. If Composer does not know where it is, say so under\n"
+            ."  \"autoload-dev\" in composer.json, then run composer dump-autoload:\n"
+            ."    \"classmap\": [\"vendor/acme/package/src\"]\n%s",
             $this->plural(\count($classes), 'class', 'classes'),
             $this->aligned($lines)
         );

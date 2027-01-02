@@ -7,14 +7,19 @@ namespace Arkitect\OnDemand;
 use Arkitect\FileSystem\FileRepository;
 use Arkitect\Parser\ClassParser;
 use Arkitect\Parser\ParsedClass;
+use Arkitect\Parser\ParsingError;
 use Arkitect\Parser\TargetPhpVersion;
 use Arkitect\Resolve\ClassGraph;
 use Arkitect\Resolve\InternalClasses;
 use Arkitect\Resolve\Membership;
 
 /**
- * Answers as `ParsedClassGraph` does, reading a dependency the first time a
- * question reaches it.
+ * Knows the classes parsed up front, and reads a dependency the first time a
+ * question reaches it. A name Composer cannot find may still be internal to
+ * PHP: an internal class has no source to read, so the runtime answers for it.
+ *
+ * A name declared more than once has the parents and the traits of every
+ * declaration read.
  */
 final class OnDemandClassGraph implements ClassGraph
 {
@@ -63,11 +68,13 @@ final class OnDemandClassGraph implements ClassGraph
         return $this->follow($this->parents, $fqcn, $target, static fn (string $f, string $t) => is_a($f, $t, true));
     }
 
+    /** A declared parent matches by name before it is looked for, so it answers Yes even if it is not found. */
     public function hasAncestor(string $fqcn, string $target): Membership
     {
         return $this->follow($this->extended, $fqcn, $target, self::extendsChainOf(...));
     }
 
+    /** A parent leads to its traits without being one. No internal class uses a trait. */
     public function usesTrait(string $fqcn, string $trait): Membership
     {
         return $this->follow($this->traits, $fqcn, $trait, static fn () => false, $this->extended);
@@ -102,7 +109,9 @@ final class OnDemandClassGraph implements ClassGraph
     }
 
     /**
-     * The maps are taken by reference because settling a name adds to them.
+     * Visits each name once: PHP refuses an inheritance cycle, but only when
+     * it loads the class, so parsed source can contain one. The maps are taken
+     * by reference because settling a name adds to them.
      *
      * @param array<string, array<string, true>> $matches     the names that answer Yes when one is the target
      * @param callable(string, string): bool     $reaches
@@ -160,10 +169,17 @@ final class OnDemandClassGraph implements ClassGraph
         }
 
         $this->filesRead[$path] = true;
-        $result = $this->parser->parse($this->files->read($path), $path, $this->targetPhpVersion);
+
+        try {
+            $content = $this->files->read($path);
+        } catch (\RuntimeException $e) {
+            throw new UnparsableDependency(new ParsingError($path, $e->getMessage()));
+        }
+
+        $result = $this->parser->parse($content, $path, $this->targetPhpVersion);
 
         if ([] !== $result->errors) {
-            throw new UnparsableDependency($result->errors[0]);
+            throw new UnparsableDependency(...$result->errors);
         }
 
         foreach ($result->classes as $class) {

@@ -7,7 +7,7 @@ namespace Arkitect\Tests\Evaluate\Constraint;
 use Arkitect\Evaluate\Constraint\Depth;
 use Arkitect\Evaluate\Constraint\HaveTrait;
 use Arkitect\Parser\ClassKind;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -16,7 +16,7 @@ final class HaveTraitTest extends TestCase
     public function test_a_trait_the_class_uses_satisfies_both_depths(): void
     {
         $class = ParsedClassFixture::create('App\Foo', traits: ['App\Loggable']);
-        $graph = new ParsedClassGraph($class);
+        $graph = ClassGraphFixture::create($class);
 
         self::assertCount(0, (new HaveTrait('App\Loggable'))->evaluate($class, $graph)->violations);
         self::assertCount(0, (new HaveTrait('App\Loggable', Depth::Direct))->evaluate($class, $graph)->violations);
@@ -27,7 +27,7 @@ final class HaveTraitTest extends TestCase
         $class = ParsedClassFixture::create('App\Foo', line: 12);
 
         $violations = iterator_to_array(
-            (new HaveTrait('App\Loggable'))->evaluate($class, new ParsedClassGraph($class))->violations
+            (new HaveTrait('App\Loggable'))->evaluate($class, ClassGraphFixture::create($class))->violations
         );
 
         self::assertCount(1, $violations);
@@ -38,7 +38,7 @@ final class HaveTraitTest extends TestCase
     public function test_a_trait_used_by_the_parent_satisfies_only_the_transitive_check(): void
     {
         $class = ParsedClassFixture::create('App\Child', extends: ['App\Base']);
-        $graph = new ParsedClassGraph($class, ParsedClassFixture::create('App\Base', traits: ['App\Loggable']));
+        $graph = ClassGraphFixture::create($class, ParsedClassFixture::create('App\Base', traits: ['App\Loggable']));
 
         self::assertCount(0, (new HaveTrait('App\Loggable'))->evaluate($class, $graph)->violations);
 
@@ -52,7 +52,7 @@ final class HaveTraitTest extends TestCase
     {
         $trait = ParsedClassFixture::create('App\Loggable', kind: ClassKind::Trait);
 
-        $outcome = (new HaveTrait('App\Loggable'))->evaluate($trait, new ParsedClassGraph($trait));
+        $outcome = (new HaveTrait('App\Loggable'))->evaluate($trait, ClassGraphFixture::create($trait));
 
         self::assertCount(0, $outcome->violations);
     }
@@ -61,7 +61,7 @@ final class HaveTraitTest extends TestCase
     {
         $trait = ParsedClassFixture::create('App\Loggable', kind: ClassKind::Trait);
 
-        $outcome = (new HaveTrait('App\Loggable', Depth::Direct))->evaluate($trait, new ParsedClassGraph($trait));
+        $outcome = (new HaveTrait('App\Loggable', Depth::Direct))->evaluate($trait, ClassGraphFixture::create($trait));
 
         self::assertCount(1, $outcome->violations);
     }
@@ -70,7 +70,7 @@ final class HaveTraitTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Child', extends: ['Vendor\NeverParsed']);
 
-        $outcome = (new HaveTrait('App\Loggable'))->evaluate($class, new ParsedClassGraph($class));
+        $outcome = (new HaveTrait('App\Loggable'))->evaluate($class, ClassGraphFixture::create($class));
 
         self::assertCount(0, $outcome->violations);
         self::assertCount(1, $outcome->unresolved);
@@ -85,7 +85,7 @@ final class HaveTraitTest extends TestCase
     {
         $interface = ParsedClassFixture::create('App\Repo', kind: ClassKind::Interface);
 
-        $outcome = (new HaveTrait('App\Loggable', $depth))->evaluate($interface, new ParsedClassGraph($interface));
+        $outcome = (new HaveTrait('App\Loggable', $depth))->evaluate($interface, ClassGraphFixture::create($interface));
 
         self::assertCount(0, $outcome->violations);
         self::assertCount(1, $outcome->notApplicable);
@@ -106,7 +106,7 @@ final class HaveTraitTest extends TestCase
     {
         $enum = ParsedClassFixture::create('App\Status', kind: ClassKind::Enum);
 
-        $outcome = (new HaveTrait('App\Loggable'))->evaluate($enum, new ParsedClassGraph($enum));
+        $outcome = (new HaveTrait('App\Loggable'))->evaluate($enum, ClassGraphFixture::create($enum));
 
         self::assertCount(1, $outcome->violations);
     }
@@ -115,7 +115,7 @@ final class HaveTraitTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Foo', traits: ['App\Loggable']);
 
-        $outcome = (new HaveTrait('\App\Loggable'))->evaluate($class, new ParsedClassGraph($class));
+        $outcome = (new HaveTrait('\App\Loggable'))->evaluate($class, ClassGraphFixture::create($class));
 
         self::assertCount(0, $outcome->violations);
     }

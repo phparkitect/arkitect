@@ -12,6 +12,7 @@ use Arkitect\Resolve\Membership;
 use Arkitect\Tests\FileSystem\InMemoryFileRepository;
 use PHPUnit\Framework\TestCase;
 
+/** What reading on demand adds. What any graph answers is in `Resolve\ClassGraphTest`. */
 final class OnDemandClassGraphTest extends TestCase
 {
     private const DEPENDENCIES = [
@@ -20,9 +21,7 @@ final class OnDemandClassGraphTest extends TestCase
         'Acme\Contract' => 'namespace Acme; interface Contract extends \Countable {}',
         'Acme\Loud' => 'namespace Acme; trait Loud { use Quiet; }',
         'Acme\Quiet' => 'namespace Acme; trait Quiet {}',
-        'Acme\Failure' => 'namespace Acme; class Failure extends \RuntimeException {}',
         'Acme\Orphan' => 'namespace Acme; class Orphan extends Missing {}',
-        'Acme\Loop' => 'namespace Acme; class Loop extends Loop {}',
         'Acme\Broken' => 'namespace Acme; class {{{ broken',
         'Acme\Renamed' => 'namespace Acme; class SomethingElse {}',
     ];
@@ -35,7 +34,7 @@ final class OnDemandClassGraphTest extends TestCase
 
         self::assertSame(Membership::Yes, $graph->isA('App\Handler', 'Acme\Contract'));
         self::assertSame(Membership::Yes, $graph->isA('App\Handler', 'Countable'));
-        self::assertSame(Membership::No, $graph->isA('App\Handler', 'Acme\Failure'));
+        self::assertSame(Membership::No, $graph->isA('App\Handler', 'Acme\Orphan'));
         self::assertSame(Membership::Yes, $graph->hasAncestor('App\Handler', 'Acme\Root'));
         self::assertSame(Membership::No, $graph->hasAncestor('App\Handler', 'Acme\Contract'));
         self::assertSame(Membership::Yes, $graph->usesTrait('App\Handler', 'Acme\Quiet'));
@@ -52,26 +51,6 @@ final class OnDemandClassGraphTest extends TestCase
         self::assertSame(Membership::Yes, $graph->usesTrait('Acme\Base', 'Acme\Quiet'));
     }
 
-    public function test_a_dependency_is_followed_into_php_itself(): void
-    {
-        $graph = $this->graphOf();
-
-        self::assertSame(Membership::Yes, $graph->isA('Acme\Failure', 'Throwable'));
-        self::assertSame(Membership::No, $graph->hasAncestor('Acme\Failure', 'Throwable'));
-        self::assertSame(Membership::Yes, $graph->hasAncestor('Acme\Failure', 'Exception'));
-        self::assertSame(Membership::No, $graph->isA('Acme\Failure', 'Acme\Contract'));
-        self::assertSame(Membership::Yes, $graph->isA('RuntimeException', 'Throwable'));
-    }
-
-    public function test_a_name_found_nowhere_is_unknown(): void
-    {
-        $graph = $this->graphOf();
-
-        self::assertSame(Membership::Unknown, $graph->isA('Acme\Nowhere', 'Acme\Contract'));
-        self::assertSame(Membership::Unknown, $graph->isA('Acme\Orphan', 'Acme\Contract'));
-        self::assertSame(Membership::Yes, $graph->isA('Acme\Orphan', 'Acme\Missing'));
-    }
-
     public function test_what_is_missing_behind_a_dependency_is_named(): void
     {
         $graph = $this->graphOf('namespace App; class Handler extends \Acme\Orphan implements \Acme\Contract {}');
@@ -82,11 +61,6 @@ final class OnDemandClassGraphTest extends TestCase
     public function test_a_file_that_does_not_declare_the_name_leaves_it_unknown(): void
     {
         self::assertSame(Membership::Unknown, $this->graphOf()->isA('Acme\Renamed', 'Acme\Contract'));
-    }
-
-    public function test_a_cycle_is_followed_once_around(): void
-    {
-        self::assertSame(Membership::No, $this->graphOf()->isA('Acme\Loop', 'Acme\Contract'));
     }
 
     public function test_a_name_is_looked_up_once_whatever_the_answer(): void

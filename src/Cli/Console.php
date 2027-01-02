@@ -13,6 +13,8 @@ use Arkitect\Command\UnparsableFiles;
 use Arkitect\Config;
 use Arkitect\FileSystem\FilesystemBaselineRepository;
 use Arkitect\FileSystem\FilesystemFileRepository;
+use Arkitect\OnDemand\ComposerDependencyIndex;
+use Arkitect\OnDemand\UpFrontFiles;
 use Arkitect\Parser\RepositoryParser;
 use Arkitect\Report\GitlabReport;
 use Arkitect\Report\Report;
@@ -89,9 +91,13 @@ final class Console
             $config = $config->withoutBaseline();
         }
 
+        $files = new FilesystemFileRepository($config->root());
+        $index = new ComposerDependencyIndex($config->root(), $config->dependencies(), $config->unscanned());
         $check = new Check(
-            new RepositoryParser(new FilesystemFileRepository($config->root()), $config->unscanned()),
+            new RepositoryParser(new UpFrontFiles($files, $config->dependencies(), $index), $config->unscanned()),
             $baselines = new FilesystemBaselineRepository($config->root()),
+            $index,
+            $files,
         );
 
         try {

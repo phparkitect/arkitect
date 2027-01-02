@@ -9,7 +9,7 @@ use Arkitect\Evaluate\Selector\IsNotFinal;
 use Arkitect\Evaluate\Selector\Selection;
 use Arkitect\Parser\ClassParser;
 use Arkitect\Parser\TargetPhpVersion;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use PHPUnit\Framework\TestCase;
 
 /** Parsed from source, because what an interface and an enum already are is not written on them. */
@@ -34,7 +34,7 @@ final class ModifierSelectorsTest extends TestCase
     ): void {
         $class = (new ClassParser())->parse('<?php '.$declaration, 'Foo.php', TargetPhpVersion::create('8.5'))->classes[0];
 
-        self::assertSame($notAbstract, (new IsNotAbstract())->matches($class, new ParsedClassGraph()));
-        self::assertSame($notFinal, (new IsNotFinal())->matches($class, new ParsedClassGraph()));
+        self::assertSame($notAbstract, (new IsNotAbstract())->matches($class, ClassGraphFixture::create()));
+        self::assertSame($notFinal, (new IsNotFinal())->matches($class, ClassGraphFixture::create()));
     }
 }

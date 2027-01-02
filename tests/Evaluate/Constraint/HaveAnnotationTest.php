@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Tests\Evaluate\Constraint;
 
 use Arkitect\Evaluate\Constraint\HaveAnnotation;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -16,7 +16,7 @@ final class HaveAnnotationTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\OrderPlaced', docBlock: $docBlock);
 
-        $violations = (new HaveAnnotation('@psalm-immutable'))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new HaveAnnotation('@psalm-immutable'))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(0, $violations);
     }
@@ -40,7 +40,7 @@ final class HaveAnnotationTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\OrderPlaced', docBlock: $docBlock);
 
-        $violations = (new HaveAnnotation('@psalm-immutable'))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new HaveAnnotation('@psalm-immutable'))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(1, $violations);
     }
@@ -62,7 +62,7 @@ final class HaveAnnotationTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\OrderPlaced', line: 12);
 
-        $violations = (new HaveAnnotation('@psalm-immutable'))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new HaveAnnotation('@psalm-immutable'))->evaluate($class, ClassGraphFixture::create())->violations;
 
         $violation = iterator_to_array($violations)[0];
         self::assertSame(HaveAnnotation::class, $violation->constraint);
@@ -74,7 +74,7 @@ final class HaveAnnotationTest extends TestCase
     public function test_an_annotation_of_the_parent_does_not_count(): void
     {
         $class = ParsedClassFixture::create('App\OrderPlaced', extends: ['App\Event']);
-        $graph = new ParsedClassGraph($class, ParsedClassFixture::create('App\Event', docBlock: '/** @psalm-immutable */'));
+        $graph = ClassGraphFixture::create($class, ParsedClassFixture::create('App\Event', docBlock: '/** @psalm-immutable */'));
 
         self::assertCount(1, (new HaveAnnotation('@psalm-immutable'))->evaluate($class, $graph)->violations);
     }

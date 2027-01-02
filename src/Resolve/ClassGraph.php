@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Arkitect\Resolve;
 
 /**
- * The questions rules ask about types. Separate from how they are answered:
- * the parsed set is one way, and the only one today.
+ * The questions rules ask about types. Separate from how they are answered,
+ * which takes reading files and asking the PHP runtime.
  */
 interface ClassGraph
 {

@@ -6,7 +6,7 @@ namespace Arkitect\Tests\Evaluate\Constraint;
 
 use Arkitect\Evaluate\Constraint\MatchOneOfTheseNames;
 use Arkitect\Evaluate\Violation;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -57,7 +57,7 @@ final class MatchOneOfTheseNamesTest extends TestCase
      */
     private function violations(array $patterns, string $fqcn): array
     {
-        $outcome = (new MatchOneOfTheseNames($patterns))->evaluate(ParsedClassFixture::create($fqcn), new ParsedClassGraph());
+        $outcome = (new MatchOneOfTheseNames($patterns))->evaluate(ParsedClassFixture::create($fqcn), ClassGraphFixture::create());
 
         return iterator_to_array($outcome->violations, false);
     }

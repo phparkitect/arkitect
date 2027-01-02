@@ -4,53 +4,33 @@ declare(strict_types=1);
 
 namespace Arkitect\Tests\Resolve;
 
+use Arkitect\DirectoryPatterns;
 use Arkitect\FileSystem\FilesystemFileRepository;
-use Arkitect\Parser\RepositoryParser;
+use Arkitect\OnDemand\ComposerDependencyIndex;
+use Arkitect\OnDemand\OnDemandClassGraph;
 use Arkitect\Parser\TargetPhpVersion;
-use Arkitect\Resolve\ClassGraph;
 use Arkitect\Resolve\Membership;
-use Arkitect\Resolve\ParsedClassGraph;
-use Arkitect\Tests\FileSystem\InMemoryFileRepository;
+use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The reason vendor/ gets parsed at all (see ARCHITECTURE.md, stage 1):
- * a project class can extend a vendor class, and resolving what it is-a
- * requires the vendor class's own ancestor chain. Every other Resolve test
- * builds its ClassGraph from one parsed set (either synthetic fixtures or
- * vendor/ alone) — this is the one that actually crosses the boundary,
- * using nikic/php-parser's own real inheritance as the vendor side.
+ * The one test that crosses from a project class into a real dependency, as
+ * Composer installed it: nikic/php-parser.
  */
 final class ProjectAndVendorTest extends TestCase
 {
     public function test_a_project_class_resolves_against_a_real_vendor_ancestor_chain(): void
     {
-        $version = TargetPhpVersion::create('8.5');
-
-        $project = (new InMemoryFileRepository())->withFile(
-            'src/MyVisitor.php',
-            "<?php\nnamespace App;\nuse PhpParser\\NodeVisitorAbstract;\nclass MyVisitor extends NodeVisitorAbstract {}\n"
-        );
-        $projectResult = (new RepositoryParser($project))->parse($version);
-
-        $vendorResult = (new RepositoryParser(new FilesystemFileRepository(__DIR__.'/../../vendor/nikic/php-parser')))
-            ->parse($version);
-
-        self::assertNotEmpty($vendorResult->classes, 'sanity check: vendor actually parsed something');
-
-        $classGraph = new ParsedClassGraph(...$projectResult->classes, ...$vendorResult->classes);
-
-        // direct: App\MyVisitor extends PhpParser\NodeVisitorAbstract
-        self::assertSame(
-            Membership::Yes,
-            $classGraph->isA('App\MyVisitor', 'PhpParser\NodeVisitorAbstract')
+        $root = \dirname(__DIR__, 2);
+        $classGraph = new OnDemandClassGraph(
+            [ParsedClassFixture::create('App\MyVisitor', extends: ['PhpParser\NodeVisitorAbstract'])],
+            new ComposerDependencyIndex($root, new DirectoryPatterns('vendor')),
+            new FilesystemFileRepository($root),
+            TargetPhpVersion::create('8.5')
         );
 
-        // transitive, through a real vendor-internal edge:
-        // NodeVisitorAbstract implements NodeVisitor
-        self::assertSame(
-            Membership::Yes,
-            $classGraph->isA('App\MyVisitor', 'PhpParser\NodeVisitor')
-        );
+        // NodeVisitorAbstract implements NodeVisitor inside php-parser
+        self::assertSame(Membership::Yes, $classGraph->isA('App\MyVisitor', 'PhpParser\NodeVisitor'));
+        self::assertSame(Membership::No, $classGraph->isA('App\MyVisitor', 'PhpParser\Node'));
     }
 }

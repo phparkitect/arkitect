@@ -11,7 +11,7 @@ use Arkitect\Evaluate\Selector\HaveNameMatching;
 use Arkitect\Evaluate\Selector\Implement;
 use Arkitect\Evaluate\Selector\ResideInNamespace;
 use Arkitect\Parser\ClassKind;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -24,7 +24,7 @@ final class RuleTest extends TestCase
         $result = $rule->check([
             ParsedClassFixture::create('App\Domain\Order', isFinal: false),
             ParsedClassFixture::create('App\Infra\Db', isFinal: false),
-        ], new ParsedClassGraph());
+        ], ClassGraphFixture::create());
 
         self::assertSame(1, $result->checked);
         self::assertCount(1, $result->violations);
@@ -40,10 +40,10 @@ final class RuleTest extends TestCase
     public function test_matching_nothing_is_distinguishable_from_a_clean_run(): void
     {
         $matchedNothing = Rule::allClasses()->that(new ResideInNamespace('App\Nowhere\\'))->should(new IsFinal())->because('reasons')
-            ->check([ParsedClassFixture::create('App\Domain\Order', isFinal: true)], new ParsedClassGraph());
+            ->check([ParsedClassFixture::create('App\Domain\Order', isFinal: true)], ClassGraphFixture::create());
 
         $clean = Rule::allClasses()->that(new ResideInNamespace('App\Domain\\'))->should(new IsFinal())->because('reasons')
-            ->check([ParsedClassFixture::create('App\Domain\Order', isFinal: true)], new ParsedClassGraph());
+            ->check([ParsedClassFixture::create('App\Domain\Order', isFinal: true)], ClassGraphFixture::create());
 
         self::assertCount(0, $matchedNothing->violations);
         self::assertCount(0, $clean->violations);
@@ -60,7 +60,7 @@ final class RuleTest extends TestCase
             ParsedClassFixture::create('App\Domain\PurchaseOrder', isFinal: false),
             ParsedClassFixture::create('App\Domain\Invoice', isFinal: false),
             ParsedClassFixture::create('App\Infra\StoredOrder', isFinal: false),
-        ], new ParsedClassGraph());
+        ], ClassGraphFixture::create());
 
         self::assertSame(1, $result->checked);
         self::assertSame('App\Domain\PurchaseOrder', iterator_to_array($result->violations)[0]->fqcn);
@@ -73,7 +73,7 @@ final class RuleTest extends TestCase
         $result = $rule->check([
             ParsedClassFixture::create('App\Domain\Order', isFinal: false),
             ParsedClassFixture::create('App\Infra\Db', isFinal: true),
-        ], new ParsedClassGraph());
+        ], ClassGraphFixture::create());
 
         self::assertSame(2, $result->checked);
         self::assertCount(1, $result->violations);
@@ -90,7 +90,7 @@ final class RuleTest extends TestCase
         $unresolvable = ParsedClassFixture::create('App\Child', extends: ['Vendor\NeverParsed']);
 
         $result = Rule::allClasses()->should(new IsA('App\Contract'))->because('reasons')
-            ->check([$unresolvable], new ParsedClassGraph($unresolvable));
+            ->check([$unresolvable], ClassGraphFixture::create($unresolvable));
 
         self::assertSame(1, $result->checked);
         self::assertCount(0, $result->violations);
@@ -101,7 +101,7 @@ final class RuleTest extends TestCase
     public function test_a_rule_that_resolved_everything_is_conclusive(): void
     {
         $result = Rule::allClasses()->should(new IsFinal())->because('reasons')
-            ->check([ParsedClassFixture::create('App\Order', isFinal: false)], new ParsedClassGraph());
+            ->check([ParsedClassFixture::create('App\Order', isFinal: false)], ClassGraphFixture::create());
 
         self::assertCount(1, $result->violations);
         self::assertTrue($result->isConclusive());
@@ -117,7 +117,7 @@ final class RuleTest extends TestCase
         $undecidable = ParsedClassFixture::create('App\Child', extends: ['Vendor\NeverParsed']);
 
         $result = Rule::allClasses()->that(new Implement('App\Contract'))->should(new IsFinal())->because('reasons')
-            ->check([$undecidable], new ParsedClassGraph($undecidable));
+            ->check([$undecidable], ClassGraphFixture::create($undecidable));
 
         self::assertSame(0, $result->checked);
         self::assertCount(0, $result->violations);
@@ -134,7 +134,7 @@ final class RuleTest extends TestCase
     {
         $undecidable = ParsedClassFixture::create('App\Child', extends: ['Vendor\NeverParsed']);
 
-        $result = Rule::allClasses()->that(new Implement('App\Contract'))->andThat(new ResideInNamespace('App\Elsewhere\\'))->should(new IsFinal())->because('reasons')->check([$undecidable], new ParsedClassGraph($undecidable));
+        $result = Rule::allClasses()->that(new Implement('App\Contract'))->andThat(new ResideInNamespace('App\Elsewhere\\'))->should(new IsFinal())->because('reasons')->check([$undecidable], ClassGraphFixture::create($undecidable));
 
         self::assertSame(0, $result->checked);
         self::assertCount(0, $result->unresolved);
@@ -151,7 +151,7 @@ final class RuleTest extends TestCase
         $result = Rule::allClasses()->should(new IsFinal())->because('reasons')->check([
             ParsedClassFixture::create('App\Repo', kind: ClassKind::Interface),
             ParsedClassFixture::create('App\Loggable', kind: ClassKind::Trait),
-        ], new ParsedClassGraph());
+        ], ClassGraphFixture::create());
 
         self::assertSame(2, $result->selected);
         self::assertSame(0, $result->checked);
@@ -167,7 +167,7 @@ final class RuleTest extends TestCase
         $result = Rule::allClasses()->should(new IsFinal())->because('reasons')->check([
             ParsedClassFixture::create('App\Order', isFinal: false),
             ParsedClassFixture::create('App\Repo', kind: ClassKind::Interface),
-        ], new ParsedClassGraph());
+        ], ClassGraphFixture::create());
 
         self::assertSame(2, $result->selected);
         self::assertSame(1, $result->checked);
@@ -181,7 +181,7 @@ final class RuleTest extends TestCase
         $class = ParsedClassFixture::create('App\Handler', extends: ['Vendor\Missing']);
 
         $result = Rule::allClasses()->that(new Implement('Vendor\Contract'))->should(new IsFinal())->because('reasons')
-            ->check([$class], new ParsedClassGraph($class));
+            ->check([$class], ClassGraphFixture::create($class));
 
         self::assertFalse($result->matchedNothing());
         self::assertCount(1, $result->unresolved);
@@ -195,7 +195,7 @@ final class RuleTest extends TestCase
         ];
 
         $result = Rule::allClasses()->that(new Implement('App\Contract'))->should(new IsFinal())->because('reasons')
-            ->check($classes, new ParsedClassGraph(...$classes));
+            ->check($classes, ClassGraphFixture::create(...$classes));
 
         self::assertCount(1, $result->notApplicable);
         self::assertCount(1, $result->unresolved);
@@ -204,7 +204,7 @@ final class RuleTest extends TestCase
 
     public function test_an_empty_class_set_matches_nothing(): void
     {
-        $result = Rule::allClasses()->should(new IsFinal())->because('reasons')->check([], new ParsedClassGraph());
+        $result = Rule::allClasses()->should(new IsFinal())->because('reasons')->check([], ClassGraphFixture::create());
 
         self::assertTrue($result->matchedNothing());
         self::assertCount(0, $result->violations);

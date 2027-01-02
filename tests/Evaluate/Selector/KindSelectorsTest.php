@@ -11,7 +11,7 @@ use Arkitect\Evaluate\Selector\IsTrait;
 use Arkitect\Evaluate\Selector\Selection;
 use Arkitect\Evaluate\Selector\Selector;
 use Arkitect\Parser\ClassKind;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -34,7 +34,7 @@ final class KindSelectorsTest extends TestCase
 
             self::assertSame(
                 $kind === $selected ? Selection::Yes : Selection::No,
-                $selector->matches($class, new ParsedClassGraph()),
+                $selector->matches($class, ClassGraphFixture::create()),
                 $kind->name
             );
         }
@@ -44,6 +44,6 @@ final class KindSelectorsTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Base', isAbstract: true);
 
-        self::assertSame(Selection::Yes, (new IsClass())->matches($class, new ParsedClassGraph()));
+        self::assertSame(Selection::Yes, (new IsClass())->matches($class, ClassGraphFixture::create()));
     }
 }

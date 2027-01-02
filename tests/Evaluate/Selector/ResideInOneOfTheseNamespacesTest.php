@@ -6,7 +6,7 @@ namespace Arkitect\Tests\Evaluate\Selector;
 
 use Arkitect\Evaluate\Selector\ResideInOneOfTheseNamespaces;
 use Arkitect\Evaluate\Selector\Selection;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -46,6 +46,6 @@ final class ResideInOneOfTheseNamespacesTest extends TestCase
 
     private function select(ResideInOneOfTheseNamespaces $selector, string $fqcn): Selection
     {
-        return $selector->matches(ParsedClassFixture::create($fqcn), new ParsedClassGraph());
+        return $selector->matches(ParsedClassFixture::create($fqcn), ClassGraphFixture::create());
     }
 }

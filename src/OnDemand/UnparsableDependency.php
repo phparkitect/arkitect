@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace Arkitect\OnDemand;
 
 use Arkitect\Parser\ParsingError;
+use Arkitect\Parser\ParsingErrors;
 
-/** Stops the run, as an unparsable file does today: an answer given without it could be wrong. */
+/** An answer given without the file could be wrong, so there is none. */
 final class UnparsableDependency extends \RuntimeException
 {
-    public function __construct(public readonly ParsingError $error)
+    public readonly ParsingErrors $errors;
+
+    public function __construct(ParsingError $first, ParsingError ...$others)
     {
-        parent::__construct(\sprintf('%s: %s', $error->filePath, $error->message));
+        $this->errors = new ParsingErrors($first, ...$others);
+
+        parent::__construct(\sprintf('%s: %s', $first->filePath, $first->message));
     }
 }

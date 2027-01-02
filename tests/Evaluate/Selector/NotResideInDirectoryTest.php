@@ -6,7 +6,7 @@ namespace Arkitect\Tests\Evaluate\Selector;
 
 use Arkitect\Evaluate\Selector\NotResideInDirectory;
 use Arkitect\Evaluate\Selector\Selection;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -73,7 +73,7 @@ final class NotResideInDirectoryTest extends TestCase
     {
         return $selector->matches(
             ParsedClassFixture::create('App\Thing', filePath: $filePath),
-            new ParsedClassGraph()
+            ClassGraphFixture::create()
         );
     }
 }

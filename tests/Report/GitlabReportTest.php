@@ -14,7 +14,7 @@ use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsingError;
 use Arkitect\Parser\ParsingErrors;
 use Arkitect\Report\GitlabReport;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -238,7 +238,7 @@ final class GitlabReportTest extends TestCase
      */
     private function entries(array $classes, array $rules): array
     {
-        $graph = new ParsedClassGraph(...$classes);
+        $graph = ClassGraphFixture::create(...$classes);
         $results = \array_map(static fn (Rule $rule) => $rule->check($classes, $graph), $rules);
 
         return $this->decode((new GitlabReport('phparkitect.php'))->render(

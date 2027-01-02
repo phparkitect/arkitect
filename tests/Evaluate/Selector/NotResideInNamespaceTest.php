@@ -6,7 +6,7 @@ namespace Arkitect\Tests\Evaluate\Selector;
 
 use Arkitect\Evaluate\Selector\NotResideInNamespace;
 use Arkitect\Evaluate\Selector\Selection;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -50,6 +50,6 @@ final class NotResideInNamespaceTest extends TestCase
     private function select(string $namespace, string $fqcn): Selection
     {
         return (new NotResideInNamespace($namespace))
-            ->matches(ParsedClassFixture::create($fqcn), new ParsedClassGraph());
+            ->matches(ParsedClassFixture::create($fqcn), ClassGraphFixture::create());
     }
 }
