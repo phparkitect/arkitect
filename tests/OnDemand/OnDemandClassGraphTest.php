@@ -72,6 +72,13 @@ final class OnDemandClassGraphTest extends TestCase
         self::assertSame(Membership::Yes, $graph->isA('Acme\Orphan', 'Acme\Missing'));
     }
 
+    public function test_what_is_missing_behind_a_dependency_is_named(): void
+    {
+        $graph = $this->graphOf('namespace App; class Handler extends \Acme\Orphan implements \Acme\Contract {}');
+
+        self::assertSame(['Acme\Missing'], $graph->findMissingAncestors('App\Handler'));
+    }
+
     public function test_a_file_that_does_not_declare_the_name_leaves_it_unknown(): void
     {
         self::assertSame(Membership::Unknown, $this->graphOf()->isA('Acme\Renamed', 'Acme\Contract'));

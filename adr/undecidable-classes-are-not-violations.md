@@ -13,10 +13,10 @@ A class that could not be checked is reported as such, apart from violations, an
 the run does not pass:
 
 ```
-! could not check 1 class, each inheriting from a class or using a trait
-  that was not among the files read — usually because vendor/ is outside
-  the analysed root
-    src/Api/Controller.php:10   cannot be checked against App\Contract
+! could not check 1 class, because a class or trait needed to decide was not
+  found. Check that the package declaring it is installed inside the root,
+  and that withoutScanning() does not leave it out
+    src/Api/Controller.php:10   cannot be checked against App\Contract: Acme\Base not found
 ```
 
 - **It is not a violation.** A violation says the code breaks a rule; this says

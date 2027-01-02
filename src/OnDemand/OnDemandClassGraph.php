@@ -73,6 +73,34 @@ final class OnDemandClassGraph implements ClassGraph
         return $this->follow($this->traits, $fqcn, $trait, static fn () => false, $this->extended);
     }
 
+    public function findMissingAncestors(string $fqcn): array
+    {
+        $seen = [$fqcn => true];
+        $toVisit = [$fqcn];
+        $missing = [];
+
+        while (null !== $name = array_pop($toVisit)) {
+            $this->settle($name);
+
+            if (!isset($this->parents[$name])) {
+                if ($name !== $fqcn && !$this->internal->contains($name)) {
+                    $missing[] = $name;
+                }
+
+                continue;
+            }
+
+            foreach (array_diff_key($this->parents[$name] + $this->traits[$name], $seen) as $next => $_) {
+                $seen[$next] = true;
+                $toVisit[] = $next;
+            }
+        }
+
+        sort($missing);
+
+        return $missing;
+    }
+
     /**
      * The maps are taken by reference because settling a name adds to them.
      *

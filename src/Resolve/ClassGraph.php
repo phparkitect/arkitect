@@ -17,4 +17,12 @@ interface ClassGraph
 
     /** Counts the traits of its ancestors and those used by other traits, and is not reflexive. */
     public function usesTrait(string $fqcn, string $trait): Membership;
+
+    /**
+     * What an Unknown about $fqcn is missing: every name it inherits from or
+     * uses as a trait, at any distance, that was not found.
+     *
+     * @return list<string>
+     */
+    public function findMissingAncestors(string $fqcn): array;
 }

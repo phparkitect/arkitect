@@ -63,7 +63,8 @@ final class Rule
             if (Selection::Unresolved === $selection) {
                 // not checked and not skipped: we couldn't tell whether this
                 // rule is even about it, and either guess would be silent
-                $unresolved[] = UnresolvedClass::create($class, 'cannot be matched against this rule');
+                $unresolved[] = UnresolvedClass::create($class, 'cannot be matched against this rule')
+                    ->withMissing($classGraph->findMissingAncestors($class->fqcn));
 
                 continue;
             }
@@ -93,7 +94,7 @@ final class Rule
             }
 
             foreach ($outcome->unresolved as $unresolvedClass) {
-                $unresolved[] = $unresolvedClass;
+                $unresolved[] = $unresolvedClass->withMissing($classGraph->findMissingAncestors($class->fqcn));
             }
         }
 

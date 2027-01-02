@@ -114,16 +114,19 @@ final class TextReportTest extends TestCase
         ]);
 
         self::assertStringContainsString('! could not check 1 class', $report);
-        self::assertStringContainsString('src/Api/Controller.php:10', $report);
-        self::assertStringContainsString('vendor/ is outside', $report);
+        self::assertStringContainsString(
+            'src/Api/Controller.php:10  cannot be checked against App\Contract: Vendor\NeverParsed not found',
+            $report
+        );
+        self::assertStringContainsString('withoutScanning()', $report);
         self::assertStringEndsWith("\n\n1 class, 1 rule, no violations", $report);
     }
 
     /**
-     * The reason is the same for every one of them, so it is said once at
+     * What to check is the same for every one of them, so it is said once at
      * the top and not repeated down the list.
      */
-    public function test_the_reason_is_not_repeated_on_every_line(): void
+    public function test_the_hint_is_not_repeated_on_every_line(): void
     {
         $report = $this->render([
             ParsedClassFixture::create('App\A', extends: ['Vendor\Gone'], filePath: 'src/A.php'),
@@ -135,7 +138,7 @@ final class TextReportTest extends TestCase
         self::assertStringContainsString('! could not check 2 classes', $report);
         // a fragment the head's own line break cannot split, so the count
         // means what it says and not where the wrapping happens to fall
-        self::assertSame(1, substr_count($report, 'the files read'));
+        self::assertSame(1, substr_count($report, 'withoutScanning()'));
         self::assertStringContainsString('src/A.php', $report);
         self::assertStringContainsString('src/B.php', $report);
     }

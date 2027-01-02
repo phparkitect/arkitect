@@ -436,6 +436,17 @@ final class ClassGraphTest extends TestCase
         self::assertSame(Membership::No, $classGraph->usesTrait('App\A', 'App\Unrelated'));
     }
 
+    public function test_what_is_missing_is_named_at_any_distance(): void
+    {
+        $classGraph = new ParsedClassGraph(
+            $this->classOf('App\A', extends: ['App\B'], traits: ['App\T']),
+            $this->classOf('App\B', extends: ['Vendor\Gone'], implements: ['Countable', 'App\A']),
+            $this->classOf('App\T', traits: ['Vendor\AlsoGone']),
+        );
+
+        self::assertSame(['Vendor\AlsoGone', 'Vendor\Gone'], $classGraph->findMissingAncestors('App\A'));
+    }
+
     private static function classOf(string $fqcn, array $extends = [], array $implements = [], array $traits = []): ParsedClass
     {
         return new ParsedClass(

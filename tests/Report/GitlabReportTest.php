@@ -159,6 +159,7 @@ final class GitlabReportTest extends TestCase
         self::assertCount(1, $entries);
         self::assertSame('src/Handler.php', $entries[0]['location']['path']);
         self::assertSame(\Arkitect\Evaluate\UnresolvedClass::class, $entries[0]['check_name']);
+        self::assertSame('cannot be matched against this rule: Vendor\Missing not found', $entries[0]['description']);
     }
 
     public function test_a_rule_that_matched_no_class_is_an_entry_on_the_config(): void

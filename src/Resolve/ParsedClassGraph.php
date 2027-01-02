@@ -79,6 +79,32 @@ final class ParsedClassGraph implements ClassGraph
         return $this->follow($this->traits, $this->extended, $fqcn, $trait, static fn () => false);
     }
 
+    public function findMissingAncestors(string $fqcn): array
+    {
+        $seen = [$fqcn => true];
+        $toVisit = [$fqcn];
+        $missing = [];
+
+        while (null !== $name = array_pop($toVisit)) {
+            if (!isset($this->parents[$name])) {
+                if ($name !== $fqcn && !$this->internal->contains($name)) {
+                    $missing[] = $name;
+                }
+
+                continue;
+            }
+
+            foreach (array_diff_key($this->parents[$name] + $this->traits[$name], $seen) as $next => $_) {
+                $seen[$next] = true;
+                $toVisit[] = $next;
+            }
+        }
+
+        sort($missing);
+
+        return $missing;
+    }
+
     /**
      * Visits each name once: PHP refuses an inheritance cycle, but only when
      * it loads the class, so parsed source can contain one.

@@ -192,7 +192,8 @@ all ParsedClass (project + vendor) → ClassGraph → Membership
 In memory, per run, not cached: linking, not parsing — no file I/O, no AST.
 
 `ClassGraph` is the interface: `isA()`, `hasAncestor()` and `usesTrait()`, each
-answering `Membership::Yes|No|Unknown`. `ParsedClassGraph` is the implementation in use,
+answering `Membership::Yes|No|Unknown`, and `findMissingAncestors()`, which names what
+an `Unknown` is missing. `ParsedClassGraph` is the implementation in use,
 an index over the parsed set. `OnDemand\OnDemandClassGraph` is a prototype no command
 uses: it reads a dependency when a question reaches it, finding the file through
 Composer, and `tools/class-graph-comparison/compare.php` checks the same rules with
@@ -486,10 +487,10 @@ the format is for, and a clean run is one line.
     Evaluate/Selector/Extend.php:22   depends on Arkitect\Parser\Fqcn
     Evaluate/Selector/IsA.php:21      depends on Arkitect\Parser\Fqcn
 
-! could not check 1 class, each inheriting from a class or using a trait
-  that was not among the files read — usually because vendor/ is outside
-  the analysed root
-    src/Api/Controller.php:10   cannot be checked against App\Contract
+! could not check 1 class, because a class or trait needed to decide was not
+  found. Check that the package declaring it is installed inside the root,
+  and that withoutScanning() does not leave it out
+    src/Api/Controller.php:10   cannot be checked against App\Contract: Acme\Base not found
 
 ! "the domain is final" cannot apply to 2 of the 3 classes it selects:
   narrow its that() to leave them out
@@ -501,12 +502,10 @@ the format is for, and a clean run is one line.
 49 classes, 4 rules, 2 violations in 1 rule
 ```
 
-- **The reason an unresolved class is unresolved is said once**, in the
-  head, because it is the same answer every time — it is what the type
-  means, not something an instance carries. `UnresolvedClass::REASON` holds
-  it, and the GitLab report puts it on every entry instead, since one entry
-  is read on its own. What stays on the line is the part that varies, the
-  target the class could not be checked against.
+- **An unresolved class names what was not found**, which can be several
+  steps away from it: `ClassGraph::findMissingAncestors()` says, and `Rule`
+  asks for every class left unresolved. What to check is the same for all of
+  them and is said once, in the head.
 - **`file:line` leads every line**, because that is the part terminals and
   IDEs turn into a link — the detail that most changes how this feels
   locally. Paths are relative to the root, which is why the root being the

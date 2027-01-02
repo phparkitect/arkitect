@@ -130,7 +130,9 @@ final class TextReport implements Report
             foreach ($result->unresolved as $unresolved) {
                 $lines[] = [
                     \sprintf('%s:%d', $unresolved->filePath, $unresolved->line),
-                    $unresolved->detail,
+                    [] === $unresolved->missing
+                        ? $unresolved->detail
+                        : \sprintf('%s: %s not found', $unresolved->detail, implode(', ', $unresolved->missing)),
                 ];
             }
         }
@@ -139,12 +141,10 @@ final class TextReport implements Report
             return '';
         }
 
-        // the reason is the same for all of them, so it is said once in the
-        // head rather than repeated on every line
         return \sprintf(
-            "! could not check %s, each inheriting from a class or using a trait\n"
-            ."  that was not among the files read — usually because vendor/ is outside\n"
-            ."  the analysed root\n%s",
+            "! could not check %s, because a class or trait needed to decide was not\n"
+            ."  found. Check that the package declaring it is installed inside the root,\n"
+            ."  and that withoutScanning() does not leave it out\n%s",
             $this->plural(\count($lines), 'class', 'classes'),
             $this->aligned($lines)
         );
