@@ -11,17 +11,17 @@ branch: what runs, what is where, and where the rest is written down.
 
 ## What 2.0 does differently
 
-- **Every class is parsed, `vendor/` included.** Parsed and not checked:
-  rules judge the project's own code, but a question about inheritance can
-  be answered through a dependency — a class extending a framework base
-  class, an interface arriving two hops up — because the classes it runs
-  through are in the parsed set.
+- **Inheritance is followed into `vendor/`.** Rules judge the project's own
+  code, but a question about inheritance can be answered through a
+  dependency — a class extending a framework base class, an interface
+  arriving two hops up. Its file is read when a rule gets there, and its
+  code is never run.
 - **`that()` and `should()` hold two different things.** A selector
   decides which classes a rule is about; a constraint decides what those
   classes must satisfy and reports one violation per offence. 1.x had one
   type in both positions, so `that(new DependOnlyOnTheseNamespaces(...))`
   was accepted and could not mean anything.
-- **Nothing is autoloaded.** Inheritance is answered over the parsed set,
+- **Nothing is autoloaded.** Inheritance is answered from the source read,
   not with `is_a()` or reflection — the one exception being whether a name
   is PHP's own, which parsed code cannot answer even in principle. So
   there is no bootstrap to configure, the answer does not depend on what
@@ -36,7 +36,7 @@ branch: what runs, what is where, and where the rest is written down.
   of the graph, the graph nothing of the rules, and `phparkitect.php`
   enforces that. It is what leaves room on the outside: a cache is a decorator on
   the `ProjectParser` port when it arrives, and further analysis goes
-  where the graph already is — a second pass over the parsed set rather
+  where the graph already is — a second pass over the classes rather
   than more work inside the parser.
 - **Immutable wherever it can hold.** The parser above all: stateless per
   class, which is what fixes 1.x's one shared mutable builder, where a
@@ -124,8 +124,9 @@ A clean run is one line: `✓ 126 classes, 7 rules, no violations`.
 `Config` is immutable and its setters say so: `withBaseline()`,
 `withTargetPhpVersion()`, `withDependencies()`, `withoutScanning()` return
 a new config, so one whose result is dropped has lost it. Everything under
-the root is parsed; the dependency directories (`vendor` unless the project
-says otherwise) are parsed and not checked. `withoutScanning(['tests/fixtures'])`
+the root is checked, except the dependency directories (`vendor` unless the
+project says otherwise), where a class is read only when a rule needs it.
+`withoutScanning(['tests/fixtures'])`
 leaves a directory out altogether, for files that must not be read, such as
 one that is broken on purpose. `vendor` does not belong there: a rule about
 inheritance could no longer follow a class into it. `targetPhpVersion()` is
@@ -168,7 +169,7 @@ Three components in a pipeline, and the pieces around them:
   runtime calls, so the output is identical everywhere and cacheable.
   `php-parser` is named nowhere else.
 - `Resolve/` — `ClassGraph`, the inheritance questions rules ask, answered
-  from the parsed set. Reflection appears only in `InternalClasses`, for
+  from the source read. Reflection appears only in `InternalClasses`, for
   "is this name PHP's own".
 - `Evaluate/` — the rules. `Selector/` decides which classes a rule is
   about, `Constraint/` what those classes must satisfy, `Rule` holds the
