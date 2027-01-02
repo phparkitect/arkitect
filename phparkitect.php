@@ -23,6 +23,16 @@ return Config::create(__DIR__)
             ->because('resolving answers questions about types, not about rules'),
 
         Rule::allClasses()
+            ->that(new Selector\ResideInNamespace('Arkitect\OnDemand\\'))
+            ->should(new Constraint\NotDependOnTheseNamespaces([
+                'Arkitect\Evaluate\\',
+                'Arkitect\Command\\',
+                'Arkitect\Report\\',
+                'Arkitect\Cli\\',
+            ]))
+            ->because('reading dependencies on demand answers questions about types, like resolving'),
+
+        Rule::allClasses()
             ->that(new Selector\ResideInNamespace('Arkitect\Evaluate\\'))
             ->should(new Constraint\NotDependOnTheseNamespaces(['Arkitect\FileSystem\\']))
             ->because('reading files is the parser\'s job, and it is already done by now'),

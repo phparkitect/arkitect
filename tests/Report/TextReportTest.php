@@ -14,7 +14,7 @@ use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsingError;
 use Arkitect\Parser\ParsingErrors;
 use Arkitect\Report\TextReport;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -114,16 +114,19 @@ final class TextReportTest extends TestCase
         ]);
 
         self::assertStringContainsString('! could not check 1 class', $report);
-        self::assertStringContainsString('src/Api/Controller.php:10', $report);
-        self::assertStringContainsString('vendor/ is outside', $report);
+        self::assertStringContainsString(
+            'src/Api/Controller.php:10  cannot be checked against App\Contract: Vendor\NeverParsed not found',
+            $report
+        );
+        self::assertStringContainsString('withoutScanning()', $report);
         self::assertStringEndsWith("\n\n1 class, 1 rule, no violations", $report);
     }
 
     /**
-     * The reason is the same for every one of them, so it is said once at
+     * What to check is the same for every one of them, so it is said once at
      * the top and not repeated down the list.
      */
-    public function test_the_reason_is_not_repeated_on_every_line(): void
+    public function test_the_hint_is_not_repeated_on_every_line(): void
     {
         $report = $this->render([
             ParsedClassFixture::create('App\A', extends: ['Vendor\Gone'], filePath: 'src/A.php'),
@@ -135,9 +138,20 @@ final class TextReportTest extends TestCase
         self::assertStringContainsString('! could not check 2 classes', $report);
         // a fragment the head's own line break cannot split, so the count
         // means what it says and not where the wrapping happens to fall
-        self::assertSame(1, substr_count($report, 'the files read'));
+        self::assertSame(1, substr_count($report, 'withoutScanning()'));
         self::assertStringContainsString('src/A.php', $report);
         self::assertStringContainsString('src/B.php', $report);
+    }
+
+    public function test_a_class_left_unresolved_by_two_rules_is_counted_once(): void
+    {
+        $report = $this->render([ParsedClassFixture::create('App\A', extends: ['Vendor\Gone'])], [
+            Rule::allClasses()->should(new Constraint\IsA('App\Contract'))->because('reasons'),
+            Rule::allClasses()->should(new Constraint\IsA('App\Other'))->because('other reasons'),
+        ]);
+
+        self::assertStringContainsString('! could not check 1 class,', $report);
+        self::assertSame(2, substr_count($report, 'Vendor\Gone not found'));
     }
 
     public function test_a_rule_that_selected_nothing_is_called_out(): void
@@ -304,7 +318,7 @@ final class TextReportTest extends TestCase
     /** @param list<\Arkitect\Parser\ParsedClass> $classes */
     private function render(array $classes, array $rules): string
     {
-        $graph = new ParsedClassGraph(...$classes);
+        $graph = ClassGraphFixture::create(...$classes);
         $results = \array_map(static fn (Rule $rule) => $rule->check($classes, $graph), $rules);
 
         return (new TextReport())->render(

@@ -14,9 +14,11 @@ use Arkitect\Evaluate\Constraint;
 use Arkitect\Evaluate\Rule;
 use Arkitect\Evaluate\Selector;
 use Arkitect\Evaluate\Violations;
+use Arkitect\OnDemand\UpFrontFiles;
 use Arkitect\Parser\RepositoryParser;
 use Arkitect\Tests\FileSystem\InMemoryBaselineRepository;
 use Arkitect\Tests\FileSystem\InMemoryFileRepository;
+use Arkitect\Tests\OnDemand\InMemoryDependencyIndex;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -86,20 +88,37 @@ final class CheckTest extends TestCase
         }
     }
 
-    public function test_a_class_declared_twice_stops_the_run_before_any_rule(): void
+    public function test_a_class_a_dependency_also_declares_does_not_stop_the_run(): void
     {
-        try {
-            $this->check(
-                [
-                    'src/Order.php' => "<?php\nnamespace App;\nclass Order {}\n",
-                    'vendor/acme/Order.php' => "<?php\nnamespace App;\nfinal class Order {}\n",
-                ],
-                Rule::allClasses()->should(new Constraint\IsFinal())->because('reasons')
-            );
-            self::fail('the run went ahead with two declarations of one class');
-        } catch (AmbiguousClasses $e) {
-            self::assertSame(['App\Order'], \array_map(static fn ($d) => $d->fqcn, iterator_to_array($e->duplicates)));
-        }
+        $result = $this->check(
+            [
+                'src/Order.php' => "<?php\nnamespace App;\nfinal class Order {}\n",
+                'vendor/acme/Order.php' => "<?php\nnamespace App;\nclass Order {}\n",
+            ],
+            Rule::allClasses()->should(new Constraint\IsFinal())->because('reasons')
+        );
+
+        self::assertTrue($result->isClean());
+        self::assertSame(1, $result->classesChecked);
+    }
+
+    public function test_a_broken_dependency_stops_the_run_only_when_a_rule_reaches_it(): void
+    {
+        $repository = (new InMemoryFileRepository())
+            ->withFile('src/Handler.php', "<?php\nnamespace App;\nfinal class Handler extends \\Acme\\Base {}\n")
+            ->withFile('vendor/acme/Base.php', '<?php class {{{ broken');
+        $config = Config::create(__DIR__);
+        $index = new InMemoryDependencyIndex(['Acme\Base' => 'vendor/acme/Base.php']);
+        $parser = new RepositoryParser(new UpFrontFiles($repository, $config->dependencies(), $index));
+        $check = new Check($parser, new InMemoryBaselineRepository(), $index, $repository);
+
+        $clean = $check->run($config->add([Rule::allClasses()->should(new Constraint\IsFinal())->because('reasons')]));
+
+        self::assertTrue($clean->isClean());
+
+        $this->expectException(UnparsableFiles::class);
+
+        $check->run($config->add([Rule::allClasses()->should(new Constraint\IsA('Acme\Contract'))->because('reasons')]));
     }
 
     public function test_a_class_declared_in_two_files_of_the_project_stops_the_run(): void
@@ -270,6 +289,9 @@ final class CheckTest extends TestCase
             $storage = new InMemoryBaselineRepository(['known.json' => $baseline]);
         }
 
-        return (new Check(new RepositoryParser($repository), $storage))->run($config);
+        $index = InMemoryDependencyIndex::fromFiles($files);
+        $parser = new RepositoryParser(new UpFrontFiles($repository, $config->dependencies(), $index));
+
+        return (new Check($parser, $storage, $index, $repository))->run($config);
     }
 }

@@ -6,7 +6,7 @@ namespace Arkitect\Tests\Evaluate\Selector;
 
 use Arkitect\Evaluate\Selector\ResideInOneOfTheseDirectories;
 use Arkitect\Evaluate\Selector\Selection;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -43,6 +43,6 @@ final class ResideInOneOfTheseDirectoriesTest extends TestCase
 
     private function select(ResideInOneOfTheseDirectories $selector, string $filePath): Selection
     {
-        return $selector->matches(ParsedClassFixture::create('App\Order', filePath: $filePath), new ParsedClassGraph());
+        return $selector->matches(ParsedClassFixture::create('App\Order', filePath: $filePath), ClassGraphFixture::create());
     }
 }

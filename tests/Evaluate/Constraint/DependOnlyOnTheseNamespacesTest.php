@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Tests\Evaluate\Constraint;
 
 use Arkitect\Evaluate\Constraint\DependOnlyOnTheseNamespaces;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -15,7 +15,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Domain\Order', dependencies: ['App\Shared\Money' => 4]);
 
-        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(0, $violations);
     }
@@ -24,7 +24,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Domain\Order', dependencies: ['App\Infra\Db' => 4]);
 
-        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(1, $violations);
 
@@ -46,7 +46,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
             line: 3,
         );
 
-        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(2, $violations);
         self::assertSame([4, 19], \array_map(static fn ($v) => $v->line, iterator_to_array($violations)));
@@ -56,7 +56,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Domain\Order', dependencies: ['App\Domain\Money' => 4]);
 
-        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(0, $violations);
     }
@@ -70,7 +70,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Domain\Order', dependencies: ['App\Kernel' => 4]);
 
-        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(1, $violations);
     }
@@ -79,7 +79,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Kernel', dependencies: ['App\Infra\Db' => 4, 'App\Infra\connect()' => 5]);
 
-        $violations = (new DependOnlyOnTheseNamespaces(['App\Domain\\']))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Domain\\']))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertSame(
             ['depends on App\Infra\Db', 'depends on App\Infra\connect()'],
@@ -91,7 +91,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Kernel', dependencies: ['App\Infra\Db' => 4]);
 
-        $violations = (new DependOnlyOnTheseNamespaces(['App\\']))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces(['App\\']))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(0, $violations);
     }
@@ -107,7 +107,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
             dependencies: ['DateTimeImmutable' => 4, 'InvalidArgumentException' => 9],
         );
 
-        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(0, $violations);
     }
@@ -123,7 +123,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
             dependencies: ['PHPUnit\Framework\TestCase' => 4],
         );
 
-        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(1, $violations);
     }
@@ -135,7 +135,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
             dependencies: ['App\Shared\Money' => 4, 'App\Events\Bus' => 5],
         );
 
-        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\', 'App\Events\\']))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\', 'App\Events\\']))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(0, $violations);
     }
@@ -144,7 +144,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
     {
         $class = ParsedClassFixture::create('Order', dependencies: ['App\Infra\Db' => 4]);
 
-        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(1, $violations);
     }
@@ -153,7 +153,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
     {
         $class = ParsedClassFixture::create('Order', dependencies: ['Money' => 4]);
 
-        $violations = (new DependOnlyOnTheseNamespaces([]))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces([]))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(1, $violations);
     }
@@ -165,7 +165,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
             dependencies: ['App\Domain\total()' => 3, 'App\Shared\format()' => 4, 'App\Infra\connect()' => 5, 'config()' => 6],
         );
 
-        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertSame(
             ['depends on App\Infra\connect()', 'depends on config()'],
@@ -177,14 +177,14 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Domain\Order', dependencies: ['strlen()' => 4]);
 
-        self::assertCount(0, (new DependOnlyOnTheseNamespaces([]))->evaluate($class, new ParsedClassGraph())->violations);
+        self::assertCount(0, (new DependOnlyOnTheseNamespaces([]))->evaluate($class, ClassGraphFixture::create())->violations);
     }
 
     public function test_a_class_sharing_the_name_of_the_own_namespace_is_outside_it(): void
     {
         $class = ParsedClassFixture::create('App\Domain\Order', dependencies: ['App\Domain' => 4, 'App\DomainEvents\Placed' => 5]);
 
-        $violations = (new DependOnlyOnTheseNamespaces([]))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new DependOnlyOnTheseNamespaces([]))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(2, $violations);
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Tests\Evaluate\Constraint;
 
 use Arkitect\Evaluate\Constraint\NotDependOnTheseFunctions;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -43,7 +43,7 @@ final class NotDependOnTheseFunctionsTest extends TestCase
     private function violations(array $functions, array $dependencies): array
     {
         $class = ParsedClassFixture::create('App\Domain\Order', dependencies: $dependencies);
-        $violations = (new NotDependOnTheseFunctions($functions))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new NotDependOnTheseFunctions($functions))->evaluate($class, ClassGraphFixture::create())->violations;
 
         return \array_map(static fn ($v) => $v->line.': '.$v->detail, array_values(iterator_to_array($violations)));
     }

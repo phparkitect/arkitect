@@ -39,20 +39,6 @@ final class DuplicateClasses implements \IteratorAggregate, \Countable
         return new self(...$duplicates);
     }
 
-    /** Only the names that one of these classes declares. */
-    public function involving(ParsedClass ...$classes): self
-    {
-        $names = [];
-        foreach ($classes as $class) {
-            $names[$class->fqcn] = true;
-        }
-
-        return new self(...array_filter(
-            $this->items,
-            static fn (DuplicateClass $duplicate) => isset($names[$duplicate->fqcn])
-        ));
-    }
-
     public function getIterator(): \ArrayIterator
     {
         return new \ArrayIterator($this->items);

@@ -100,8 +100,8 @@ to PHP lives in `Resolve\InternalClasses` and `Resolve\InternalFunctions`,
 outside the cached stage. Why is in
 [`adr/inheritance-is-read-from-source.md`](adr/inheritance-is-read-from-source.md).
 
-`vendor/` runs through the identical pipeline, no special-casing. It does not
-change between runs, so its cache hit rate is effectively 100% after the first.
+A dependency goes through the same `ClassParser`, when a rule reaches it: see
+[`adr/dependencies-are-read-on-demand.md`](adr/dependencies-are-read-on-demand.md).
 
 **Cache key**: file path + content hash + target-php-version + annotation
 flag + arkitect version. Not mtime: validation cost is negligible even at
@@ -186,17 +186,20 @@ assumed.
 ### 2. The class graph
 
 ```
-all ParsedClass (project + vendor) → ClassGraph → Membership
+ParsedClass of the project, dependencies as they are reached → ClassGraph → Membership
 ```
 
-In memory, per run, not cached: linking, not parsing — no file I/O, no AST.
+In memory, per run, not cached.
 
 `ClassGraph` is the interface: `isA()`, `hasAncestor()` and `usesTrait()`, each
-answering `Membership::Yes|No|Unknown`. `ParsedClassGraph` is the one implementation,
-an index over the parsed set. Why it is parsed data and not reflection is in
+answering `Membership::Yes|No|Unknown`, and `findMissingAncestors()`, which names what
+an `Unknown` is missing. `OnDemand\OnDemandClassGraph` is the one
+implementation. It starts from the project's classes and reads a dependency when a
+question reaches it, through two ports: `OnDemand\DependencyIndex` says where a class
+is, `FileRepository` reads the file. Why it is source and not reflection is in
 [`adr/inheritance-is-read-from-source.md`](adr/inheritance-is-read-from-source.md).
 
-**Internal classes.** When a name is missing from the parsed set, `ClassGraph`
+**Internal classes.** When no source is found for a name, the graph
 asks `Resolve\InternalClasses`:
 
 - internal ancestor, user-defined target → **`No`**, definitively. An
@@ -205,7 +208,7 @@ asks `Resolve\InternalClasses`:
 - internal ancestor, internal target → **ask the runtime**. Deterministic,
   and the same answer on any machine with the same extensions loaded.
 - anything else → **`Unknown`**, which now means only what it should: this
-  name has source somewhere and it was not in what we parsed.
+  name has source somewhere and it was not found.
 
 `InternalClasses` is named for what it tests, `ReflectionClass::isInternal()`,
 true for extension classes as well as PHP's own. It keeps autoloading off:
@@ -223,13 +226,9 @@ still answers definitively.
 `Implement` leave it out as selectors and let it through as constraints, as
 `HaveTrait` does.
 
-Verified across the boundary that justifies parsing `vendor/` at all:
-`tests/Resolve/ProjectAndVendorTest.php` parses a project-side fixture and
-nikic/php-parser's real source, merges them into one graph, and confirms a
-direct and a transitive relationship that only resolve because the vendor
-side's own ancestor chain is visible (`App\MyVisitor extends
-NodeVisitorAbstract`, which itself `implements NodeVisitor` — a real edge
-inside php-parser, not a fixture).
+`tests/Resolve/ProjectAndVendorTest.php` crosses into a real dependency: a class
+extending php-parser's `NodeVisitorAbstract` is a `NodeVisitor`, an edge inside
+php-parser.
 
 **Each name is visited once per question.** PHP refuses an inheritance
 cycle only when it loads the class, so parsed source can contain one:
@@ -248,11 +247,7 @@ are invisible here: the graph holds no methods, and no rule asks about
 them.
 
 **A name declared more than once has the parents and the traits of every declaration**: see
-[`adr/every-declaration-of-a-name-counts.md`](adr/every-declaration-of-a-name-counts.md). With
-`tools/psalm/vendor` installed, 541 names are declared more than once here and 5
-of them disagree on their parents, 3 of those between two versions of
-`symfony/console`. Keeping the two projects apart is the project-structure
-port's job.
+[`adr/every-declaration-of-a-name-counts.md`](adr/every-declaration-of-a-name-counts.md).
 
 ### 3. Evaluate — two contracts, not one
 
@@ -286,7 +281,7 @@ A violation claims the code breaks a rule. Two other things are not that,
 and each has its own channel:
 
 - **Unresolved** — the tool could not decide, because an ancestor or a trait was
-  never parsed: see [`adr/undecidable-classes-are-not-violations.md`](adr/undecidable-classes-are-not-violations.md). A
+  not found: see [`adr/undecidable-classes-are-not-violations.md`](adr/undecidable-classes-are-not-violations.md). A
   file that could not be parsed is the opposite case and stops the run before
   any rule is checked — a rule over a partial parse can pass for the wrong
   reason, and a baseline generated or pruned from one records a project that
@@ -432,9 +427,8 @@ const array of valid values and a constructor checking membership. Unset,
 it defaults to the interpreter running arkitect; a PHP newer than any case
 fails with a message saying to pin the version rather than guessing.
 
-**Parse scope and check scope are not the same scope**: see
-[`adr/dependencies-are-parsed-but-not-checked.md`](adr/dependencies-are-parsed-but-not-checked.md). Against
-this repo the two differ by roughly 2,600 classes.
+**What is read and what is checked are not the same**: see
+[`adr/dependencies-are-not-checked.md`](adr/dependencies-are-not-checked.md).
 
 The two views are built side by side in `Check`, not held together by an
 object. There was a `Codebase` for that and it earned nothing: `Rule::check(
@@ -450,14 +444,15 @@ dependencies is said by the name `Config` gives them, not by a type.
 A pattern is anchored at the root, which makes `vendor` the project's own and
 not a nested one. Three real layouts need `withDependencies()`: a monorepo's
 per-package vendor, composer-bin-plugin's `vendor-bin/*/vendor`, and a renamed
-`config.vendor-dir`.
+`config.vendor-dir`. It keeps their classes from being checked; finding a class in
+them is still open, below.
 
 `RepositoryParser` applies `withoutScanning()`, before reading a file, so it
 holds whichever `FileRepository` is behind it. The directory is still walked.
 
 `Command\Check` orchestrates — parse, split what is judged from what
-resolves, one `check()` per rule, collect — taking the parser injected and
-`Config` as its argument, and returning a `CheckResult`. It knows neither
+resolves, one `check()` per rule, collect — taking the parser and what finds and
+reads dependencies injected, and `Config` as its argument, and returning a `CheckResult`. It knows neither
 where files come from nor where results go. `isClean()` is on the result,
 because whether a run passed is not presentation.
 
@@ -483,10 +478,12 @@ the format is for, and a clean run is one line.
     Evaluate/Selector/Extend.php:22   depends on Arkitect\Parser\Fqcn
     Evaluate/Selector/IsA.php:21      depends on Arkitect\Parser\Fqcn
 
-! could not check 1 class, each inheriting from a class or using a trait
-  that was not among the files read — usually because vendor/ is outside
-  the analysed root
-    src/Api/Controller.php:10   cannot be checked against App\Contract
+! could not check 1 class, because a class or trait needed to decide was not
+  found. Check that its package is installed, and that withoutScanning() does
+  not leave it out. If Composer does not know where it is, say so under
+  "autoload-dev" in composer.json, then run composer dump-autoload:
+    "classmap": ["vendor/acme/package/src"]
+    src/Api/Controller.php:10   cannot be checked against App\Contract: Acme\Base not found
 
 ! "the domain is final" cannot apply to 2 of the 3 classes it selects:
   narrow its that() to leave them out
@@ -498,12 +495,10 @@ the format is for, and a clean run is one line.
 49 classes, 4 rules, 2 violations in 1 rule
 ```
 
-- **The reason an unresolved class is unresolved is said once**, in the
-  head, because it is the same answer every time — it is what the type
-  means, not something an instance carries. `UnresolvedClass::REASON` holds
-  it, and the GitLab report puts it on every entry instead, since one entry
-  is read on its own. What stays on the line is the part that varies, the
-  target the class could not be checked against.
+- **An unresolved class names what was not found**, which can be several
+  steps away from it: `ClassGraph::findMissingAncestors()` says, and `Rule`
+  asks for every class left unresolved. What to check is the same for all of
+  them and is said once, in the head.
 - **`file:line` leads every line**, because that is the part terminals and
   IDEs turn into a link — the detail that most changes how this feels
   locally. Paths are relative to the root, which is why the root being the
@@ -676,10 +671,11 @@ anyway, one seam at a time, each for a reason of its own:
   reading a `FileRepository` and `ClassParser` parsing one file. The cache
   planned in stage 1 is a decorator on this interface; that is what the port
   is for, more than swappability nobody wants.
-- **`ClassGraph`** — the questions rules ask, separated from
-  `ParsedClassGraph`. Not for a second implementation: the class reached for
-  reflection through `InternalClasses`, so a runtime call was sitting in
-  what was being called domain.
+- **`ClassGraph`** — the questions rules ask, separated from how they are answered:
+  the implementation reads files and reaches for reflection through
+  `InternalClasses`, and rules know neither.
+- **`DependencyIndex`** — where a dependency declares a class. Composer's adapter
+  touches the disk, so the graph does not.
 - **`Report`** — how results leave. A machine-readable format is a known
   requirement, which is what makes the interface more than speculation.
 
@@ -765,6 +761,9 @@ The handful that must survive any reshaping and has no file of its own in
 
 ## Open — not decided, do not treat as settled
 
+- **Dependencies outside `vendor/`**: `ComposerDependencyIndex` looks only into
+  `vendor` at the root, so a per-package vendor, a nested one and a renamed
+  `config.vendor-dir` resolve nothing.
 - **Multi-root / monorepo**: `ResideInDirectory` is built and covers selecting
   per package, and `Config::$dependencies` takes `packages/*/vendor` for the
   per-package dependencies. Still parked: whether anything needs more than
@@ -815,7 +814,7 @@ than expanding into "the whole 2.0".
    asserting a deliberate divergence. The E2E fixtures were not ported;
    recover from `main` if a gap surfaces there.
 2. **Met.** The state leak is fixed structurally, with a regression test.
-3. **Met.** `ClassGraph` answers from the parsed set, with the one scoped
+3. **Met.** `ClassGraph` answers from source it read, with the one scoped
    exception above: no `is_a()`, no autoloading, and reflection only for
    "is this name internal". Verified against this repo's own `vendor/` — a
    real two-hop `extends` chain resolves, and a target reachable only

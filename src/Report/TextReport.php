@@ -125,12 +125,16 @@ final class TextReport implements Report
     private function unresolved(RuleResults $results): string
     {
         $lines = [];
+        $classes = [];
 
         foreach ($results as $result) {
             foreach ($result->unresolved as $unresolved) {
+                $classes[$unresolved->fqcn] = true;
                 $lines[] = [
                     \sprintf('%s:%d', $unresolved->filePath, $unresolved->line),
-                    $unresolved->detail,
+                    [] === $unresolved->missing
+                        ? $unresolved->detail
+                        : \sprintf('%s: %s not found', $unresolved->detail, implode(', ', $unresolved->missing)),
                 ];
             }
         }
@@ -139,13 +143,13 @@ final class TextReport implements Report
             return '';
         }
 
-        // the reason is the same for all of them, so it is said once in the
-        // head rather than repeated on every line
         return \sprintf(
-            "! could not check %s, each inheriting from a class or using a trait\n"
-            ."  that was not among the files read — usually because vendor/ is outside\n"
-            ."  the analysed root\n%s",
-            $this->plural(\count($lines), 'class', 'classes'),
+            "! could not check %s, because a class or trait needed to decide was not\n"
+            ."  found. Check that its package is installed, and that withoutScanning() does\n"
+            ."  not leave it out. If Composer does not know where it is, say so under\n"
+            ."  \"autoload-dev\" in composer.json, then run composer dump-autoload:\n"
+            ."    \"classmap\": [\"vendor/acme/package/src\"]\n%s",
+            $this->plural(\count($classes), 'class', 'classes'),
             $this->aligned($lines)
         );
     }

@@ -9,11 +9,14 @@ use Arkitect\BaselineRepository;
 use Arkitect\Config;
 use Arkitect\Evaluate\RuleResults;
 use Arkitect\Evaluate\Violations;
+use Arkitect\FileSystem\FileRepository;
+use Arkitect\OnDemand\DependencyIndex;
+use Arkitect\OnDemand\OnDemandClassGraph;
+use Arkitect\OnDemand\UnparsableDependency;
 use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsedClass;
 use Arkitect\Parser\ParsingErrors;
 use Arkitect\ProjectParser;
-use Arkitect\Resolve\ParsedClassGraph;
 
 /**
  * Walks a codebase through the stages and hands back what came out. Knows
@@ -25,6 +28,8 @@ final class Check
     public function __construct(
         private readonly ProjectParser $parser,
         private readonly BaselineRepository $baselines,
+        private readonly DependencyIndex $index,
+        private readonly FileRepository $files,
     ) {
     }
 
@@ -40,15 +45,13 @@ final class Check
             $parsed->classes,
             static fn (ParsedClass $class) => !$config->dependencies()->contains($class->filePath)
         ));
-        $duplicates = DuplicateClasses::among(...$parsed->classes)->involving(...$ownClasses);
+        $duplicates = DuplicateClasses::among(...$ownClasses);
 
         if (0 !== \count($duplicates)) {
             throw new AmbiguousClasses($duplicates);
         }
 
-        // one parse, two views of it: names resolve against everything read,
-        // while rules may only judge what the project itself wrote
-        $graph = new ParsedClassGraph(...$parsed->classes);
+        $graph = new OnDemandClassGraph($parsed->classes, $this->index, $this->files, $config->targetPhpVersion());
 
         $baseline = null === $config->baseline()
             ? Baseline::empty()
@@ -58,7 +61,12 @@ final class Check
         $silenced = 0;
 
         foreach ($config->rules() as $rule) {
-            $result = $rule->check($ownClasses, $graph);
+            try {
+                $result = $rule->check($ownClasses, $graph);
+            } catch (UnparsableDependency $e) {
+                throw new UnparsableFiles($e->errors);
+            }
+
             $kept = [];
 
             foreach ($result->violations as $violation) {

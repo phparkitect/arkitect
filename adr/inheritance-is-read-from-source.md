@@ -8,8 +8,8 @@ answers depend on the autoloader and on the machine it runs on.
 
 ## Decision
 
-Arkitect reads the source of the project and of its dependencies, and follows
-inheritance through what it read. It never loads the analysed code.
+Arkitect reads the source of the project and of the dependencies a rule reaches,
+and follows inheritance through what it read. It never loads the analysed code.
 
 There is one exception. A class compiled into PHP, such as `RuntimeException`,
 has no source to read, so arkitect asks the PHP it is running on. That happens
@@ -27,8 +27,8 @@ rule about inheritance could be decided for any of them.
 
 ## Consequences
 
-- The dependencies have to be parsed too: see
-  [Dependencies are parsed but not checked](dependencies-are-parsed-but-not-checked.md).
+- The dependencies have to be read too: see
+  [Dependencies are read on demand](dependencies-are-read-on-demand.md).
 - When an ancestor is missing the answer is neither yes nor no: see
   [Undecidable classes are not violations](undecidable-classes-are-not-violations.md).
 - Internal means internal to the PHP running arkitect, extensions included. A

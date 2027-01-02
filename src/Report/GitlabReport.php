@@ -136,9 +136,9 @@ final class GitlabReport implements Report
     private function fromUnresolved(UnresolvedClass $unresolved): array
     {
         return $this->entry(
-            // one entry is read on its own, so it carries the reason the
-            // text report says once at the top
-            $unresolved->detail.': '.UnresolvedClass::REASON,
+            $unresolved->detail.': '.([] === $unresolved->missing
+                ? UnresolvedClass::REASON
+                : implode(', ', $unresolved->missing).' not found'),
             UnresolvedClass::class,
             $unresolved->fqcn,
             $unresolved->filePath,

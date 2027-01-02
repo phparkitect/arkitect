@@ -14,6 +14,10 @@ functions unless it says otherwise.
 `DependOnlyOnTheseNamespaces` always allows the functions compiled into PHP, as it
 does with classes. `NotDependOnTheseFunctions` forbids particular ones.
 
+A call without a namespace may reach a function a dependency declares. Those come
+from the files in `vendor/composer/autoload_files.php`, parsed along with the
+project.
+
 ## Rejected alternatives
 
 **Two collections, one for classes and one for functions.** Whoever writes a
@@ -32,5 +36,6 @@ would let a rule allow `config()`, but no real case asked for them. Listing
   namespace to list, so `DependOnlyOnTheseNamespaces` cannot allow it.
 - What a function calls is reported by no rule, and a class that calls it does not
   inherit its dependencies.
+- A function declared in a file that one of those includes is not seen.
 - Calls through a variable, callables written as strings and constants are not
   collected.

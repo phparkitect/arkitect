@@ -8,7 +8,7 @@ use Arkitect\Parser\ParsedClass;
 
 /**
  * A class the run could not decide about, because resolving it needed an
- * ancestor or a trait that was never parsed.
+ * ancestor or a trait that was not found.
  *
  * Deliberately not a `Violation`. A violation says the code breaks a rule;
  * this says the tool couldn't tell, which is a problem with the input — the
@@ -20,19 +20,16 @@ use Arkitect\Parser\ParsedClass;
  */
 final class UnresolvedClass
 {
-    /**
-     * Why there is ever one of these, which is the same answer every time:
-     * it is what the type means, not something an instance carries. Each
-     * report places it where that report needs it — once in a header for a
-     * reader, on every entry for a tool that shows one at a time.
-     */
-    public const REASON = 'a class it inherits from, or a trait it uses, was not among the files read';
+    /** What to say when no missing name is known, as when a custom constraint asked about a dependency. */
+    public const REASON = 'a class it inherits from, or a trait it uses, was not found';
 
+    /** @param list<string> $missing the names that were not found */
     private function __construct(
         public readonly string $fqcn,
         public readonly string $filePath,
         public readonly int $line,
         public readonly string $detail,
+        public readonly array $missing = [],
     ) {
         if ('' === trim($detail)) {
             throw new \InvalidArgumentException('An unresolved class has to say why it could not be decided.');
@@ -47,5 +44,11 @@ final class UnresolvedClass
             line: $class->line,
             detail: $detail,
         );
+    }
+
+    /** @param list<string> $missing */
+    public function withMissing(array $missing): self
+    {
+        return new self($this->fqcn, $this->filePath, $this->line, $this->detail, $missing);
     }
 }

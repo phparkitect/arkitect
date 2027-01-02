@@ -9,7 +9,7 @@ use Arkitect\Evaluate\Selector\Implement;
 use Arkitect\Evaluate\Selector\IsA;
 use Arkitect\Evaluate\Selector\Selection;
 use Arkitect\Parser\ClassKind;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -23,7 +23,7 @@ final class GraphSelectorsTest extends TestCase
     public function test_implement_selects_a_class_that_inherits_the_interface(): void
     {
         $class = ParsedClassFixture::create('App\Service', extends: ['App\Base']);
-        $graph = new ParsedClassGraph($class, ParsedClassFixture::create('App\Base', implements: ['App\Contract']));
+        $graph = ClassGraphFixture::create($class, ParsedClassFixture::create('App\Base', implements: ['App\Contract']));
 
         self::assertSame(Selection::Yes, (new Implement('App\Contract'))->matches($class, $graph));
     }
@@ -32,13 +32,13 @@ final class GraphSelectorsTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Loner');
 
-        self::assertSame(Selection::No, (new Implement('App\Contract'))->matches($class, new ParsedClassGraph($class)));
+        self::assertSame(Selection::No, (new Implement('App\Contract'))->matches($class, ClassGraphFixture::create($class)));
     }
 
     public function test_is_a_selects_through_a_transitive_chain(): void
     {
         $class = ParsedClassFixture::create('App\Child', extends: ['App\Middle']);
-        $graph = new ParsedClassGraph($class, ParsedClassFixture::create('App\Middle', extends: ['App\Base']));
+        $graph = ClassGraphFixture::create($class, ParsedClassFixture::create('App\Middle', extends: ['App\Base']));
 
         self::assertSame(Selection::Yes, (new IsA('App\Base'))->matches($class, $graph));
     }
@@ -47,7 +47,7 @@ final class GraphSelectorsTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Service', implements: ['App\Contract']);
 
-        self::assertSame(Selection::No, (new Extend('App\Contract'))->matches($class, new ParsedClassGraph($class)));
+        self::assertSame(Selection::No, (new Extend('App\Contract'))->matches($class, ClassGraphFixture::create($class)));
     }
 
     public function test_an_unparsed_ancestor_leaves_the_selection_unresolved(): void
@@ -56,7 +56,7 @@ final class GraphSelectorsTest extends TestCase
 
         self::assertSame(
             Selection::Unresolved,
-            (new Implement('App\Contract'))->matches($class, new ParsedClassGraph($class))
+            (new Implement('App\Contract'))->matches($class, ClassGraphFixture::create($class))
         );
     }
 
@@ -68,14 +68,14 @@ final class GraphSelectorsTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\MyEx', extends: ['RuntimeException']);
 
-        self::assertSame(Selection::No, (new Implement('App\Contract'))->matches($class, new ParsedClassGraph($class)));
+        self::assertSame(Selection::No, (new Implement('App\Contract'))->matches($class, ClassGraphFixture::create($class)));
     }
 
     public function test_implement_does_not_select_the_interface_itself(): void
     {
         $iface = ParsedClassFixture::create('App\Iface', kind: ClassKind::Interface);
         $service = ParsedClassFixture::create('App\Service', implements: ['App\Iface']);
-        $graph = new ParsedClassGraph($iface, $service);
+        $graph = ClassGraphFixture::create($iface, $service);
 
         self::assertSame(Selection::No, (new Implement('App\Iface'))->matches($iface, $graph));
         self::assertSame(Selection::Yes, (new Implement('App\Iface'))->matches($service, $graph));

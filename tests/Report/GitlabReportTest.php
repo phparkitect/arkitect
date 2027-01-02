@@ -14,7 +14,7 @@ use Arkitect\Parser\DuplicateClasses;
 use Arkitect\Parser\ParsingError;
 use Arkitect\Parser\ParsingErrors;
 use Arkitect\Report\GitlabReport;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -159,6 +159,7 @@ final class GitlabReportTest extends TestCase
         self::assertCount(1, $entries);
         self::assertSame('src/Handler.php', $entries[0]['location']['path']);
         self::assertSame(\Arkitect\Evaluate\UnresolvedClass::class, $entries[0]['check_name']);
+        self::assertSame('cannot be matched against this rule: Vendor\Missing not found', $entries[0]['description']);
     }
 
     public function test_a_rule_that_matched_no_class_is_an_entry_on_the_config(): void
@@ -237,7 +238,7 @@ final class GitlabReportTest extends TestCase
      */
     private function entries(array $classes, array $rules): array
     {
-        $graph = new ParsedClassGraph(...$classes);
+        $graph = ClassGraphFixture::create(...$classes);
         $results = \array_map(static fn (Rule $rule) => $rule->check($classes, $graph), $rules);
 
         return $this->decode((new GitlabReport('phparkitect.php'))->render(

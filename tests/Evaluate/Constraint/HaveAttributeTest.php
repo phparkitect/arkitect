@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Arkitect\Tests\Evaluate\Constraint;
 
 use Arkitect\Evaluate\Constraint\HaveAttribute;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -15,7 +15,7 @@ final class HaveAttributeTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\UserController', attributes: ['App\Other', 'App\AsController']);
 
-        $violations = (new HaveAttribute('App\AsController'))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new HaveAttribute('App\AsController'))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(0, $violations);
     }
@@ -24,7 +24,7 @@ final class HaveAttributeTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\UserController', attributes: ['App\Other'], line: 12);
 
-        $violations = (new HaveAttribute('App\AsController'))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new HaveAttribute('App\AsController'))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(1, $violations);
 
@@ -38,7 +38,7 @@ final class HaveAttributeTest extends TestCase
     public function test_an_attribute_of_the_parent_does_not_count(): void
     {
         $class = ParsedClassFixture::create('App\UserController', extends: ['App\Base']);
-        $graph = new ParsedClassGraph($class, ParsedClassFixture::create('App\Base', attributes: ['App\AsController']));
+        $graph = ClassGraphFixture::create($class, ParsedClassFixture::create('App\Base', attributes: ['App\AsController']));
 
         self::assertCount(1, (new HaveAttribute('App\AsController'))->evaluate($class, $graph)->violations);
     }
@@ -47,7 +47,7 @@ final class HaveAttributeTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\UserController', attributes: ['App\AsController']);
 
-        $violations = (new HaveAttribute('\App\AsController'))->evaluate($class, new ParsedClassGraph())->violations;
+        $violations = (new HaveAttribute('\App\AsController'))->evaluate($class, ClassGraphFixture::create())->violations;
 
         self::assertCount(0, $violations);
     }

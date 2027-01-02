@@ -11,7 +11,8 @@ does not show why it was made.
 ## What is read
 
 - [Inheritance is read from source](inheritance-is-read-from-source.md)
-- [Dependencies are parsed but not checked](dependencies-are-parsed-but-not-checked.md)
+- [Dependencies are read on demand](dependencies-are-read-on-demand.md)
+- [Dependencies are not checked](dependencies-are-not-checked.md)
 - [Every declaration of a name counts](every-declaration-of-a-name-counts.md)
 - [Function calls are dependencies](function-calls-are-dependencies.md)
 - [Attributes belong to what they are written on](attributes-belong-to-what-they-are-written-on.md)

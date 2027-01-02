@@ -13,8 +13,8 @@ foreach ([__DIR__.'/../../../autoload.php', __DIR__.'/../vendor/autoload.php'] a
     }
 }
 
-// every class of the project and of its vendor/ is held in memory at once,
-// and a large project does not fit in PHP's default limit
+// every class of the project is held in memory at once, and a large one may
+// not fit in PHP's default limit
 ini_set('memory_limit', '-1');
 
 exit((new Console())->run($argv));

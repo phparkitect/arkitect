@@ -10,7 +10,7 @@ use Arkitect\Evaluate\Constraint\IsEnum;
 use Arkitect\Evaluate\Constraint\IsInterface;
 use Arkitect\Evaluate\Constraint\IsTrait;
 use Arkitect\Parser\ClassKind;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -30,7 +30,7 @@ final class KindChecksTest extends TestCase
     {
         $class = ParsedClassFixture::create('App\Foo', kind: $required);
 
-        self::assertCount(0, $constraint->evaluate($class, new ParsedClassGraph())->violations);
+        self::assertCount(0, $constraint->evaluate($class, ClassGraphFixture::create())->violations);
     }
 
     /** @dataProvider checks */
@@ -46,7 +46,7 @@ final class KindChecksTest extends TestCase
 
             $class = ParsedClassFixture::create('App\Foo', kind: $kind, line: 12);
 
-            $violations = iterator_to_array($constraint->evaluate($class, new ParsedClassGraph())->violations);
+            $violations = iterator_to_array($constraint->evaluate($class, ClassGraphFixture::create())->violations);
 
             self::assertCount(1, $violations, $kind->name);
             self::assertSame($detail, $violations[0]->detail);

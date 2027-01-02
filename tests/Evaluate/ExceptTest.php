@@ -7,7 +7,7 @@ namespace Arkitect\Tests\Evaluate;
 use Arkitect\Evaluate\Constraint\IsFinal;
 use Arkitect\Evaluate\Rule;
 use Arkitect\Evaluate\Selector\ResideInNamespace;
-use Arkitect\Resolve\ParsedClassGraph;
+use Arkitect\Tests\ClassGraphFixture;
 use Arkitect\Tests\ParsedClassFixture;
 use PHPUnit\Framework\TestCase;
 
@@ -23,7 +23,7 @@ final class ExceptTest extends TestCase
             ->check([
                 ParsedClassFixture::create('App\Domain\Order', isFinal: false),
                 ParsedClassFixture::create('App\Domain\Invoice', isFinal: false),
-            ], new ParsedClassGraph());
+            ], ClassGraphFixture::create());
 
         self::assertCount(1, $result->violations);
         self::assertSame('App\Domain\Invoice', iterator_to_array($result->violations)[0]->fqcn);
@@ -41,7 +41,7 @@ final class ExceptTest extends TestCase
             ->because('everything is final')
             ->check([
                 ParsedClassFixture::create('App\Domain\Order', isFinal: false),
-            ], new ParsedClassGraph());
+            ], ClassGraphFixture::create());
 
         self::assertSame(0, $result->selected);
         self::assertCount(0, $result->violations);
@@ -57,7 +57,7 @@ final class ExceptTest extends TestCase
                 ParsedClassFixture::create('App\Domain\Order', isFinal: false),
                 ParsedClassFixture::create('App\Domain\Invoice', isFinal: false),
                 ParsedClassFixture::create('App\Domain\Shipment', isFinal: false),
-            ], new ParsedClassGraph());
+            ], ClassGraphFixture::create());
 
         self::assertCount(1, $result->violations);
         self::assertSame('App\Domain\Shipment', iterator_to_array($result->violations)[0]->fqcn);
@@ -75,7 +75,7 @@ final class ExceptTest extends TestCase
             ->because('everything is final')
             ->check([
                 ParsedClassFixture::create('App\Domain\Order', isFinal: true),
-            ], new ParsedClassGraph());
+            ], ClassGraphFixture::create());
 
         self::assertSame(['App\Domain\Ordr'], $result->missingExclusions);
     }
@@ -88,7 +88,7 @@ final class ExceptTest extends TestCase
             ->because('everything is final')
             ->check([
                 ParsedClassFixture::create('App\Domain\Order', isFinal: false),
-            ], new ParsedClassGraph());
+            ], ClassGraphFixture::create());
 
         self::assertSame([], $result->missingExclusions);
     }
@@ -108,7 +108,7 @@ final class ExceptTest extends TestCase
             ->check([
                 ParsedClassFixture::create('App\Domain\Order', isFinal: true),
                 ParsedClassFixture::create('App\Infra\Db', isFinal: false),
-            ], new ParsedClassGraph());
+            ], ClassGraphFixture::create());
 
         self::assertSame([], $result->missingExclusions);
     }
@@ -121,7 +121,7 @@ final class ExceptTest extends TestCase
             ->because('everything is final')
             ->check([
                 ParsedClassFixture::create('App\Domain\Order', isFinal: false),
-            ], new ParsedClassGraph());
+            ], ClassGraphFixture::create());
 
         self::assertCount(0, $result->violations);
         self::assertSame([], $result->missingExclusions);
@@ -142,7 +142,7 @@ final class ExceptTest extends TestCase
             ->because('everything is final')
             ->check([
                 ParsedClassFixture::create('App\Domain\Order', isFinal: true),
-            ], new ParsedClassGraph());
+            ], ClassGraphFixture::create());
 
         self::assertSame(['App\Domain'], $result->missingExclusions);
     }

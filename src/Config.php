@@ -14,7 +14,7 @@ use Arkitect\Parser\TargetPhpVersion;
  * What the user writes, and the only place that answers "what is this run
  * about".
  *
- * Holds what the user declared. Everything under the root is parsed, except
+ * Holds what the user declared. Everything under the root is read, except
  * the directories declared as not to be scanned; which of those classes
  * rules may judge is the dependency directories, `vendor` unless the project
  * says otherwise.

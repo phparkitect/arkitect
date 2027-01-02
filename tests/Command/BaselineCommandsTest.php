@@ -14,6 +14,7 @@ use Arkitect\Evaluate\Rule;
 use Arkitect\Parser\RepositoryParser;
 use Arkitect\Tests\FileSystem\InMemoryBaselineRepository;
 use Arkitect\Tests\FileSystem\InMemoryFileRepository;
+use Arkitect\Tests\OnDemand\InMemoryDependencyIndex;
 use PHPUnit\Framework\TestCase;
 
 final class BaselineCommandsTest extends TestCase
@@ -152,7 +153,7 @@ final class BaselineCommandsTest extends TestCase
 
     private function check(InMemoryFileRepository $files, InMemoryBaselineRepository $baselines): Check
     {
-        return new Check(new RepositoryParser($files), $baselines);
+        return new Check(new RepositoryParser($files), $baselines, new InMemoryDependencyIndex(), $files);
     }
 
     private function config(): Config
