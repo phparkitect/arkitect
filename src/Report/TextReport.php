@@ -88,8 +88,7 @@ final class TextReport implements Report
             ."  If these files are dependencies, list every directory that holds them,\n"
             ."  vendor included:\n"
             ."    withDependencies(['vendor', 'packages/*/vendor'])\n"
-            ."  If one is a copy of the project's own code, delete it or leave its\n"
-            ."  directory out:\n"
+            ."  Otherwise, rename or delete one of them, or leave its directory out:\n"
             ."    withoutScanning(['build'])",
             $this->plural(\count($duplicates), 'class', 'classes'),
             implode("\n\n", $groups)
