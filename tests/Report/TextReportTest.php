@@ -288,7 +288,15 @@ final class TextReportTest extends TestCase
             "    src/Invoice.php:4  App\\Invoice\n".
             "\n".
             "    lib/Order.php:5  App\\Order\n".
-            '    src/Order.php:3  App\\Order',
+            "    src/Order.php:3  App\\Order\n".
+            "\n".
+            "  If these files are dependencies, they are being checked as if they were\n".
+            "  the project's own code. In the config, list every directory that holds\n".
+            "  dependencies, vendor included:\n".
+            "    ->withDependencies(['vendor', 'packages/*/vendor'])\n".
+            "  Otherwise, rename or delete one of them, or leave its directory out in\n".
+            "  the config:\n".
+            "    ->withoutScanning(['build'])",
             $report
         );
     }

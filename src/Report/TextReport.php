@@ -84,7 +84,14 @@ final class TextReport implements Report
         ksort($groups);
 
         return \sprintf(
-            "! %s declared more than once, so no rule was checked\n%s",
+            "! %s declared more than once, so no rule was checked\n%s\n\n"
+            ."  If these files are dependencies, they are being checked as if they were\n"
+            ."  the project's own code. In the config, list every directory that holds\n"
+            ."  dependencies, vendor included:\n"
+            ."    ->withDependencies(['vendor', 'packages/*/vendor'])\n"
+            ."  Otherwise, rename or delete one of them, or leave its directory out in\n"
+            ."  the config:\n"
+            ."    ->withoutScanning(['build'])",
             $this->plural(\count($duplicates), 'class', 'classes'),
             implode("\n\n", $groups)
         );
