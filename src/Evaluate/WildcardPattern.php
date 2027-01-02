@@ -39,7 +39,7 @@ final class WildcardPattern
             }
         }
 
-        $this->regex = implode('', array_map(self::segmentRegex(...), $segments));
+        $this->regex = implode('', \array_map(self::segmentRegex(...), $segments));
     }
 
     public function matches(string $name): bool

@@ -907,7 +907,7 @@ final class EdgeCasesFromV1Test extends TestCase
     /** @return list<string> */
     private function names(iterable $refs): array
     {
-        return array_map(static fn ($t) => $t->name, [...$refs]);
+        return \array_map(static fn ($t) => $t->name, [...$refs]);
     }
 
     /** @return list<string> */
@@ -919,6 +919,6 @@ final class EdgeCasesFromV1Test extends TestCase
     /** @return list<string> name:line, the shape v1 asserted on */
     private function dependencies(ParsedClass $class): array
     {
-        return array_map(static fn ($t) => $t->name.':'.$t->line, [...$class->dependencies]);
+        return \array_map(static fn ($t) => $t->name.':'.$t->line, [...$class->dependencies]);
     }
 }

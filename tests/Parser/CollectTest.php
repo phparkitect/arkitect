@@ -95,7 +95,7 @@ final class CollectTest extends TestCase
         self::assertSame(['App\outer', 'App\inMethod'], $result->functions);
         self::assertSame(
             ['App\InFunction' => ['App\Infra\Beta'], 'App\InCondition' => ['App\Infra\Gamma'], 'App\Last' => []],
-            array_map(fn ($class) => $this->names($class->dependencies), array_column($result->classes, null, 'fqcn'))
+            \array_map(fn ($class) => $this->names($class->dependencies), array_column($result->classes, null, 'fqcn'))
         );
     }
 
@@ -354,7 +354,7 @@ final class CollectTest extends TestCase
 
         self::assertSame(
             ['App\Infra\Row:11', 'App\Infra\DbException:12'],
-            array_map(
+            \array_map(
                 static fn ($t) => $t->name.':'.$t->line,
                 [...$result->classes[0]->dependencies]
             )
@@ -451,7 +451,7 @@ final class CollectTest extends TestCase
 
         self::assertSame(
             ['App\Infra\connect():10', 'App\Infra\disconnect():11', 'App\Infra\ping():12', 'App\Sub\touch():13', 'App\Infra\connect():14'],
-            array_map(
+            \array_map(
                 static fn ($d) => $d->toString().':'.$d->line,
                 [...$result->classes[0]->dependencies]
             )
@@ -496,6 +496,6 @@ final class CollectTest extends TestCase
     /** @return list<string> */
     private function names(iterable $refs): array
     {
-        return array_map(static fn ($t) => $t->name, [...$refs]);
+        return \array_map(static fn ($t) => $t->name, [...$refs]);
     }
 }

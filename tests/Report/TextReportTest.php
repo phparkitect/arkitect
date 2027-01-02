@@ -297,7 +297,7 @@ final class TextReportTest extends TestCase
     private function render(array $classes, array $rules): string
     {
         $graph = new ParsedClassGraph(...$classes);
-        $results = array_map(static fn (Rule $rule) => $rule->check($classes, $graph), $rules);
+        $results = \array_map(static fn (Rule $rule) => $rule->check($classes, $graph), $rules);
 
         return (new TextReport())->render(
             new CheckResult(\count($classes), new RuleResults(...$results))

@@ -53,7 +53,7 @@ final class DirectoryPattern
             }
         }
 
-        $this->regex = implode('', array_map(self::segmentRegex(...), $segments));
+        $this->regex = implode('', \array_map(self::segmentRegex(...), $segments));
     }
 
     /** Whether the file at $path sits in the directory written, or beneath it. */

@@ -45,6 +45,6 @@ final class NotDependOnTheseFunctionsTest extends TestCase
         $class = ParsedClassFixture::create('App\Domain\Order', dependencies: $dependencies);
         $violations = (new NotDependOnTheseFunctions($functions))->evaluate($class, new ParsedClassGraph())->violations;
 
-        return array_map(static fn ($v) => $v->line.': '.$v->detail, array_values(iterator_to_array($violations)));
+        return \array_map(static fn ($v) => $v->line.': '.$v->detail, array_values(iterator_to_array($violations)));
     }
 }

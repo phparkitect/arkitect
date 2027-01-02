@@ -281,9 +281,9 @@ final class TextReport implements Report
     {
         usort($lines, static fn (array $a, array $b) => strnatcmp($a[0], $b[0]) ?: $a <=> $b);
 
-        $width = max(array_map(static fn (array $line) => \strlen($line[0]), $lines));
+        $width = max(\array_map(static fn (array $line) => \strlen($line[0]), $lines));
 
-        return implode("\n", array_map(
+        return implode("\n", \array_map(
             static fn (array $line) => \sprintf('    %s  %s', str_pad($line[0], $width), $line[1]),
             $lines
         ));

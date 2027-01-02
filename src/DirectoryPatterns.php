@@ -17,7 +17,7 @@ final class DirectoryPatterns
 
     public function __construct(string ...$patterns)
     {
-        $this->patterns = array_values(array_map(
+        $this->patterns = array_values(\array_map(
             static fn (string $pattern) => new DirectoryPattern($pattern),
             $patterns
         ));

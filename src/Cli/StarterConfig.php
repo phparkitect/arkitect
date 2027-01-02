@@ -42,7 +42,7 @@ final class StarterConfig
             ? \sprintf('ResideInDirectory(%s)', self::quote($directories[0]))
             : \sprintf('ResideInOneOfTheseDirectories(%s)', self::formatList($directories));
 
-        $andThat = implode('', array_map(
+        $andThat = implode('', \array_map(
             static fn (string $directory) => \sprintf("\n            ->andThat(new Selector\\NotResideInDirectory(%s))", self::quote($directory)),
             $this->composerJson->listDevelopmentDirectoriesAmongShipped()
         ));
@@ -73,7 +73,7 @@ final class StarterConfig
     /** @param non-empty-list<string> $values one per line when there are more */
     private static function formatList(array $values): string
     {
-        $quoted = array_map(self::quote(...), $values);
+        $quoted = \array_map(self::quote(...), $values);
 
         return 1 === \count($quoted)
             ? "[$quoted[0]]"

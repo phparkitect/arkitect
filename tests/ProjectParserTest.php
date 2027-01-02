@@ -39,7 +39,7 @@ final class ProjectParserTest extends TestCase
 
         $result = (new RepositoryParser($files))->parse(TargetPhpVersion::create('8.5'));
 
-        $fqcns = array_map(static fn ($c) => $c->fqcn, $result->classes);
+        $fqcns = \array_map(static fn ($c) => $c->fqcn, $result->classes);
         sort($fqcns);
         self::assertSame(['App\Domain\Order', 'App\Infra\Db\Connection'], $fqcns);
     }
@@ -80,7 +80,7 @@ final class ProjectParserTest extends TestCase
         $result = (new RepositoryParser($files, new DirectoryPatterns('tests/fixtures')))
             ->parse(TargetPhpVersion::create('8.5'));
 
-        self::assertSame(['App\Fine'], array_map(static fn ($c) => $c->fqcn, $result->classes));
+        self::assertSame(['App\Fine'], \array_map(static fn ($c) => $c->fqcn, $result->classes));
         self::assertSame([], $result->functions);
         self::assertSame([], $result->errors);
     }
@@ -124,6 +124,6 @@ final class ProjectParserTest extends TestCase
         $classes = (new RepositoryParser($files))->parse(TargetPhpVersion::create('8.5'))->classes;
         $order = array_values(array_filter($classes, static fn ($c) => 'App\Domain\Order' === $c->fqcn))[0];
 
-        return array_map(static fn ($d) => $d->toString(), [...$order->dependencies]);
+        return \array_map(static fn ($d) => $d->toString(), [...$order->dependencies]);
     }
 }

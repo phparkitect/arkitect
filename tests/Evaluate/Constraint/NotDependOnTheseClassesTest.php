@@ -17,7 +17,7 @@ final class NotDependOnTheseClassesTest extends TestCase
 
         $violations = (new NotDependOnTheseClasses(['App\Infra\Db']))->evaluate($class, new ParsedClassGraph())->violations;
 
-        self::assertSame([7], array_map(static fn ($v) => $v->line, iterator_to_array($violations)));
+        self::assertSame([7], \array_map(static fn ($v) => $v->line, iterator_to_array($violations)));
     }
 
     public function test_a_class_beneath_a_named_one_is_not_that_class(): void

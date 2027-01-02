@@ -190,7 +190,7 @@ final class ClassCollector
      */
     private function namesToReferences(array $names): array
     {
-        return array_map(
+        return \array_map(
             static fn (Node\Name $name) => new TypeReference($name->toString(), $name->getStartLine()),
             $names
         );
@@ -224,7 +224,7 @@ final class ClassCollector
      */
     private function toDependencies(array $references): array
     {
-        return array_map(
+        return \array_map(
             static fn (TypeReference $reference) => new ClassDependency($reference->name, $reference->line),
             $references
         );
@@ -233,7 +233,7 @@ final class ClassCollector
     /** @return list<TypeReference> */
     private function collectTypeReferences(NestedNodes $nodes): array
     {
-        return $nodes->collect(fn (Node $node) => array_map(
+        return $nodes->collect(fn (Node $node) => \array_map(
             static fn (Node\Name\FullyQualified $type) => new TypeReference($type->toString(), $node->getStartLine()),
             $this->typesReferencedBy($node)
         ));

@@ -86,7 +86,7 @@ final class ComposerJson
     private function readNamespaces(string $section): array
     {
         return array_values(array_filter(
-            array_map(\strval(...), array_keys($this->readPsr4($section))),
+            \array_map(\strval(...), array_keys($this->readPsr4($section))),
             static fn (string $namespace) => self::isValid(static fn () => new NamespacePattern($namespace))
         ));
     }

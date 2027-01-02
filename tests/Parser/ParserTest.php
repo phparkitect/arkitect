@@ -660,7 +660,7 @@ final class ParserTest extends TestCase
     /** @return list<string> */
     private function names(iterable $refs): array
     {
-        return array_map(static fn ($t) => $t->name, [...$refs]);
+        return \array_map(static fn ($t) => $t->name, [...$refs]);
     }
 
     /** @return list<string> */

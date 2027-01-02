@@ -144,7 +144,7 @@ final class GitlabReportTest extends TestCase
         )));
 
         self::assertCount(2, $entries);
-        self::assertSame(['src/Order.php', 'lib/Order.php'], array_map(static fn (array $e) => $e['location']['path'], $entries));
+        self::assertSame(['src/Order.php', 'lib/Order.php'], \array_map(static fn (array $e) => $e['location']['path'], $entries));
         self::assertSame('App\Order is declared more than once', $entries[0]['description']);
         self::assertNotSame($entries[0]['fingerprint'], $entries[1]['fingerprint']);
     }
@@ -238,7 +238,7 @@ final class GitlabReportTest extends TestCase
     private function entries(array $classes, array $rules): array
     {
         $graph = new ParsedClassGraph(...$classes);
-        $results = array_map(static fn (Rule $rule) => $rule->check($classes, $graph), $rules);
+        $results = \array_map(static fn (Rule $rule) => $rule->check($classes, $graph), $rules);
 
         return $this->decode((new GitlabReport('phparkitect.php'))->render(
             new CheckResult(\count($classes), new RuleResults(...$results))

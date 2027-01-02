@@ -49,7 +49,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
         $violations = (new DependOnlyOnTheseNamespaces(['App\Shared\\']))->evaluate($class, new ParsedClassGraph())->violations;
 
         self::assertCount(2, $violations);
-        self::assertSame([4, 19], array_map(static fn ($v) => $v->line, iterator_to_array($violations)));
+        self::assertSame([4, 19], \array_map(static fn ($v) => $v->line, iterator_to_array($violations)));
     }
 
     public function test_the_class_own_namespace_is_always_allowed(): void
@@ -83,7 +83,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
 
         self::assertSame(
             ['depends on App\Infra\Db', 'depends on App\Infra\connect()'],
-            array_map(static fn ($v) => $v->detail, iterator_to_array($violations))
+            \array_map(static fn ($v) => $v->detail, iterator_to_array($violations))
         );
     }
 
@@ -169,7 +169,7 @@ final class DependOnlyOnTheseNamespacesTest extends TestCase
 
         self::assertSame(
             ['depends on App\Infra\connect()', 'depends on config()'],
-            array_map(static fn ($v) => $v->detail, iterator_to_array($violations))
+            \array_map(static fn ($v) => $v->detail, iterator_to_array($violations))
         );
     }
 

@@ -19,7 +19,7 @@ final class Dependencies implements \IteratorAggregate, \Countable
 
     public function resolveAmong(DeclaredFunctions $declared): self
     {
-        return new self(...array_map(
+        return new self(...\array_map(
             static fn (Dependency $dependency) => $dependency instanceof FunctionDependency
                 ? $dependency->resolveAmong($declared)
                 : $dependency,

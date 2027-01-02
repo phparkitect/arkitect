@@ -23,7 +23,7 @@ final class DuplicateClassesTest extends TestCase
         self::assertSame('App\Order', $duplicates[0]->fqcn);
         self::assertSame(
             ['src/Order.php:3', 'lib/Order.php:5'],
-            array_map(static fn ($c) => $c->filePath.':'.$c->line, $duplicates[0]->declarations)
+            \array_map(static fn ($c) => $c->filePath.':'.$c->line, $duplicates[0]->declarations)
         );
     }
 

@@ -47,7 +47,7 @@ final class ParsedClassFixture
             implements: self::references($implements, $line),
             traits: self::references($traits, $line),
             dependencies: new Dependencies(
-                ...array_map(
+                ...\array_map(
                     static fn (string $name, int $at) => str_ends_with($name, '()')
                         ? new FunctionDependency(substr($name, 0, -2), $at)
                         : new ClassDependency($name, $at),
@@ -66,6 +66,6 @@ final class ParsedClassFixture
     /** @param list<string> $names */
     private static function references(array $names, int $line): TypeReferences
     {
-        return new TypeReferences(...array_map(static fn (string $n) => new TypeReference($n, $line), $names));
+        return new TypeReferences(...\array_map(static fn (string $n) => new TypeReference($n, $line), $names));
     }
 }

@@ -21,7 +21,7 @@ final class ExcludedClasses implements \Countable
 
     public function __construct(string ...$names)
     {
-        $this->names = array_values(array_map(
+        $this->names = array_values(\array_map(
             static fn (string $name) => (new Fqcn($name))->toString(),
             $names
         ));

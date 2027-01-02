@@ -29,7 +29,7 @@ final class DuplicateClasses implements \IteratorAggregate, \Countable
 
         $duplicates = [];
         foreach ($byFqcn as $declarations) {
-            $files = array_unique(array_map(static fn (ParsedClass $class) => $class->filePath, $declarations));
+            $files = array_unique(\array_map(static fn (ParsedClass $class) => $class->filePath, $declarations));
 
             if (\count($files) > 1) {
                 $duplicates[] = new DuplicateClass(...$declarations);

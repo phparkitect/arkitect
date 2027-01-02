@@ -31,7 +31,7 @@ final class ExtraArguments
     /** @param array<mixed> $values */
     private static function spellAll(array $values): string
     {
-        return implode(', ', array_map(self::spell(...), $values));
+        return implode(', ', \array_map(self::spell(...), $values));
     }
 
     private static function spell(mixed $value): string

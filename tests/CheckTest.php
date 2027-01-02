@@ -81,7 +81,7 @@ final class CheckTest extends TestCase
         } catch (UnparsableFiles $e) {
             self::assertSame(
                 ['src/Broken.php'],
-                array_values(array_unique(array_map(static fn ($e) => $e->filePath, iterator_to_array($e->errors))))
+                array_values(array_unique(\array_map(static fn ($e) => $e->filePath, iterator_to_array($e->errors))))
             );
         }
     }
@@ -98,7 +98,7 @@ final class CheckTest extends TestCase
             );
             self::fail('the run went ahead with two declarations of one class');
         } catch (AmbiguousClasses $e) {
-            self::assertSame(['App\Order'], array_map(static fn ($d) => $d->fqcn, iterator_to_array($e->duplicates)));
+            self::assertSame(['App\Order'], \array_map(static fn ($d) => $d->fqcn, iterator_to_array($e->duplicates)));
         }
     }
 

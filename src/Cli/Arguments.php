@@ -100,7 +100,7 @@ final class Arguments
     /** @return list<string> */
     private static function spelledOptions(): array
     {
-        return array_map(
+        return \array_map(
             static fn (string $name, bool $takesValue) => $takesValue ? "--$name=…" : "--$name",
             array_keys(self::OPTIONS),
             self::OPTIONS,

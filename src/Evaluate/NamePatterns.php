@@ -11,7 +11,7 @@ final class NamePatterns
 
     public function __construct(string ...$patterns)
     {
-        $this->patterns = array_values(array_map(
+        $this->patterns = array_values(\array_map(
             static fn (string $pattern) => new NamePattern($pattern),
             $patterns
         ));
@@ -31,6 +31,6 @@ final class NamePatterns
     /** @return list<string> */
     public function toStrings(): array
     {
-        return array_map(static fn (NamePattern $pattern) => $pattern->toString(), $this->patterns);
+        return \array_map(static fn (NamePattern $pattern) => $pattern->toString(), $this->patterns);
     }
 }

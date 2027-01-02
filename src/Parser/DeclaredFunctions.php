@@ -12,7 +12,7 @@ final class DeclaredFunctions
 
     public function __construct(string ...$names)
     {
-        $this->names = array_fill_keys(array_map(strtolower(...), $names), true);
+        $this->names = array_fill_keys(\array_map(strtolower(...), $names), true);
     }
 
     public function contains(string $name): bool

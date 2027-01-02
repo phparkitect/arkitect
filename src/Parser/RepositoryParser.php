@@ -42,7 +42,7 @@ final class RepositoryParser implements ProjectParser
         }
 
         $declared = new DeclaredFunctions(...$functions);
-        $classes = array_map(static fn (ParsedClass $class) => $class->resolveFunctionsAmong($declared), $classes);
+        $classes = \array_map(static fn (ParsedClass $class) => $class->resolveFunctionsAmong($declared), $classes);
 
         return new ParseResult($classes, $functions, $errors);
     }
