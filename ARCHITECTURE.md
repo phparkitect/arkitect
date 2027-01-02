@@ -192,8 +192,11 @@ all ParsedClass (project + vendor) → ClassGraph → Membership
 In memory, per run, not cached: linking, not parsing — no file I/O, no AST.
 
 `ClassGraph` is the interface: `isA()`, `hasAncestor()` and `usesTrait()`, each
-answering `Membership::Yes|No|Unknown`. `ParsedClassGraph` is the one implementation,
-an index over the parsed set. Why it is parsed data and not reflection is in
+answering `Membership::Yes|No|Unknown`. `ParsedClassGraph` is the implementation in use,
+an index over the parsed set. `OnDemand\OnDemandClassGraph` is a prototype no command
+uses: it reads a dependency when a question reaches it, finding the file through
+Composer, and `tools/class-graph-comparison/compare.php` checks the same rules with
+both. Why it is parsed data and not reflection is in
 [`adr/inheritance-is-read-from-source.md`](adr/inheritance-is-read-from-source.md).
 
 **Internal classes.** When a name is missing from the parsed set, `ClassGraph`
