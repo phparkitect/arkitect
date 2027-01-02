@@ -143,6 +143,17 @@ final class TextReportTest extends TestCase
         self::assertStringContainsString('src/B.php', $report);
     }
 
+    public function test_a_class_left_unresolved_by_two_rules_is_counted_once(): void
+    {
+        $report = $this->render([ParsedClassFixture::create('App\A', extends: ['Vendor\Gone'])], [
+            Rule::allClasses()->should(new Constraint\IsA('App\Contract'))->because('reasons'),
+            Rule::allClasses()->should(new Constraint\IsA('App\Other'))->because('other reasons'),
+        ]);
+
+        self::assertStringContainsString('! could not check 1 class,', $report);
+        self::assertSame(2, substr_count($report, 'Vendor\Gone not found'));
+    }
+
     public function test_a_rule_that_selected_nothing_is_called_out(): void
     {
         $report = $this->render([ParsedClassFixture::create('App\Order', isFinal: true)], [

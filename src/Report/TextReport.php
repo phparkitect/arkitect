@@ -125,9 +125,11 @@ final class TextReport implements Report
     private function unresolved(RuleResults $results): string
     {
         $lines = [];
+        $classes = [];
 
         foreach ($results as $result) {
             foreach ($result->unresolved as $unresolved) {
+                $classes[$unresolved->fqcn] = true;
                 $lines[] = [
                     \sprintf('%s:%d', $unresolved->filePath, $unresolved->line),
                     [] === $unresolved->missing
@@ -145,7 +147,7 @@ final class TextReport implements Report
             "! could not check %s, because a class or trait needed to decide was not\n"
             ."  found. Check that the package declaring it is installed inside the root,\n"
             ."  and that withoutScanning() does not leave it out\n%s",
-            $this->plural(\count($lines), 'class', 'classes'),
+            $this->plural(\count($classes), 'class', 'classes'),
             $this->aligned($lines)
         );
     }
