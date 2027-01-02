@@ -247,6 +247,25 @@ final class ConsoleTest extends TestCase
         yield 'excluded classes' => ["Arkitect\Evaluate\Rule::allClasses()->except('App\Order', 'App\Invoice');", 'Arkitect\Evaluate\AllClasses::except(): Argument #1 ($classes)'];
     }
 
+    public function test_a_rule_without_its_reason_is_reported_with_its_position(): void
+    {
+        $this->write('arch.php', <<<'PHP'
+            <?php
+
+            use Arkitect\Config;
+            use Arkitect\Evaluate\Constraint\IsFinal;
+            use Arkitect\Evaluate\Rule;
+
+            return Config::create(__DIR__)->add([Rule::allClasses()->should(new IsFinal())->because('a'), Rule::allClasses()->should(new IsFinal())]);
+            PHP);
+
+        [$code, $out, $err] = $this->arkitect();
+
+        self::assertSame(2, $code);
+        self::assertSame('', $out);
+        self::assertSame($this->root."/arch.php:7: rule 2 must end with its reason, as in ->because('...')\n", $err);
+    }
+
     public function test_an_arkitect_class_that_does_not_exist_is_reported_with_its_line(): void
     {
         $this->write('arch.php', "<?php\n\n\\Arkitect\\ClassSet::fromDir(__DIR__);\n");

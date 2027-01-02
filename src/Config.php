@@ -7,6 +7,7 @@ namespace Arkitect;
 use Arkitect\Evaluate\ExtraArguments;
 use Arkitect\Evaluate\Rule;
 use Arkitect\Evaluate\Rules;
+use Arkitect\Evaluate\UnexplainedRule;
 use Arkitect\Parser\TargetPhpVersion;
 
 /**
@@ -97,6 +98,13 @@ final class Config
     /** @param list<Rule> $rules */
     public function add(array $rules): self
     {
+        foreach ($rules as $index => $rule) {
+            /** @psalm-suppress DocblockTypeContradiction PHP does not check the phpdoc, and a config can pass anything */
+            if ($rule instanceof UnexplainedRule) {
+                throw new \InvalidArgumentException(\sprintf("rule %d must end with its reason, as in ->because('...')", $index + 1));
+            }
+        }
+
         return new self(
             root: $this->root,
             rules: $this->rules->with(...$rules),
